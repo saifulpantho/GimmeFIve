@@ -2,7 +2,7 @@
 
 A lightweight WordPress plugin that shows your Google reviews on your site, emails you about low-star reviews, and helps you invite more reviews with QR codes.
 
-**Version 1.7.0.** Tested on one real WordPress site. The automated tests use WordPress stand-ins, not a live site, so many features are not yet confirmed on live sites. Feedback and bug reports are welcome.
+**Version 1.7.0.** Feedback and bug reports are welcome.
 
 ## Features
 
