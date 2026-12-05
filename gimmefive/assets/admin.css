@@ -1,0 +1,1362 @@
+/* GimmeFive WP Admin UI Styles */
+
+.gf-admin-wrap {
+	max-width: 1320px;
+}
+
+.gf-admin-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	background: #ffffff;
+	border: 1px solid #dcdcde;
+	border-radius: 10px;
+	padding: 16px 20px;
+	margin: 16px 0 14px;
+}
+
+.gf-admin-brand {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+
+.gf-brand-icon {
+	width: 42px;
+	height: 42px;
+	border-radius: 10px;
+	background: #2563eb;
+	color: #f59e0b;
+	font-size: 24px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.gf-admin-header h1 {
+	margin: 0;
+	padding: 0;
+	font-size: 20px;
+	line-height: 1.3;
+}
+
+.gf-subtitle {
+	margin: 2px 0 0;
+	color: #646970;
+}
+
+.gf-version-pill {
+	background: #f0f6fc;
+	color: #1d4ed8;
+	border: 1px solid #bfdbfe;
+	border-radius: 999px;
+	padding: 4px 10px;
+	font-weight: 600;
+	font-size: 12px;
+}
+
+.gf-nav-tabs {
+	margin-bottom: 18px !important;
+}
+
+.gf-grid-two {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 20px;
+	align-items: start;
+}
+
+.gf-grid-design {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+	gap: 20px;
+	align-items: start;
+}
+
+.gf-card-box {
+	background: #ffffff;
+	border: 1px solid #dcdcde;
+	border-radius: 10px;
+	padding: 20px 22px;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.gf-card-box h2 {
+	margin-top: 0;
+	padding-bottom: 10px;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.gf-mt {
+	margin-top: 20px;
+}
+
+.gf-mt-sm {
+	margin-top: 12px;
+}
+
+.gf-sep {
+	border: 0;
+	border-top: 1px solid #e5e7eb;
+	margin: 20px 0;
+}
+
+/* Provider Helper & Business Search */
+.gf-provider-helper {
+	margin-top: 8px;
+	padding: 10px 12px;
+	background: #f8fafc;
+	border: 1px solid #e2e8f0;
+	border-radius: 8px;
+}
+
+.gf-provider-helper .description {
+	margin: 0 0 8px;
+	color: #334155;
+}
+
+.gf-search-results {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+.gf-search-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 10px 12px;
+	background: #f8fafc;
+	border: 1px solid #e2e8f0;
+	border-radius: 8px;
+}
+
+.gf-search-meta {
+	min-width: 0;
+}
+
+.gf-details-guide {
+	margin: 12px 0;
+	border: 1px solid #e2e8f0;
+	border-radius: 8px;
+	background: #f8fafc;
+}
+
+.gf-details-guide summary {
+	padding: 10px 12px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.gf-details-body {
+	padding: 4px 14px 14px;
+	border-top: 1px solid #e2e8f0;
+}
+
+.gf-details-body ol {
+	margin: 6px 0 10px 18px;
+}
+
+.gf-info-bullets {
+	margin: 10px 0 0 18px;
+	list-style: disc;
+	color: #475569;
+}
+
+.gf-info-bullets li {
+	margin-bottom: 6px;
+}
+
+/* Native HTML <dialog> Modal */
+.gf-dialog {
+	width: 100%;
+	max-width: 640px;
+	border: 1px solid #cbd5e1;
+	border-radius: 12px;
+	padding: 0;
+	box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+}
+
+.gf-dialog::backdrop {
+	background: rgba(15, 23, 42, 0.55);
+}
+
+.gf-dialog-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 14px 20px;
+	border-bottom: 1px solid #e2e8f0;
+}
+
+.gf-dialog-head h2 {
+	margin: 0;
+	font-size: 17px;
+}
+
+.gf-dialog-close {
+	background: none;
+	border: none;
+	font-size: 24px;
+	line-height: 1;
+	cursor: pointer;
+	color: #475569;
+}
+
+.gf-dialog-tabs {
+	display: flex;
+	gap: 8px;
+	padding: 12px 20px;
+	background: #f8fafc;
+	border-bottom: 1px solid #e2e8f0;
+}
+
+.gf-dialog-body {
+	padding: 18px 22px;
+	max-height: 70vh;
+	overflow-y: auto;
+}
+
+.gf-dialog-body h3 {
+	margin-top: 0;
+}
+
+.gf-dialog-body ul,
+.gf-dialog-body ol {
+	margin-left: 20px;
+}
+
+.gf-dialog-body li {
+	margin-bottom: 6px;
+}
+
+/* Status Tiles */
+.gf-stat-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+	margin: 14px 0 18px;
+}
+
+.gf-stat-two {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gf-stat-tile {
+	background: #f8fafc;
+	border: 1px solid #e2e8f0;
+	border-radius: 8px;
+	padding: 12px 14px;
+}
+
+.gf-stat-label {
+	display: block;
+	font-size: 12px;
+	color: #64748b;
+	margin-bottom: 4px;
+}
+
+.gf-stat-value {
+	font-size: 20px;
+	color: #0f172a;
+}
+
+.gf-stat-mini {
+	font-size: 15px;
+	color: #0f172a;
+}
+
+.gf-status-list {
+	list-style: none;
+	margin: 0 0 16px;
+	padding: 0;
+}
+
+.gf-status-list li {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 8px 0;
+	border-bottom: 1px solid #f1f5f9;
+}
+
+.gf-pill {
+	display: inline-block;
+	padding: 2px 9px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.gf-pill-success {
+	background: #dcfce7;
+	color: #166534;
+}
+
+.gf-pill-error {
+	background: #fee2e2;
+	color: #991b1b;
+}
+
+.gf-pill-warning {
+	background: #fef3c7;
+	color: #92400e;
+}
+
+.gf-pill-never,
+.gf-pill-muted {
+	background: #f1f5f9;
+	color: #475569;
+}
+
+.gf-sync-feedback {
+	min-height: 20px;
+	font-weight: 500;
+	color: #1e293b;
+}
+
+/* Reviews Table & Importer */
+.gf-table-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.gf-table-header h2 {
+	margin: 0;
+	border: 0;
+	padding: 0;
+}
+
+.gf-table-tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+
+.gf-filter-form {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.gf-admin-reviewer {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.gf-admin-avatar {
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.gf-admin-reply {
+	margin-top: 6px;
+	color: #475569;
+	font-size: 12px;
+}
+
+.gf-source-tag {
+	background: #eef2ff;
+	color: #3730a3;
+	padding: 2px 7px;
+	border-radius: 4px;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.gf-delete-link {
+	color: #b91c1c;
+}
+
+.gf-preview-scroll {
+	overflow-x: auto;
+	margin: 10px 0 14px;
+	border: 1px solid #dcdcde;
+}
+
+.gf-map-table td {
+	vertical-align: middle;
+}
+
+/* Design Preview & Shortcode Builder */
+.gf-color-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.gf-color-row label {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+}
+
+.gf-block-check {
+	display: block;
+	margin-bottom: 8px;
+}
+
+.gf-live-preview-box {
+	border: 1px dashed #cbd5e1;
+	border-radius: 10px;
+	padding: 10px;
+	background: #f8fafc;
+}
+
+.gf-sc-builder {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 10px;
+	margin-bottom: 12px;
+}
+
+.gf-sc-builder label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.gf-copy-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 8px 0;
+}
+
+/* Growth / QR Panel */
+.gf-link-box {
+	margin-bottom: 14px;
+}
+
+.gf-qr-panel {
+	text-align: center;
+	padding: 14px;
+	background: #f8fafc;
+	border: 1px solid #e2e8f0;
+	border-radius: 10px;
+}
+
+.gf-qr-frame {
+	display: inline-block;
+	padding: 12px;
+	background: #ffffff;
+	border: 1px solid #e2e8f0;
+	border-radius: 8px;
+	margin-bottom: 8px;
+}
+
+.gf-qr-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 10px;
+	margin-top: 10px;
+}
+
+.gf-share-block {
+	margin-bottom: 14px;
+}
+
+.gf-share-btns {
+	display: flex;
+	gap: 8px;
+	margin-top: 6px;
+}
+
+@media (max-width: 1024px) {
+	.gf-grid-two,
+	.gf-grid-design {
+		grid-template-columns: 1fr;
+	}
+	.gf-sc-builder {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* UI/UX pass v1.4.0 */
+/* Wide tables scroll sideways inside their card instead of pushing the page. */
+.gf-table-scroll {
+	overflow-x: auto;
+	max-width: 100%;
+}
+/* Keep the live preview card in view, on wide screens only. */
+@media (min-width: 961px) {
+	.gf-sticky {
+		position: sticky;
+		top: 40px;
+	}
+}
+/* Danger zone: red edge and pale red background. */
+.gf-danger-zone {
+	border-left: 4px solid #d63638;
+	background: #fff8f8;
+}
+.gf-danger-zone h3 {
+	color: #b32d2e;
+}
+/* Small "Reset" link-button next to each colour picker. */
+.gf-color-reset {
+	margin-left: 6px;
+}
+/* Native progress bar on the Start here tab. */
+.gf-setup-progress progress,
+progress.gf-setup-progress {
+	width: 100%;
+	height: 12px;
+}
+/* One setup step per row, separated by a light line. */
+.gf-setup-step {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 12px 0;
+	border-top: 1px solid #dcdcde;
+}
+.gf-setup-step .gf-setup-body {
+	flex: 1;
+	min-width: 0;
+}
+/* "Show Brownie prompt" guide boxes. */
+details.gf-details-guide summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+/* Type-to-confirm field in the danger zone. */
+.gf-confirm-input {
+	max-width: 200px;
+}
+/* Long prompt and code text wraps inside cards instead of scrolling sideways. */
+.gf-card-box textarea.code {
+	white-space: pre-wrap;
+}
+/* Single column layouts on small screens. */
+@media (max-width: 782px) {
+	.gf-grid-two,
+	.gf-grid-design {
+		grid-template-columns: 1fr !important;
+	}
+}
+
+/* Business card v1.4.1 */
+.gf-business-card {
+	padding: 20px 22px;
+	border-left: 4px solid #2271b1;
+}
+/* Empty state stays quiet: muted text and a dashed outline instead of the blue edge. */
+.gf-business-empty {
+	color: #646970;
+	border: 1px dashed #dcdcde;
+}
+/* Business name on the left, "Connected" pill on the right. */
+.gf-business-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+}
+.gf-business-head h2 {
+	margin: 0;
+	padding-bottom: 0;
+	border-bottom: 0;
+}
+.gf-business-stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 24px;
+	margin-top: 12px;
+}
+.gf-business-stats strong {
+	display: block;
+	font-size: 20px;
+}
+.gf-business-links {
+	margin-top: 12px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+/* Sections and wizard v1.5.0 */
+/* Collapsible section shell used on every tab; the open one gets a blue edge. */
+.gf-section {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	margin-top: 12px;
+	scroll-margin-top: 40px;
+}
+.gf-section[open] {
+	border-left: 3px solid #2271b1;
+}
+/* <summary> is the clickable title row: name, one-line hint, then a chevron. */
+.gf-section-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 14px 18px;
+	cursor: pointer;
+	list-style: none;
+}
+/* Hide the browser's own triangle, we draw the chevron below instead. */
+.gf-section-title::-webkit-details-marker {
+	display: none;
+}
+.gf-section-title::marker {
+	content: "";
+}
+/* Chevron points right when closed and rotates to point down when the section is open. */
+.gf-section-title::after {
+	content: "\25B8";
+	color: #646970;
+	font-size: 12px;
+	line-height: 1;
+}
+.gf-section[open] > .gf-section-title::after {
+	transform: rotate(90deg);
+}
+.gf-section-title:hover {
+	background: #f6f7f7;
+}
+.gf-section-title:focus-visible {
+	outline: 2px solid #2271b1;
+}
+.gf-section-name {
+	font-weight: 600;
+	font-size: 14px;
+}
+.gf-section-hint {
+	color: #646970;
+	font-size: 13px;
+	margin-left: 8px;
+}
+.gf-section-body {
+	padding: 4px 18px 18px;
+	border-top: 1px solid #f0f0f1;
+}
+/* On narrow screens the hint drops to its own line under the section name. */
+@media (max-width: 600px) {
+	.gf-section-hint {
+		flex: 1 1 100%;
+		margin-left: 0;
+	}
+}
+/* "Do this with Brownie" boxes keep their purple edge even when open. */
+.gf-section.gf-brownie-box {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-left: 3px solid #8c5cf5;
+	border-radius: 8px;
+	margin-top: 12px;
+}
+.gf-brownie-box-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+/* Read-only prompt boxes for Brownie prompts and the full setup prompt. */
+.gf-prompt-box {
+	box-sizing: border-box;
+	width: 100%;
+	font-family: monospace;
+	font-size: 12px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+	padding: 8px;
+	min-height: 90px;
+	resize: vertical;
+}
+/* Row of buttons, for example a copy button beside a link. */
+.gf-actions-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	margin-top: 8px;
+}
+/* One-line forms, for example the "Hide setup help" button. */
+.gf-form-inline {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+form.gf-form-inline {
+	margin: 0;
+}
+/* Slim setup progress strip above the tab content. */
+.gf-progress {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	padding: 12px 16px;
+	margin: 12px 0;
+}
+.gf-progress-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	align-items: center;
+}
+.gf-progress-bar {
+	flex: 1 1 160px;
+	height: 8px;
+	background: #e0e0e0;
+	border-radius: 4px;
+	overflow: hidden;
+}
+.gf-progress-fill {
+	height: 100%;
+	background: #2271b1;
+}
+.gf-progress-steps {
+	margin-top: 10px;
+}
+.gf-progress-steps ol,
+.gf-progress-steps ul {
+	padding-left: 20px;
+}
+.gf-progress-steps li {
+	margin-bottom: 6px;
+}
+/* "Connect your business" panel with two choices side by side. */
+.gf-connect-panel {
+	padding: 20px 22px;
+	border-left: 4px solid #2271b1;
+}
+.gf-connect-choices {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+	margin-top: 12px;
+}
+.gf-connect-choice {
+	border: 1px solid #dcdcde;
+	border-radius: 8px;
+	padding: 16px;
+}
+.gf-connect-choice h3 {
+	margin-top: 0;
+}
+/* The two connect choices stack in one column on small screens. */
+@media (max-width: 782px) {
+	.gf-connect-choices {
+		grid-template-columns: 1fr;
+	}
+}
+/* Warning and danger pills: same size as .gf-pill, WordPress notice colours. */
+.gf-pill-warning,
+.gf-pill-danger {
+	display: inline-block;
+	padding: 2px 9px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+}
+.gf-pill-warning {
+	background: #fcf9e8;
+	color: #6e5400;
+	border: 1px solid #f0e2a6;
+}
+.gf-pill-danger {
+	background: #fcf0f1;
+	color: #8a2424;
+	border: 1px solid #f0b8bb;
+}
+/* State lines inside the business card (what is still missing). */
+.gf-business-states {
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+}
+/* Keep a small gap when a section is stacked directly above a card. */
+.gf-section + .gf-card-box,
+.gf-section + .gf-business-card {
+	margin-top: 12px;
+}
+
+/* Live preview refresh v1.6.0 */
+/* Small spinner shown while the server redraws the preview. */
+.gf-spinner {
+	display: inline-block;
+	width: 16px;
+	height: 16px;
+	border: 2px solid #cbd5e1;
+	border-top-color: #2271b1;
+	border-radius: 50%;
+	animation: gf-spin .7s linear infinite;
+	vertical-align: middle;
+}
+/* The hidden attribute must win over the display rule above. */
+.gf-spinner[hidden] {
+	display: none;
+}
+@keyframes gf-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+/* While loading: dim the preview box and block clicks on the old markup. */
+.gf-live-preview-box.gf-is-loading {
+	opacity: .55;
+	transition: opacity .15s;
+	pointer-events: none;
+}
+/* Refresh button on the left, note line on the right. */
+.gf-preview-toolbar {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+#gf-preview-refresh .gf-spinner {
+	margin-right: 6px;
+}
+/* Respect reduced-motion: the spinner turns slower but still turns. */
+@media (prefers-reduced-motion: reduce) {
+	.gf-spinner {
+		animation-duration: 1.6s;
+	}
+}
+
+/* v1.7.0 look: soft Google colours, rounder cards, shadows, light motion */
+/* Soft Google palette, defined once here so every rule below can use it. */
+.gf-admin-wrap {
+	--gf-blue: #4A7DE0;
+	--gf-blue-strong: #3F73D9;
+	--gf-blue-ink: #2A56B8;
+	--gf-blue-tint: #EDF3FE;
+	--gf-blue-line: #D5E2FB;
+	--gf-red: #E8736A;
+	--gf-red-ink: #B3342B;
+	--gf-red-tint: #FDEEEC;
+	--gf-red-line: #F7D0CC;
+	--gf-yellow: #F2B94B;
+	--gf-yellow-ink: #7A5200;
+	--gf-yellow-tint: #FEF7E3;
+	--gf-yellow-line: #F8E3A8;
+	--gf-green: #5DB58A;
+	--gf-green-ink: #1E7A4F;
+	--gf-green-tint: #E9F6EF;
+	--gf-green-line: #C6E8D5;
+	--gf-ink: #1F2937;
+	--gf-muted: #6B7280;
+	--gf-line: #E5E9F0;
+	--gf-surface: #FFFFFF;
+	--gf-radius-lg: 16px;
+	--gf-radius-md: 12px;
+	--gf-radius-sm: 10px;
+	--gf-shadow: 0 1px 2px rgba(60,64,67,.06), 0 4px 14px rgba(60,64,67,.07);
+	--gf-shadow-hover: 0 2px 4px rgba(60,64,67,.08), 0 10px 24px rgba(66,133,244,.14);
+}
+
+/* Header card: white surface, big radius, soft shadow. */
+.gf-admin-wrap .gf-admin-header {
+	position: relative;
+	overflow: hidden;
+	background: var(--gf-surface);
+	border: 1px solid var(--gf-line);
+	border-radius: var(--gf-radius-lg);
+	box-shadow: var(--gf-shadow);
+}
+/* The 4px accent bar: blue, red, yellow and green in four equal segments. */
+.gf-admin-wrap .gf-admin-header::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 4px;
+	border-radius: var(--gf-radius-lg) var(--gf-radius-lg) 0 0;
+	background: linear-gradient(90deg, var(--gf-blue) 25%, var(--gf-red) 25%, var(--gf-red) 50%, var(--gf-yellow) 50%, var(--gf-yellow) 75%, var(--gf-green) 75%);
+}
+/* Version pill: soft blue tint instead of the old solid blue chip. */
+.gf-admin-wrap .gf-version-pill {
+	background: var(--gf-blue-tint);
+	color: var(--gf-blue-ink);
+	border: 1px solid var(--gf-blue-line);
+	border-radius: 999px;
+}
+
+/* Tabs: no grey boxes, rounded pills with a small gap between them. */
+.gf-admin-wrap .gf-nav-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 6px;
+	border-bottom: 1px solid var(--gf-line);
+}
+/* One tab: plain background, muted text and room for the active bottom bar. */
+.gf-admin-wrap .gf-nav-tabs .nav-tab {
+	margin: 0;
+	padding: 8px 16px;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--gf-muted);
+	font-weight: 600;
+	box-shadow: none;
+	transition: background-color .15s, color .15s, border-color .15s;
+}
+/* Hovering a tab shows the soft blue tint. */
+.gf-admin-wrap .gf-nav-tabs .nav-tab:hover {
+	background: var(--gf-blue-tint);
+	color: var(--gf-blue-ink);
+}
+/* The open tab: blue tint, blue ink and a 3px blue bottom bar. */
+.gf-admin-wrap .gf-nav-tabs .nav-tab-active {
+	background: var(--gf-blue-tint);
+	color: var(--gf-blue-ink);
+	border-bottom-color: var(--gf-blue);
+}
+/* Keyboard focus keeps a clear 2px blue ring. */
+.gf-admin-wrap .gf-nav-tabs .nav-tab:focus-visible {
+	outline: 2px solid var(--gf-blue);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+/* Cards, sections and panels: white surface, hairline border, big radius, shadow. */
+.gf-admin-wrap .gf-card-box,
+.gf-admin-wrap .gf-section,
+.gf-admin-wrap .gf-business-card,
+.gf-admin-wrap .gf-connect-choice,
+.gf-admin-wrap .gf-progress {
+	background: var(--gf-surface);
+	border: 1px solid var(--gf-line);
+	border-radius: var(--gf-radius-lg);
+	box-shadow: var(--gf-shadow);
+}
+/* Hovering a card or a section only deepens the shadow, nothing moves. */
+.gf-admin-wrap .gf-card-box:hover,
+.gf-admin-wrap .gf-section:hover {
+	box-shadow: var(--gf-shadow-hover);
+}
+/* An open section keeps its blue left edge, now in the palette blue. */
+.gf-admin-wrap .gf-section[open] {
+	border-left: 3px solid var(--gf-blue);
+}
+/* "Do this with Brownie" boxes: soft blue tint inside a blue hairline border. */
+.gf-admin-wrap .gf-brownie-box {
+	background: var(--gf-blue-tint);
+	border: 1px solid var(--gf-blue-line);
+	border-radius: var(--gf-radius-lg);
+	box-shadow: var(--gf-shadow);
+}
+
+/* Business card: the state colour is read from the pill inside the card header. */
+.gf-admin-wrap .gf-business-card {
+	border-left: 4px solid var(--gf-blue);
+}
+/* The head row becomes the tinted strip that carries the state colour. */
+.gf-admin-wrap .gf-business-head {
+	padding: 10px 14px;
+	border-radius: var(--gf-radius-md);
+}
+/* Connected: green edge and a green tint strip behind the business name. */
+.gf-admin-wrap .gf-business-card:has(> .gf-business-head > .gf-pill-success) {
+	border-left-color: var(--gf-green);
+}
+.gf-admin-wrap .gf-business-card:has(> .gf-business-head > .gf-pill-success) > .gf-business-head {
+	background: var(--gf-green-tint);
+}
+/* Partly connected: yellow edge and a yellow tint strip. */
+.gf-admin-wrap .gf-business-card:has(> .gf-business-head > .gf-pill-warning) {
+	border-left-color: var(--gf-yellow);
+}
+.gf-admin-wrap .gf-business-card:has(> .gf-business-head > .gf-pill-warning) > .gf-business-head {
+	background: var(--gf-yellow-tint);
+}
+/* Wrong ID: red edge and a red tint strip. */
+.gf-admin-wrap .gf-business-card:has(> .gf-business-head > .gf-pill-danger) {
+	border-left-color: var(--gf-red);
+}
+.gf-admin-wrap .gf-business-card:has(> .gf-business-head > .gf-pill-danger) > .gf-business-head {
+	background: var(--gf-red-tint);
+}
+
+/* Section summaries: comfy padding, big radius, ink name and muted hint. */
+.gf-admin-wrap .gf-section-title {
+	padding: 14px 18px;
+	border-radius: var(--gf-radius-lg);
+}
+.gf-admin-wrap .gf-section-name {
+	font-weight: 600;
+	color: var(--gf-ink);
+}
+.gf-admin-wrap .gf-section-hint {
+	color: var(--gf-muted);
+}
+/* Chevron drawn from two borders; it points right while the section is closed. */
+.gf-admin-wrap .gf-section-title::after {
+	content: "";
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-right: 2px solid var(--gf-muted);
+	border-bottom: 2px solid var(--gf-muted);
+	transform: rotate(-45deg);
+	transition: transform .2s;
+}
+/* It turns a quarter turn to point down once the section is open. */
+.gf-admin-wrap .gf-section[open] > .gf-section-title::after {
+	transform: rotate(45deg);
+}
+
+/* Pills: fully rounded, tint background, matching ink text, hairline border. */
+.gf-admin-wrap .gf-pill {
+	border-radius: 999px;
+	padding: 3px 10px;
+	font-weight: 600;
+	transition: background-color .15s, color .15s, border-color .15s;
+}
+/* Pill variants: green for done, yellow for warnings, red for problems, grey for
+   neutral states and blue for information. */
+.gf-admin-wrap .gf-pill-success { background: var(--gf-green-tint); color: var(--gf-green-ink); border: 1px solid var(--gf-green-line); }
+.gf-admin-wrap .gf-pill-warning { background: var(--gf-yellow-tint); color: var(--gf-yellow-ink); border: 1px solid var(--gf-yellow-line); }
+.gf-admin-wrap .gf-pill-danger, .gf-admin-wrap .gf-pill-error { background: var(--gf-red-tint); color: var(--gf-red-ink); border: 1px solid var(--gf-red-line); }
+.gf-admin-wrap .gf-pill-muted, .gf-admin-wrap .gf-pill-never { background: var(--gf-surface); color: var(--gf-muted); border: 1px solid var(--gf-line); }
+.gf-admin-wrap .gf-pill-info { background: var(--gf-blue-tint); color: var(--gf-blue-ink); border: 1px solid var(--gf-blue-line); }
+
+/* All admin buttons: small radius, 36px tall, short colour transition. */
+.gf-admin-wrap .button,
+.gf-admin-wrap .button-secondary,
+.gf-admin-wrap .button-primary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 36px;
+	padding: 0 14px;
+	border-radius: var(--gf-radius-sm);
+	transition: background-color .15s, box-shadow .15s, border-color .15s;
+}
+/* Plain and secondary buttons: white with a blue hairline and blue ink. */
+.gf-admin-wrap .button,
+.gf-admin-wrap .button-secondary {
+	background: var(--gf-surface);
+	border: 1px solid var(--gf-blue-line);
+	color: var(--gf-blue-ink);
+	box-shadow: none;
+}
+/* Their hover just tints the background a little. */
+.gf-admin-wrap .button:hover,
+.gf-admin-wrap .button-secondary:hover {
+	background: var(--gf-blue-tint);
+	border-color: var(--gf-blue-line);
+	color: var(--gf-blue-ink);
+}
+/* Primary buttons: solid soft blue, white text and a soft blue shadow. */
+.gf-admin-wrap .button-primary {
+	background: var(--gf-blue-strong);
+	border: 1px solid var(--gf-blue-strong);
+	color: #FFFFFF;
+	box-shadow: 0 1px 2px rgba(60,64,67,.10);
+}
+/* Primary hover and focus: one shade darker with a wider blue shadow. */
+.gf-admin-wrap .button-primary:hover,
+.gf-admin-wrap .button-primary:focus {
+	background: #376BCB;
+	border-color: #376BCB;
+	color: #FFFFFF;
+	box-shadow: 0 2px 8px rgba(66,133,244,.30);
+}
+/* Link-style danger buttons keep red text only. */
+.gf-admin-wrap .button-link-delete,
+.gf-admin-wrap .gf-delete-link,
+.gf-admin-wrap .gf-confirm-submit {
+	color: var(--gf-red-ink);
+}
+/* They stay flat and borderless while they are just links. */
+.gf-admin-wrap .button-link-delete,
+.gf-admin-wrap .gf-delete-link {
+	background: transparent;
+	border-color: transparent;
+	box-shadow: none;
+}
+/* The confirm button turns solid red only once it is enabled. */
+.gf-admin-wrap .gf-confirm-submit:not(:disabled) {
+	background: var(--gf-red-ink);
+	border-color: var(--gf-red-ink);
+	color: #FFFFFF;
+}
+/* Disabled buttons fade out instead of changing shape. */
+.gf-admin-wrap .button:disabled,
+.gf-admin-wrap .button[disabled],
+.gf-admin-wrap .button.disabled,
+.gf-admin-wrap .gf-confirm-submit:disabled {
+	opacity: .55;
+}
+
+/* Text fields and pickers: small radius and a hairline border. */
+.gf-admin-wrap input[type="text"],
+.gf-admin-wrap input[type="email"],
+.gf-admin-wrap input[type="number"],
+.gf-admin-wrap input[type="url"],
+.gf-admin-wrap input[type="password"],
+.gf-admin-wrap select,
+.gf-admin-wrap textarea {
+	border: 1px solid var(--gf-line);
+	border-radius: var(--gf-radius-sm);
+}
+/* A focused field gets a blue border and a 3px soft blue ring. */
+.gf-admin-wrap input[type="text"]:focus,
+.gf-admin-wrap input[type="email"]:focus,
+.gf-admin-wrap input[type="number"]:focus,
+.gf-admin-wrap input[type="url"]:focus,
+.gf-admin-wrap input[type="password"]:focus,
+.gf-admin-wrap select:focus,
+.gf-admin-wrap textarea:focus {
+	border-color: var(--gf-blue);
+	box-shadow: 0 0 0 3px var(--gf-blue-line);
+}
+
+/* Setup progress: a hairline track with a blue-to-green fill. */
+.gf-admin-wrap .gf-progress-bar {
+	height: 8px;
+	background: var(--gf-line);
+	border-radius: 999px;
+	overflow: hidden;
+}
+.gf-admin-wrap .gf-progress-fill {
+	background: linear-gradient(90deg, var(--gf-blue), var(--gf-green));
+	border-radius: 999px;
+	transition: width .4s ease;
+}
+
+/* Notices inside the plugin: rounded, with a coloured left edge. */
+.gf-admin-wrap .notice {
+	border-radius: var(--gf-radius-md);
+	border-left: 4px solid var(--gf-blue);
+}
+.gf-admin-wrap .notice-success { border-left-color: var(--gf-green); }
+.gf-admin-wrap .notice-error { border-left-color: var(--gf-red); }
+.gf-admin-wrap .notice-warning { border-left-color: var(--gf-yellow); }
+.gf-admin-wrap .notice-info { border-left-color: var(--gf-blue); }
+
+/* Tables: no zebra rows, a soft blue row hover, muted header text. */
+.gf-admin-wrap .wp-list-table > tbody > :nth-child(odd),
+.gf-admin-wrap .striped > tbody > :nth-child(odd),
+.gf-admin-wrap .alternate {
+	background-color: transparent;
+}
+.gf-admin-wrap .wp-list-table tbody tr:hover,
+.gf-admin-wrap .widefat tbody tr:hover {
+	background-color: var(--gf-blue-tint);
+}
+.gf-admin-wrap .wp-list-table thead th,
+.gf-admin-wrap .widefat thead th {
+	color: var(--gf-muted);
+	text-transform: none;
+	font-variant: normal;
+}
+/* Tables that sit right inside a card get rounded outer corners. */
+.gf-admin-wrap .gf-card-box > .wp-list-table,
+.gf-admin-wrap .gf-card-box > .widefat,
+.gf-admin-wrap .gf-card-box > .form-table,
+.gf-admin-wrap .gf-section-body > .form-table {
+	border-radius: var(--gf-radius-md);
+	overflow: hidden;
+}
+.gf-admin-wrap .gf-card-box > .gf-table-scroll,
+.gf-admin-wrap .gf-card-box > .gf-preview-scroll {
+	border-radius: var(--gf-radius-md);
+}
+
+/* Live preview box: rounded, hairline border, light neutral background. */
+.gf-admin-wrap .gf-live-preview-box {
+	background: #F7F9FC;
+	border: 1px solid var(--gf-line);
+	border-radius: var(--gf-radius-md);
+}
+
+/* Motion: a tiny fade-up for tab content, with a small stagger per block. */
+@keyframes gf-fade-up {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+.gf-admin-wrap .gf-tab-panel > * {
+	animation: gf-fade-up .25s ease both;
+}
+.gf-admin-wrap .gf-tab-panel > :nth-child(2) { animation-delay: .04s; }
+.gf-admin-wrap .gf-tab-panel > :nth-child(3) { animation-delay: .08s; }
+.gf-admin-wrap .gf-tab-panel > :nth-child(4) { animation-delay: .12s; }
+/* An opened section fades its body in as well. */
+.gf-admin-wrap .gf-section[open] > .gf-section-body {
+	animation: gf-fade-up .2s ease both;
+}
+
+/* Narrow screens: keep comfortable padding and stop sideways spill. */
+@media (max-width: 782px) {
+	.gf-admin-wrap .gf-admin-header,
+	.gf-admin-wrap .gf-card-box,
+	.gf-admin-wrap .gf-section-title,
+	.gf-admin-wrap .gf-connect-choice,
+	.gf-admin-wrap .gf-brownie-box,
+	.gf-admin-wrap .gf-progress {
+		padding-left: 14px;
+		padding-right: 14px;
+	}
+	.gf-admin-wrap .gf-nav-tabs {
+		flex-wrap: wrap;
+	}
+	.gf-admin-wrap .gf-nav-tabs .nav-tab {
+		max-width: 100%;
+	}
+	.gf-admin-wrap .gf-grid-two,
+	.gf-admin-wrap .gf-grid-design,
+	.gf-admin-wrap .gf-connect-choices {
+		grid-template-columns: 1fr;
+	}
+	.gf-admin-wrap .gf-table-scroll,
+	.gf-admin-wrap .gf-preview-scroll {
+		max-width: 100%;
+		overflow-x: auto;
+	}
+}
+
+/* Header logo: the round GimmeFive 3D logo at 72px, no old blue square behind it. */
+.gf-admin-wrap img.gf-brand-icon {
+	width: 72px;
+	height: 72px;
+	border-radius: 50%;
+	background: transparent;
+	box-shadow: 0 3px 12px rgba(66, 133, 244, 0.28);
+}
+/* Form labels (Reviewer Name and so on) use the normal dark ink. */
+.gf-admin-wrap .form-table th {
+	color: var(--gf-ink);
+	font-weight: 600;
+}
+/* Facts list (Place ID, Maps link, Review link, Address): label | value | copy button on one grid. */
+.gf-admin-wrap .gf-status-list li {
+	display: grid;
+	grid-template-columns: 140px minmax(0, 1fr) 28px;
+	gap: 12px;
+	align-items: start;
+	justify-content: normal;
+	padding: 12px 0;
+}
+/* The label never wraps and always starts in the same column. */
+.gf-admin-wrap .gf-status-list li > strong {
+	color: var(--gf-ink);
+	font-weight: 600;
+	white-space: nowrap;
+}
+/* Values are left-aligned and long links wrap inside the card instead of spilling out. */
+.gf-admin-wrap .gf-status-list li > a,
+.gf-admin-wrap .gf-status-list li > span {
+	min-width: 0;
+	justify-self: start;
+	text-align: left;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+/* Place IDs read more clearly in a fixed-width font. */
+.gf-admin-wrap .gf-status-list .gf-mono {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 13px;
+}
+/* Tiny copy button: a small square icon button that sits at the end of its row. */
+.gf-admin-wrap .gf-copy-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	grid-column: 3;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 1px solid var(--gf-line);
+	border-radius: 8px;
+	background: var(--gf-surface);
+	color: var(--gf-muted);
+	cursor: pointer;
+	transition: background-color .15s, color .15s, border-color .15s;
+}
+.gf-admin-wrap .gf-copy-btn:hover {
+	background: var(--gf-blue-tint);
+	border-color: var(--gf-blue-line);
+	color: var(--gf-blue-ink);
+}
+.gf-admin-wrap .gf-copy-btn:focus-visible {
+	outline: 2px solid var(--gf-blue);
+	outline-offset: 2px;
+}
+/* The tick icon only shows for a moment after a successful copy. */
+.gf-admin-wrap .gf-copy-btn .gf-copied-icon {
+	display: none;
+}
+.gf-admin-wrap .gf-copy-btn svg {
+	fill: currentColor;
+}
+.gf-admin-wrap .gf-copy-btn.gf-copied {
+	background: var(--gf-green-tint);
+	border-color: var(--gf-green-line);
+	color: var(--gf-green-ink);
+}
+.gf-admin-wrap .gf-copy-btn.gf-copied .gf-copy-icon {
+	display: none;
+}
+.gf-admin-wrap .gf-copy-btn.gf-copied .gf-copied-icon {
+	display: block;
+}
+/* Removed reviews list: keep the two actions side by side. */
+.gf-admin-wrap .gf-removed-actions {
+	white-space: nowrap;
+}
+.gf-admin-wrap .gf-removed-actions .gf-delete-link {
+	margin-left: 10px;
+}
+/* Phones: smaller logo, and each fact stacks its label above the value. */
+@media (max-width: 782px) {
+	.gf-admin-wrap img.gf-brand-icon {
+		width: 56px;
+		height: 56px;
+	}
+	.gf-admin-wrap .gf-status-list li {
+		grid-template-columns: minmax(0, 1fr) 28px;
+	}
+	.gf-admin-wrap .gf-status-list li > strong {
+		grid-column: 1 / -1;
+	}
+	.gf-admin-wrap .gf-status-list li > a,
+	.gf-admin-wrap .gf-status-list li > span {
+		grid-column: 1;
+	}
+	.gf-admin-wrap .gf-copy-btn {
+		grid-column: 2;
+	}
+}
+/* Section headers hover in the soft blue tint instead of grey. */
+.gf-admin-wrap .gf-section-title:hover {
+	background: var(--gf-blue-tint);
+}
+
+/* Reduced motion: stop all animation, but keep the spinner turning. */
+@media (prefers-reduced-motion: reduce) {
+	.gf-admin-wrap *, .gf-admin-wrap *::before, .gf-admin-wrap *::after { animation: none !important; transition: none !important; }
+	.gf-admin-wrap .gf-spinner { animation: gf-spin 1.6s linear infinite !important; }
+}

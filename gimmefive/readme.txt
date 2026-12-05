@@ -1,0 +1,161 @@
+=== GimmeFive: Google Reviews, Alerts & QR Invites ===
+Contributors: saifulpantho
+Tags: google reviews, reviews, schema, qr code, elementor
+Requires at least: 6.2
+Tested up to: 7.1
+Requires PHP: 8.0
+Stable tag: 1.7.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Sync Google reviews, get bad review alerts, and invite more reviews with QR codes. Works with SerpApi, Places API or Brownie AI.
+
+== Description ==
+
+GimmeFive is a lightweight, zero-bloat WordPress plugin built for agencies and local businesses.
+
+Key Features:
+
+* **Triple Sync Options (Including No-API-Key AI Sync):** Choose **SerpApi** (no credit card needed, newest reviews first, optional multi-page full history import), **Google Places API (New)**, or connect the optional **Brownie** companion plugin so your AI assistant can research Google Maps and add, update, reply to, and manage reviews safely with dry-run previews and 1-click Undo—even without any API key.
+* **Zero Frontend API Calls:** Reviews are stored in the `gimmefive_review` Custom Post Type and reviewer avatars are cached locally in `/wp-content/uploads/gimmefive-avatars/`.
+* **CSV / JSON Bulk Importer, CSV Export & Manual Entry:** Import historical Google reviews with field mapping, preview, and deterministic deduplication, or export a clean UTF-8 CSV backup anytime.
+* **Bad Review Alerts & Missed-Review Audit:** Instant `wp_mail()` notifications for low-star reviews plus scheduled and on-demand audits comparing Google's total count against stored reviews.
+* **Multi-Builder Display:** Works with Elementor Free & Pro (including Loop Grid helper shortcodes), a no-build Gutenberg block, sorting (`newest`, `highest`, `random`), optional Load More, and `[gimmefive_reviews]` shortcode.
+* **Visual Design & JSON-LD Schema:** Pure CSS Grid, CSS Scroll-Snap Carousel, List, Compact Badge, Floating Corner Widget with mobile controls, and Yoast/Rank Math compatible LocalBusiness schema.
+* **QR Code & Branded `/review-us/` Gateway:** Pure-PHP SVG & PNG QR code generator, printable counter card, crawler-filtered click tracking, Redirect or Welcome Card mode, and 1-click WhatsApp/SMS/Email share templates.
+
+== Installation ==
+
+1. Upload the `gimmefive` folder to `/wp-content/plugins/`.
+2. Activate the plugin through the **Plugins** menu in WordPress.
+3. Navigate to **GimmeFive** in the WordPress admin sidebar.
+4. Select your Sync Provider (SerpApi or Google Places API), enter your API key, search for your business, and click **Select & Sync** — or connect the optional Brownie plugin for AI-powered sync without API keys.
+
+== Frequently Asked Questions ==
+
+= Do I need a SerpApi or Google Places API key if I use Brownie? =
+
+No. GimmeFive works 100% standalone with SerpApi, Google Places API, CSV/JSON imports, or manual entry. When you also install the optional Brownie companion plugin, your AI assistant can research your Google Maps listing directly and push new reviews, owner replies, and rating summaries through Brownie's dry-run and 1-click Undo bridge without needing any API key.
+
+= Does GimmeFive require Brownie to function? =
+
+No. Brownie is completely optional. GimmeFive never depends on Brownie and never modifies Brownie's files.
+
+= Are my SerpApi or Google Places API keys exposed to AI assistants through Brownie? =
+
+Never. GimmeFive's Brownie bridge strictly masks API credentials—tools only return boolean indicators (`has_serpapi_key`, `has_places_key`) and never read or expose raw API keys.
+
+== Shortcode Usage ==
+
+Primary shortcode:
+
+    [gimmefive_reviews]
+
+With custom attributes (also supports `[gimme_five_reviews]` alias):
+
+    [gimmefive_reviews layout="carousel" min_rating="4" limit="6" columns="3" theme="light" sort="newest" load_more="0" keyword="friendly"]
+
+Loop helper shortcodes (for custom Elementor Pro Loop Grids and Gutenberg Query Loops):
+
+    [gimmefive_review_stars]
+    [gimmefive_review_avatar]
+    [gimmefive_review_meta key="author_name"]
+
+Supported `key` values for `[gimmefive_review_meta]`: `author_name`, `review_date`, `owner_reply`, `rating`.
+
+== External Services ==
+
+This plugin connects to external APIs solely when initiated by a site administrator (manual business search, sync, or history import) or via scheduled WP-Cron syncs in the background. Frontend visitors never trigger external API calls.
+
+1. **SerpApi** (`https://serpapi.com/`)
+   * **Purpose:** Used when SerpApi is selected as the Sync Provider to search for your Google Business listing (`engine=google_maps`) and fetch your Google reviews and rating summary (`engine=google_maps_reviews`).
+   * **Data Sent:** Your business search query, Google Place ID, and your SerpApi private API key.
+   * **Terms & Privacy:**
+     * Terms of Service: https://serpapi.com/terms
+     * Privacy Policy: https://serpapi.com/privacy
+
+2. **Google Places API (New)** (`https://places.googleapis.com/`)
+   * **Purpose:** Used when Google Places API is selected as the Sync Provider to search for your business (`places:searchText`) and fetch Place Details and featured reviews.
+   * **Data Sent:** Your business search query, Google Place ID, and your Google Cloud Places API key.
+   * **Terms & Privacy:**
+     * Google Terms of Service: https://policies.google.com/terms
+     * Google Privacy Policy: https://policies.google.com/privacy
+
+== Changelog ==
+
+= 1.7.0 =
+* New look for the admin screens: soft Google blue, green, yellow and red, rounder cards, gentle shadows and light animation (switched off for people who prefer reduced motion).
+* New 3D plugin logo in the admin header and a starburst menu icon.
+* The Elementor widget now has full Style controls: block, cards, author name, review text, date, stars, owner reply, summary bar, buttons, carousel arrows and compact badge, plus a Review dates choice.
+* The block editor now has Review dates and Extra CSS class settings.
+* "Remove from site" now moves a review to a Removed reviews list, where you can see it, restore it, or delete it for good. Syncs and imports still never add removed reviews back.
+* Tiny copy buttons for the Place ID, Google Maps link, review link and address, and a tidier layout for those details.
+
+= 1.6.0 =
+* Review dates now read like Google (for example "2 months ago"). New Design setting "Review dates": like Google, exact date, or hide. A date that was only a guess is never shown as an exact date.
+* The Design tab preview is drawn by the server, so Carousel, List and Compact Rating Badge now look different there. A Refresh preview button with a loading circle was added.
+* New Custom CSS box in the Design tab and an optional class="..." and dates="..." on the shortcode, so one page can look different from another.
+* Wording: "Delete permanently" is now "Remove from site", because it never deletes anything on Google.
+
+= 1.5.3 =
+* The no-API-key question now offers copying the reviews from the browser first, and adding a free API key second, with shorter wording.
+
+= 1.5.2 =
+* When no sync API key is saved, Brownie now asks the owner to choose between adding a free SerpApi key or copying the reviews from the browser, instead of stopping or asking for a key.
+
+= 1.5.1 =
+* The Place ID Finder link now opens Google's standalone finder page, which has a working search box. Brownie's steps describe how to use it.
+
+= 1.5.0 =
+* The first tab is now "Business" and opens first. It shows your connected business as a card, with a simple way to connect (with Brownie or by hand). The separate "Start here" tab is gone.
+* A slim setup progress strip stays above the other tabs, with a "Hide setup help" option.
+* Each tab has its own "Let Brownie do this" box instead of one big prompt area.
+* Settings are grouped in collapsible sections with plain names (fix the business, get reviews from Google automatically, remove data on uninstall, and more).
+* The Place ID box now has its own Save and Clear buttons, and warns about the internal 0x... number.
+* A business only counts as connected when it has a name and a real Place ID (or a Google review link). Otherwise the card says "Partly connected" and lists what is missing; a saved 0x... ID shows as "Wrong ID".
+* Brownie status tools now return a plain next step, and Brownie must ask "Is this your business?" and wait for a yes before saving.
+
+= 1.4.3 =
+* Brownie now searches for the business by itself, using your site name and website address, and only asks for a Google Maps link (or business name and city) when it cannot find one clear match.
+
+= 1.4.2 =
+* Brownie now gets exact steps for finding the Place ID the way Google documents it (official Place ID Finder, match name and address, verify with a Maps link). The tool refuses the internal 0x... number and tells Brownie where to find the real Place ID. GhIJ Place IDs are accepted as well as ChIJ.
+
+= 1.4.1 =
+* Connect with a Google Maps link: paste it in the Brownie chat and Brownie reads the business name, address, rating, review count and Place ID, no API key needed. Brownie may now save these (with a preview and Undo) without an administrator; links must be https Google links.
+* New business card at the top of Start here and Connection: shows the business as soon as it is connected, even with no reviews stored.
+* Review link: only a real Place ID (starts with ChIJ) builds the Google review link; if none is found a pasted Google review link (g.page) is used. The internal 0x... ID is no longer used for the link.
+* Start here: the business step is done when a Maps link, name or Place ID is saved; the review link step needs a working link.
+
+= 1.4.0 =
+* New "Start here" tab: a six-step setup checklist with copy-ready Brownie prompts (one full-setup prompt and one per step), plus a "set up by hand" path.
+* Brownie: new read tool `gimmefive-setup-status` (11 tools in total) so Brownie can see what is still missing.
+* Plain-language wording across all tabs (technical term in brackets), short hints under fields, labels and screen-reader text, scrollable tables on small screens.
+* Safer actions: type DELETE to delete all reviews, separate confirm for resetting the visit counter, approve-all confirmation, a Danger zone card for uninstall data removal.
+* New manual and imported reviews are no longer pre-ticked as real Google reviews. Status words are now Visible / Hidden / Waiting for approval.
+* Design: sticky live preview, colour Reset buttons, shortcode builder fills on load. Gateway: friendlier public message, readable button text colour.
+
+= 1.3.0 =
+* Sync: new reviews from the first sync (or older than 14 days) no longer trigger alert emails; failed alert emails retry up to 3 times; more than 5 pending alerts go out as one digest.
+* Sync: atomic sync lock, time-limited resumable history import, API keys can be set in wp-config.php (GIMMEFIVE_SERPAPI_KEY, GIMMEFIVE_PLACES_API_KEY), cron events self-heal.
+* Reviews: summary rating is cached and refreshed automatically; hand-edited reviews are no longer overwritten by Google syncs; Load More works on cached pages and is cached for 10 minutes.
+* Import: large CSV/JSON files import in batches with a Continue step; leftover staged files are cleaned up; spreadsheet guard characters round-trip safely.
+* Place ID change: shows how many reviews belong to another place and lets you hide them.
+* Gateway: own click counter (one hit per visitor per 30 minutes, bots skipped), real 404 when the gateway is off, automatic rename when the slug matches an existing page.
+* Brownie: sync-now cooldown (10 minutes, filter gimmefive_bridge_sync_cooldown), undo of added reviews moves them to Trash, settings tool refuses list values.
+* Uninstall: removes all plugin options, transients and (on multisite) every site's data; JSON-LD output is escaped against </script>.
+
+= 1.2.0 =
+* Added optional Brownie v2.3.2 Extension Bridge (`includes/class-brownie-bridge.php`) with 10 tools (`gimmefive-status`, `gimmefive-reviews-list`, `gimmefive-review-get`, `gimmefive-review-add`, `gimmefive-review-update`, `gimmefive-review-delete`, `gimmefive-summary-update`, `gimmefive-sync-now`, `gimmefive-settings-get`, `gimmefive-settings-update`), full dry-run previews, expected_old checks, 1-click Undo, and Watchdog URL discovery.
+* Added `'ai_agent'` review source support along with `max_rating`, `has_reply`, and `status_filter` repository filters.
+* Added an informational Brownie integration card inside Connection & Sync.
+
+= 1.1.0 =
+* Added SerpApi sync provider with business search and multi-page full history import.
+* Added Google Places API (New) text search and auto-fill for blank business details.
+* Renamed CPT to `gimmefive_review` with automatic one-time migration and `[gimmefive_reviews]` primary shortcode.
+* Added sorting (`newest`, `highest`, `random`), optional Load More AJAX pagination, loop helper shortcodes, and floating mobile controls.
+* Added CSV export backup, on-demand missed-review audit check, bot-filtered gateway clicks, and printable QR counter card.
+
+= 1.0.0 =
+* Initial release.

@@ -1,0 +1,58 @@
+<?php
+/**
+ * Core plugin orchestrator and Phase 2 extension hook provider.
+ *
+ * @package GimmeFive
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+final class GimmeFive_Plugin {
+
+	private static ?GimmeFive_Plugin $instance = null;
+
+	/**
+	 * Return singleton instance.
+	 */
+	public static function instance(): GimmeFive_Plugin {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
+
+	/**
+	 * Prevent direct instantiation.
+	 */
+	private function __construct() {}
+
+	/**
+	 * Boot all Phase 1 modules, optional Brownie bridge, and extension hooks.
+	 */
+	public function init(): void {
+		GimmeFive_Options::ensure_defaults();
+		// Run the one-time duplicate-fingerprint upgrade before anything can sync or import.
+		add_action( 'init', array( 'GimmeFive_Repository', 'maybe_migrate_hashes' ), 20 );
+		// Register the one-time upgrade that flags existing reviews as real Google reviews.
+		GimmeFive_Repository::init();
+		GimmeFive_CPT::init();
+		GimmeFive_Google_Sync::init();
+		GimmeFive_Alerts::init();
+		GimmeFive_Schema::init();
+		GimmeFive_Gateway::init();
+		GimmeFive_Display::init();
+		GimmeFive_Elementor::init();
+		GimmeFive_Brownie_Bridge::init();
+		// GitHub update checker; skipped automatically when includes/class-updater.php is deleted (WordPress.org build).
+		if ( class_exists( 'GimmeFive_Updater' ) ) {
+			GimmeFive_Updater::init();
+		}
+
+		if ( is_admin() ) {
+			GimmeFive_Admin::init();
+		}
+
+		// Phase 2 hook: allows GBP OAuth Replies and WooCommerce Campaigns to boot cleanly.
+		do_action( 'gimmefive_loaded', $this );
+	}
+}

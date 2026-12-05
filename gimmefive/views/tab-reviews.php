@@ -1,0 +1,664 @@
+<?php
+/**
+ * Tab 2: Manage reviews, Manual Add/Edit & Reply form, CSV/JSON Bulk Importer, CSV Export, and Danger Zone reset.
+ *
+ * @package GimmeFive
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$edit_id     = absint( $_GET['edit_review'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$editing     = $edit_id > 0 && GIMMEFIVE_CPT === get_post_type( $edit_id ) ? GimmeFive_Repository::format_review( $edit_id ) : null;
+$import_meta = GimmeFive_Importer::get_staged_meta();
+// Progress of a batched import in progress (null before the first batch).
+$import_progress = GimmeFive_Importer::get_progress();
+// A staged file means the column-mapping form must be open so the owner can finish it.
+$import_staged = is_array( $import_meta ) && ! empty( $import_meta['headers'] );
+
+$paged_num   = max( 1, absint( $_GET['paged'] ?? 1 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$filter_stat = isset( $_GET['filter_status'] ) ? sanitize_key( wp_unslash( $_GET['filter_status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$filter_stat = in_array( $filter_stat, array( 'publish', 'draft' ), true ) ? $filter_stat : '';
+$removed_cnt = count( GimmeFive_Repository::get_removed_list() );
+// Reviews the owner removed from the site; they wait in the Trash so they can be restored.
+$removed_reviews = GimmeFive_Repository::get_removed_reviews( 100 );
+$filter_src  = isset( $_GET['filter_source'] ) ? sanitize_key( wp_unslash( $_GET['filter_source'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$search_term = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+$list_result = GimmeFive_Repository::query_reviews(
+	array(
+		'limit'        => 15,
+		'paged'        => $paged_num,
+		'only_visible' => false,
+		'source'       => $filter_src,
+		'status_filter' => $filter_stat,
+		'search'       => $search_term,
+	)
+);
+$total_all   = GimmeFive_Repository::get_stored_count( false );
+$export_url  = wp_nonce_url( admin_url( 'admin-post.php?action=gimmefive_export_csv' ), 'gimmefive_export_csv' );
+// Plain-wording labels for the raw source values stored on each review.
+$source_labels = array(
+	'serpapi'    => __( 'SerpApi', 'gimmefive' ),
+	'places_api' => __( 'Google Places API', 'gimmefive' ),
+	'csv_import' => __( 'CSV / JSON import', 'gimmefive' ),
+	'manual'     => __( 'Added by hand', 'gimmefive' ),
+	'ai_agent'   => __( 'Brownie (AI)', 'gimmefive' ),
+);
+?>
+<?php // Brownie box first on the tab: one short prompt box for this page. ?>
+<?php $gf_brownie_key = 'reviews'; include __DIR__ . '/brownie-box.php'; ?>
+
+<?php // Add or edit one review: open while editing so the form is right there. ?>
+<details class="gf-section" id="gf-section-add"<?php echo $editing ? ' open' : ''; ?>>
+	<summary class="gf-section-title">
+		<span class="gf-section-name"><?php esc_html_e( 'Add or edit one review', 'gimmefive' ); ?></span>
+		<span class="gf-section-hint"><?php esc_html_e( 'Type in a review by hand', 'gimmefive' ); ?></span>
+	</summary>
+	<div class="gf-section-body">
+		<p class="description">
+			<?php esc_html_e( 'Add older or missed public Google reviews copied from your Google Business Profile, or add/edit the business owner response.', 'gimmefive' ); ?>
+		</p>
+
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'gimmefive_save_review' ); ?>
+			<input type="hidden" name="action" value="gimmefive_save_review" />
+			<input type="hidden" name="review_id" value="<?php echo esc_attr( (string) ( $editing['id'] ?? 0 ) ); ?>" />
+
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="gf-rev-author"><?php esc_html_e( 'Reviewer Name', 'gimmefive' ); ?></label></th>
+					<td><input id="gf-rev-author" name="author_name" type="text" class="regular-text" required value="<?php echo esc_attr( (string) ( $editing['author_name'] ?? '' ) ); ?>" /></td>
+				</tr>
+				<?php
+				// Current reviewer photo URL from the Media Library (empty for new reviews or when none is set).
+				$avatar_val = (string) ( $editing['author_avatar_local'] ?? '' );
+				?>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Reviewer photo', 'gimmefive' ); ?></th>
+					<td>
+						<?php // Hidden field carries the chosen Media Library URL; admin.js fills it from the picker. ?>
+						<input type="hidden" name="author_avatar_local" id="gf-avatar-url" value="<?php echo esc_attr( $avatar_val ); ?>" />
+						<?php // Preview is hidden until a photo is chosen. ?>
+						<img id="gf-avatar-preview" width="48" height="48" alt="" class="gf-admin-avatar"<?php echo '' !== $avatar_val ? ' src="' . esc_url( $avatar_val ) . '"' : ' hidden'; ?> />
+						<p>
+							<button type="button" class="button" id="gf-avatar-choose"><?php esc_html_e( 'Choose image', 'gimmefive' ); ?></button>
+							<button type="button" class="button button-link-delete" id="gf-avatar-remove"><?php esc_html_e( 'Remove', 'gimmefive' ); ?></button>
+						</p>
+						<p class="description"><?php esc_html_e( 'Optional. Pick an image from your Media Library (images from other websites are not downloaded).', 'gimmefive' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gf-rev-rating"><?php esc_html_e( 'Star Rating', 'gimmefive' ); ?></label></th>
+					<td>
+						<select id="gf-rev-rating" name="rating">
+							<?php $cur_rating = (int) ( $editing['rating'] ?? 5 ); ?>
+							<?php for ( $r = 5; $r >= 1; $r-- ) : ?>
+								<?php
+								$star_label = sprintf(
+									/* translators: %d: star rating (1 to 5) */
+									_n( '%d Star', '%d Stars', $r, 'gimmefive' ),
+									$r
+								);
+								?>
+								<option value="<?php echo esc_attr( (string) $r ); ?>" <?php selected( $cur_rating, $r ); ?>>
+									<?php echo esc_html( $star_label ); ?>
+								</option>
+							<?php endfor; ?>
+						</select>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gf-rev-date"><?php esc_html_e( 'Review Date (UTC)', 'gimmefive' ); ?></label></th>
+					<td>
+						<input id="gf-rev-date" name="review_date" type="text" class="regular-text" placeholder="YYYY-MM-DD HH:MM:SS" value="<?php echo esc_attr( (string) ( $editing['review_date'] ?? current_time( 'mysql', true ) ) ); ?>" />
+						<p class="description"><?php esc_html_e( 'Leave as is for today, or type YYYY-MM-DD HH:MM:SS in UTC', 'gimmefive' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gf-rev-text"><?php esc_html_e( 'Review Text', 'gimmefive' ); ?></label></th>
+					<td><textarea id="gf-rev-text" name="review_text" rows="4" class="large-text"><?php echo esc_textarea( (string) ( $editing['review_text'] ?? '' ) ); ?></textarea></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gf-rev-reply"><?php esc_html_e( 'Owner Reply', 'gimmefive' ); ?></label></th>
+					<td><textarea id="gf-rev-reply" name="owner_reply" rows="3" class="large-text" placeholder="<?php esc_attr_e( 'Optional business owner response...', 'gimmefive' ); ?>"><?php echo esc_textarea( (string) ( $editing['owner_reply'] ?? '' ) ); ?></textarea></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gf-rev-tags"><?php esc_html_e( 'Keyword Tags', 'gimmefive' ); ?></label></th>
+					<td>
+						<input id="gf-rev-tags" name="keyword_tags" type="text" class="regular-text" placeholder="friendly, fast" value="<?php echo esc_attr( (string) ( $editing['keyword_tags'] ?? '' ) ); ?>" />
+						<p class="description"><?php esc_html_e( 'Optional. Separate words with commas', 'gimmefive' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Visibility', 'gimmefive' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="is_visible" value="1" <?php checked( $editing ? ! empty( $editing['is_visible'] ) : true ); ?> />
+							<?php esc_html_e( 'Show on your website (visible to visitors)', 'gimmefive' ); ?>
+						</label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Google Review', 'gimmefive' ); ?></th>
+					<td>
+						<label>
+							<?php // New reviews start unticked: the owner confirms the review is really on Google. ?>
+							<input type="checkbox" name="verified_google" value="1" <?php checked( $editing ? ! empty( $editing['verified_google'] ) : false ); ?> />
+							<?php esc_html_e( 'This is a real Google review (shows the Verified Google badge)', 'gimmefive' ); ?>
+						</label>
+						<p class="description"><?php esc_html_e( 'Tick this only if the review is on your Google Business Profile.', 'gimmefive' ); ?></p>
+					</td>
+				</tr>
+			</table>
+
+			<p class="submit">
+				<button type="submit" class="button button-primary">
+					<?php echo $editing ? esc_html__( 'Update Review', 'gimmefive' ) : esc_html__( 'Add Google Review', 'gimmefive' ); ?>
+				</button>
+				<?php if ( $editing ) : ?>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . GimmeFive_Admin::MENU_SLUG . '&tab=reviews' ) ); ?>" class="button button-secondary">
+						<?php esc_html_e( 'Cancel Edit', 'gimmefive' ); ?>
+					</a>
+				<?php endif; ?>
+			</p>
+		</form>
+	</div>
+</details>
+
+<?php // Import reviews from a file: open only while a staged upload is waiting for its column mapping. ?>
+<details class="gf-section" id="gf-section-import"<?php echo $import_staged ? ' open' : ''; ?>>
+	<summary class="gf-section-title">
+		<span class="gf-section-name"><?php esc_html_e( 'Import reviews from a file', 'gimmefive' ); ?></span>
+		<span class="gf-section-hint"><?php esc_html_e( 'CSV or JSON from Google or a spreadsheet', 'gimmefive' ); ?></span>
+	</summary>
+	<div class="gf-section-body">
+		<p class="description">
+			<?php esc_html_e( 'Import your complete historical Google review export (CSV or JSON) once. Duplicates across API syncs and imports are automatically skipped.', 'gimmefive' ); ?>
+		</p>
+
+		<details class="gf-details-guide">
+			<summary><?php esc_html_e( 'How to Export All Google Reviews to CSV / JSON', 'gimmefive' ); ?></summary>
+			<div class="gf-details-body">
+				<p><strong><?php esc_html_e( 'Option 1 — Google Takeout (Official & Free):', 'gimmefive' ); ?></strong></p>
+				<ol>
+					<li><?php esc_html_e( 'Visit takeout.google.com while signed in with your Google Business Profile account.', 'gimmefive' ); ?></li>
+					<li><?php esc_html_e( 'Click "Deselect all", then check "Google Business Profile" and choose JSON format.', 'gimmefive' ); ?></li>
+					<li><?php esc_html_e( 'Download and unzip your export, then upload the reviews .json file below.', 'gimmefive' ); ?></li>
+				</ol>
+				<p><strong><?php esc_html_e( 'Option 2 — Apify ($5/mo Free Credit, No Card Required):', 'gimmefive' ); ?></strong></p>
+				<ol>
+					<li><?php esc_html_e( 'Create a free account at apify.com (includes $5/month free credit, no credit card required).', 'gimmefive' ); ?></li>
+					<li><?php esc_html_e( 'Run the Google Maps Reviews Scraper with your business listing URL or Place ID.', 'gimmefive' ); ?></li>
+					<li><?php esc_html_e( 'Download the dataset as CSV or JSON and upload it below.', 'gimmefive' ); ?></li>
+				</ol>
+			</div>
+		</details>
+
+		<?php if ( $import_staged ) : ?>
+			<div class="gf-import-staging">
+				<p>
+					<strong>
+						<?php
+						printf(
+							/* translators: %d: row count */
+							esc_html__( 'Ready to import %d rows. Map your file columns below:', 'gimmefive' ),
+							absint( $import_meta['total_rows'] ?? 0 )
+						);
+						?>
+					</strong>
+				</p>
+
+				<form method="post" id="gf-run-import-form" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<?php wp_nonce_field( 'gimmefive_run_import' ); ?>
+					<input type="hidden" name="action" value="gimmefive_run_import" />
+					<?php // Token of the staged file; batches are refused when it no longer matches. ?>
+					<input type="hidden" name="token" value="<?php echo esc_attr( (string) ( $import_meta['token'] ?? '' ) ); ?>" />
+					<?php // Progress line that the admin JS updates while batches run. ?>
+					<p id="gf-import-progress" aria-live="polite"><?php echo $import_progress ? esc_html( sprintf( /* translators: 1: processed row count, 2: total row count */ __( 'Processed %1$d of %2$d rows so far.', 'gimmefive' ), $import_progress['processed'], $import_progress['total'] ) ) : ''; ?></p>
+
+					<?php
+					$target_fields = array(
+						'author_name'  => __( 'Author Name', 'gimmefive' ),
+						'rating'       => __( 'Star Rating (1–5)', 'gimmefive' ),
+						'review_text'  => __( 'Review Comment', 'gimmefive' ),
+						'review_date'  => __( 'Review Date', 'gimmefive' ),
+						'owner_reply'  => __( 'Owner Reply (Optional)', 'gimmefive' ),
+						'reply_date'   => __( 'Reply Date (Optional)', 'gimmefive' ),
+						'keyword_tags' => __( 'Keyword Tags (Optional)', 'gimmefive' ),
+					);
+					$headers       = (array) $import_meta['headers'];
+					$auto_map      = (array) ( $import_meta['auto_map'] ?? array() );
+					?>
+
+					<div class="gf-table-scroll">
+					<table class="widefat striped gf-map-table">
+						<thead>
+							<tr>
+								<th><?php esc_html_e( 'Plugin Field', 'gimmefive' ); ?></th>
+								<th><?php esc_html_e( 'Uploaded File Column', 'gimmefive' ); ?></th>
+							</tr>
+						</thead>
+						<tbody>
+							<?php foreach ( $target_fields as $field_key => $field_label ) : ?>
+								<tr>
+									<td><strong><?php echo esc_html( $field_label ); ?></strong></td>
+									<td>
+										<select name="map[<?php echo esc_attr( $field_key ); ?>]" aria-label="<?php echo esc_attr( $field_label ); ?>">
+											<option value=""><?php esc_html_e( '— Ignore —', 'gimmefive' ); ?></option>
+											<?php foreach ( $headers as $col ) : ?>
+												<option value="<?php echo esc_attr( (string) $col ); ?>" <?php selected( (string) ( $auto_map[ $field_key ] ?? '' ), (string) $col ); ?>>
+													<?php echo esc_html( (string) $col ); ?>
+												</option>
+											<?php endforeach; ?>
+										</select>
+									</td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+					</div>
+
+					<?php if ( ! empty( $import_meta['preview'] ) ) : ?>
+						<h4><?php esc_html_e( 'Preview (First 5 Rows)', 'gimmefive' ); ?></h4>
+						<div class="gf-preview-scroll">
+							<div class="gf-table-scroll">
+							<table class="widefat striped">
+								<thead>
+									<tr>
+										<?php foreach ( $headers as $col ) : ?>
+											<th><?php echo esc_html( (string) $col ); ?></th>
+										<?php endforeach; ?>
+									</tr>
+								</thead>
+								<tbody>
+									<?php foreach ( $import_meta['preview'] as $prow ) : ?>
+										<tr>
+											<?php foreach ( $headers as $col ) : ?>
+												<td><?php echo esc_html( wp_html_excerpt( (string) ( $prow[ $col ] ?? '' ), 60, '...' ) ); ?></td>
+											<?php endforeach; ?>
+										</tr>
+									<?php endforeach; ?>
+								</tbody>
+							</table>
+							</div>
+						</div>
+					<?php endif; ?>
+
+					<p>
+						<label>
+							<input type="checkbox" name="import_visible" value="1" checked />
+							<?php esc_html_e( 'Publish imported reviews as visible immediately', 'gimmefive' ); ?>
+						</label>
+					</p>
+
+					<p>
+						<label>
+							<?php // Imported reviews are unticked by default: the owner confirms they are really on Google. ?>
+							<input type="checkbox" name="import_verified" value="1" />
+							<?php esc_html_e( 'These reviews are real Google reviews (shows the Verified Google badge)', 'gimmefive' ); ?>
+						</label>
+					</p>
+					<p class="description"><?php esc_html_e( 'Tick this only if the review is on your Google Business Profile.', 'gimmefive' ); ?></p>
+
+					<?php // Dropdown for rows whose rating cannot be read: skip them (default) or use a fixed 1-5 star value. ?>
+					<p>
+						<label>
+							<select name="default_rating">
+								<option value="0" selected><?php esc_html_e( 'Skip rows with a missing or unreadable rating', 'gimmefive' ); ?></option>
+								<?php for ( $stars = 1; $stars <= 5; $stars++ ) : ?>
+									<option value="<?php echo esc_attr( (string) $stars ); ?>">
+										<?php
+										/* translators: %d: number of stars (1-5) to use for rows without a readable rating */
+										echo esc_html( sprintf( __( 'Use %d stars for those rows', 'gimmefive' ), $stars ) );
+										?>
+									</option>
+								<?php endfor; ?>
+							</select>
+						</label>
+					</p>
+
+					<p class="submit">
+						<?php // Label switches to Continue import once some batches have already been saved. ?>
+						<button type="submit" class="button button-primary"><?php echo esc_html( $import_progress ? __( 'Continue import', 'gimmefive' ) : __( 'Confirm & Import Reviews', 'gimmefive' ) ); ?></button>
+					</p>
+				</form>
+
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+					<?php wp_nonce_field( 'gimmefive_cancel_import' ); ?>
+					<input type="hidden" name="action" value="gimmefive_cancel_import" />
+					<button type="submit" class="button button-link-delete"><?php esc_html_e( 'Cancel & Upload Different File', 'gimmefive' ); ?></button>
+				</form>
+			</div>
+		<?php else : ?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
+				<?php wp_nonce_field( 'gimmefive_stage_import' ); ?>
+				<input type="hidden" name="action" value="gimmefive_stage_import" />
+				<p>
+					<label class="screen-reader-text" for="gf-import-file"><?php esc_html_e( 'Choose the CSV or JSON file to import', 'gimmefive' ); ?></label>
+					<input id="gf-import-file" type="file" name="import_file" accept=".csv,.json" required />
+				</p>
+				<p class="description"><?php esc_html_e( 'Max 5 MB. Supports Google Takeout JSON, GBP CSV exports, or custom CSV spreadsheets.', 'gimmefive' ); ?></p>
+				<?php submit_button( __( 'Upload & Preview Mapping', 'gimmefive' ), 'secondary' ); ?>
+			</form>
+		<?php endif; ?>
+	</div>
+</details>
+
+<!-- Stored Reviews Table: the main content of this tab, not collapsible. -->
+<div class="gf-card-box gf-mt">
+	<div class="gf-table-header">
+		<h2>
+			<?php
+			printf(
+				/* translators: %d: total matching reviews */
+				esc_html__( 'Your reviews (%d)', 'gimmefive' ),
+				absint( $list_result['total'] )
+			);
+			?>
+		</h2>
+
+		<div class="gf-table-tools">
+			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="gf-filter-form">
+				<input type="hidden" name="page" value="<?php echo esc_attr( GimmeFive_Admin::MENU_SLUG ); ?>" />
+				<input type="hidden" name="tab" value="reviews" />
+				<label class="screen-reader-text" for="gf-filter-source"><?php esc_html_e( 'Filter reviews by where they came from', 'gimmefive' ); ?></label>
+				<select id="gf-filter-source" name="filter_source">
+					<option value=""><?php esc_html_e( 'All Sources', 'gimmefive' ); ?></option>
+					<option value="serpapi" <?php selected( $filter_src, 'serpapi' ); ?>><?php esc_html_e( 'SerpApi', 'gimmefive' ); ?></option>
+					<option value="places_api" <?php selected( $filter_src, 'places_api' ); ?>><?php esc_html_e( 'Places API', 'gimmefive' ); ?></option>
+					<option value="ai_agent" <?php selected( $filter_src, 'ai_agent' ); ?>><?php esc_html_e( 'AI Agent (Brownie)', 'gimmefive' ); ?></option>
+					<option value="csv_import" <?php selected( $filter_src, 'csv_import' ); ?>><?php esc_html_e( 'CSV / JSON Import', 'gimmefive' ); ?></option>
+					<option value="manual" <?php selected( $filter_src, 'manual' ); ?>><?php esc_html_e( 'Manual', 'gimmefive' ); ?></option>
+				</select>
+				<label class="screen-reader-text" for="gf-filter-status"><?php esc_html_e( 'Filter reviews by visibility', 'gimmefive' ); ?></label>
+				<select id="gf-filter-status" name="filter_status">
+					<option value=""><?php esc_html_e( 'All visibility', 'gimmefive' ); ?></option>
+					<option value="publish" <?php selected( $filter_stat, 'publish' ); ?>><?php esc_html_e( 'Visible', 'gimmefive' ); ?></option>
+					<option value="draft" <?php selected( $filter_stat, 'draft' ); ?>><?php esc_html_e( 'Hidden', 'gimmefive' ); ?></option>
+				</select>
+				<label class="screen-reader-text" for="gf-filter-search"><?php esc_html_e( 'Search reviews', 'gimmefive' ); ?></label>
+				<input id="gf-filter-search" type="search" name="s" value="<?php echo esc_attr( $search_term ); ?>" placeholder="<?php esc_attr_e( 'Search reviews...', 'gimmefive' ); ?>" />
+				<button type="submit" class="button"><?php esc_html_e( 'Filter', 'gimmefive' ); ?></button>
+			</form>
+			<?php if ( $total_all > 0 ) : ?>
+				<a href="<?php echo esc_url( $export_url ); ?>" class="button button-secondary">
+					<?php esc_html_e( 'Export Reviews (CSV)', 'gimmefive' ); ?>
+				</a>
+			<?php endif; ?>
+		</div>
+	</div>
+
+	<?php
+	// Count AI-added reviews that are hidden and waiting for the owner's approval.
+	$ai_pending_count = GimmeFive_Admin::count_ai_pending();
+	?>
+	<?php if ( $ai_pending_count > 0 ) : ?>
+		<?php // Notice box with a one-click button that publishes every review waiting for approval. ?>
+		<div class="notice notice-warning inline">
+			<p>
+				<?php
+				printf(
+					/* translators: %d: number of reviews added by AI waiting for approval */
+					esc_html__( '%d review(s) added by AI are waiting for your approval. They are hidden until you approve them.', 'gimmefive' ),
+					absint( $ai_pending_count )
+				);
+				?>
+			</p>
+			<?php
+			$confirm_approve = sprintf(
+				/* translators: %d: number of reviews added by AI that wait for approval */
+				__( 'Publish %d AI draft review(s) to your public website now?', 'gimmefive' ),
+				$ai_pending_count
+			);
+			?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( $confirm_approve ); ?>');">
+				<?php wp_nonce_field( 'gimmefive_approve_ai_drafts' ); ?>
+				<input type="hidden" name="action" value="gimmefive_approve_ai_drafts" />
+				<button type="submit" class="button button-primary">
+					<?php
+					printf(
+						/* translators: %d: number of reviews waiting for approval that the Approve button will publish */
+						esc_html__( 'Approve all %d waiting reviews', 'gimmefive' ),
+						absint( $ai_pending_count )
+					);
+					?>
+				</button>
+			</form>
+		</div>
+	<?php endif; ?>
+
+	<div class="gf-table-scroll">
+	<table class="widefat striped gf-reviews-table">
+		<thead>
+			<tr>
+				<th><?php esc_html_e( 'Reviewer', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Rating', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Review & Reply', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Source', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Date', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Status', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Actions', 'gimmefive' ); ?></th>
+			</tr>
+		</thead>
+		<tbody>
+			<?php if ( empty( $list_result['items'] ) ) : ?>
+				<?php // Any active filter or search term switches the empty message and offers a way back to the full list. ?>
+				<?php $filters_active = '' !== $filter_src || '' !== $filter_stat || '' !== $search_term; ?>
+				<?php $all_reviews_url = admin_url( 'admin.php?page=' . GimmeFive_Admin::MENU_SLUG . '&tab=reviews' ); ?>
+				<tr>
+					<td colspan="7">
+						<?php if ( $filters_active ) : ?>
+							<?php esc_html_e( 'No reviews match these filters. Clear the filters to see all reviews.', 'gimmefive' ); ?>
+							<a href="<?php echo esc_url( $all_reviews_url ); ?>"><?php esc_html_e( 'Clear the filters', 'gimmefive' ); ?></a>
+						<?php else : ?>
+							<?php esc_html_e( 'No reviews stored yet. Sync from Google, import a CSV/JSON file, or add one manually above.', 'gimmefive' ); ?>
+						<?php endif; ?>
+					</td>
+				</tr>
+			<?php else : ?>
+				<?php foreach ( $list_result['items'] as $rev ) : ?>
+					<?php
+					$rid        = (int) $rev['id'];
+					$reviewer   = (string) $rev['author_name'];
+					$edit_url   = admin_url( 'admin.php?page=' . GimmeFive_Admin::MENU_SLUG . '&tab=reviews&edit_review=' . $rid );
+					$toggle_url = wp_nonce_url(
+						admin_url( 'admin-post.php?action=gimmefive_toggle_review&review_id=' . $rid . '&visible=' . ( $rev['is_visible'] ? '0' : '1' ) ),
+						'gimmefive_toggle_review_' . $rid
+					);
+					// Link that flips the verified-Google flag for this review.
+					$verified_url = wp_nonce_url(
+						admin_url( 'admin-post.php?action=gimmefive_toggle_verified&review_id=' . $rid . '&verified=' . ( $rev['verified_google'] ? '0' : '1' ) ),
+						'gimmefive_toggle_verified_' . $rid
+					);
+					$del_url    = wp_nonce_url(
+						admin_url( 'admin-post.php?action=gimmefive_delete_review&review_id=' . $rid ),
+						'gimmefive_delete_review_' . $rid
+					);
+					?>
+					<tr>
+						<td>
+							<div class="gf-admin-reviewer">
+								<?php if ( ! empty( $rev['author_avatar_local'] ) ) : ?>
+									<img src="<?php echo esc_url( (string) $rev['author_avatar_local'] ); ?>" width="32" height="32" alt="" class="gf-admin-avatar" />
+								<?php endif; ?>
+								<strong><?php echo esc_html( (string) $rev['author_name'] ); ?></strong>
+							</div>
+						</td>
+						<td>
+							<span aria-hidden="true"><?php echo esc_html( (string) $rev['rating'] ); ?> ★</span>
+							<span class="screen-reader-text">
+								<?php
+								printf(
+									/* translators: %d: star rating out of five */
+									esc_html__( '%d out of 5 stars', 'gimmefive' ),
+									absint( $rev['rating'] )
+								);
+								?>
+							</span>
+						</td>
+						<td>
+							<div><?php echo esc_html( wp_html_excerpt( (string) $rev['review_text'], 120, '...' ) ); ?></div>
+							<?php if ( ! empty( $rev['owner_reply'] ) ) : ?>
+								<div class="gf-admin-reply"><em><?php esc_html_e( 'Owner reply:', 'gimmefive' ); ?></em> <?php echo esc_html( wp_html_excerpt( (string) $rev['owner_reply'], 80, '...' ) ); ?></div>
+							<?php endif; ?>
+						</td>
+						<?php
+						// Unknown source values are shown as they are stored.
+						$src_raw   = (string) $rev['source'];
+						$src_label = $source_labels[ $src_raw ] ?? $src_raw;
+						?>
+						<td><span class="gf-source-tag"><?php echo esc_html( $src_label ); ?></span></td>
+						<td><?php echo esc_html( substr( (string) $rev['review_date'], 0, 10 ) ); ?></td>
+						<td>
+							<?php if ( $rev['is_visible'] ) : ?>
+								<span class="gf-pill gf-pill-success"><?php esc_html_e( 'Visible', 'gimmefive' ); ?></span>
+							<?php else : ?>
+								<?php // Hidden AI-added reviews show a waiting label instead of the plain hidden label. ?>
+								<span class="gf-pill gf-pill-muted"><?php echo '1' === (string) get_post_meta( $rid, 'ai_pending', true ) ? esc_html__( 'Waiting for approval', 'gimmefive' ) : esc_html__( 'Hidden', 'gimmefive' ); ?></span>
+							<?php endif; ?>
+							<?php // Small Google pill when the review is flagged as a real Google review. ?>
+							<?php if ( ! empty( $rev['verified_google'] ) ) : ?>
+								<span class="gf-pill gf-pill-success"><?php esc_html_e( 'Google', 'gimmefive' ); ?></span>
+							<?php endif; ?>
+						</td>
+						<td class="gf-row-actions">
+							<a href="<?php echo esc_url( $edit_url ); ?>"><?php esc_html_e( 'Edit / Reply', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
+							<a href="<?php echo esc_url( $toggle_url ); ?>"><?php echo $rev['is_visible'] ? esc_html__( 'Hide', 'gimmefive' ) : esc_html__( 'Show', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
+							<a href="<?php echo esc_url( $verified_url ); ?>"><?php echo ! empty( $rev['verified_google'] ) ? esc_html__( 'Remove Verified Google badge', 'gimmefive' ) : esc_html__( 'Mark as Google review', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
+							<a href="<?php echo esc_url( $del_url ); ?>" class="gf-delete-link" onclick="return confirm('<?php echo esc_js( __( 'Remove this review from your site? It stays on Google and is not deleted there. You can restore it later from Removed reviews. To keep it stored but only hidden, use Hide instead.', 'gimmefive' ) ); ?>');"><?php esc_html_e( 'Remove from site', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+			<?php endif; ?>
+		</tbody>
+	</table>
+	</div>
+
+	<?php if ( $list_result['max_pages'] > 1 ) : ?>
+		<div class="tablenav bottom">
+			<div class="tablenav-pages">
+				<?php
+				echo wp_kses_post(
+					paginate_links(
+						array(
+							'base'    => add_query_arg( 'paged', '%#%' ),
+							'format'  => '',
+							'current' => $paged_num,
+							'total'   => $list_result['max_pages'],
+						)
+					)
+				);
+				?>
+			</div>
+		</div>
+	<?php endif; ?>
+</div>
+
+<?php if ( $removed_cnt > 0 || $total_all > 0 || ! empty( $removed_reviews ) ) : ?>
+	<?php // Removed reviews (with Restore) and the danger actions, closed by default. ?>
+	<details class="gf-section" id="gf-section-danger">
+		<summary class="gf-section-title">
+			<span class="gf-section-name"><?php esc_html_e( 'Removed reviews', 'gimmefive' ); ?></span>
+			<span class="gf-section-hint"><?php esc_html_e( 'See, restore or delete removed reviews', 'gimmefive' ); ?></span>
+		</summary>
+		<div class="gf-section-body">
+			<?php // The removed reviews themselves, each with Restore and Delete forever. ?>
+			<?php if ( ! empty( $removed_reviews ) ) : ?>
+				<div class="gf-card-box gf-removed-list">
+					<h3><?php esc_html_e( 'Removed from your site', 'gimmefive' ); ?></h3>
+					<p class="description"><?php esc_html_e( 'These reviews are hidden from your site and are not added back by syncs or imports. They stay on Google. Restore one to bring it back, or delete it for good.', 'gimmefive' ); ?></p>
+					<div class="gf-table-scroll">
+						<table class="widefat striped">
+							<thead>
+								<tr>
+									<th><?php esc_html_e( 'Reviewer', 'gimmefive' ); ?></th>
+									<th><?php esc_html_e( 'Rating', 'gimmefive' ); ?></th>
+									<th><?php esc_html_e( 'Review', 'gimmefive' ); ?></th>
+									<th><?php esc_html_e( 'Actions', 'gimmefive' ); ?></th>
+								</tr>
+							</thead>
+							<tbody>
+								<?php foreach ( $removed_reviews as $gf_rm ) : ?>
+									<?php
+									$gf_rm_id      = (int) $gf_rm['id'];
+									$gf_restore    = wp_nonce_url( admin_url( 'admin-post.php?action=gimmefive_restore_review&review_id=' . $gf_rm_id ), 'gimmefive_restore_review_' . $gf_rm_id );
+									$gf_purge      = wp_nonce_url( admin_url( 'admin-post.php?action=gimmefive_purge_review&review_id=' . $gf_rm_id ), 'gimmefive_purge_review_' . $gf_rm_id );
+									$gf_rm_name    = '' !== $gf_rm['author_name'] ? (string) $gf_rm['author_name'] : __( 'Google User', 'gimmefive' );
+									$gf_rm_excerpt = wp_trim_words( (string) $gf_rm['review_text'], 30, '...' );
+									?>
+									<tr>
+										<td><strong><?php echo esc_html( $gf_rm_name ); ?></strong><br /><span class="description"><?php echo esc_html( substr( (string) $gf_rm['review_date'], 0, 10 ) ); ?></span></td>
+										<td><span aria-hidden="true"><?php echo esc_html( (string) $gf_rm['rating'] ); ?> &#9733;</span><span class="screen-reader-text">
+											<?php
+											/* translators: %d: star rating from 1 to 5 */
+											echo esc_html( sprintf( __( '%d stars', 'gimmefive' ), (int) $gf_rm['rating'] ) );
+											?>
+										</span></td>
+										<td><?php echo '' !== $gf_rm_excerpt ? esc_html( $gf_rm_excerpt ) : esc_html__( '(no text)', 'gimmefive' ); ?></td>
+										<td class="gf-removed-actions">
+											<a class="button button-small" href="<?php echo esc_url( $gf_restore ); ?>"><?php esc_html_e( 'Restore', 'gimmefive' ); ?><span class="screen-reader-text"> <?php echo esc_html( $gf_rm_name ); ?></span></a>
+											<a class="gf-delete-link" href="<?php echo esc_url( $gf_purge ); ?>" onclick="return confirm('<?php echo esc_js( __( 'Delete this review from your site for good? It stays on Google and will not be added back by syncs or imports.', 'gimmefive' ) ); ?>');"><?php esc_html_e( 'Delete forever', 'gimmefive' ); ?><span class="screen-reader-text"> <?php echo esc_html( $gf_rm_name ); ?></span></a>
+										</td>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			<?php endif; ?>
+
+			<div class="gf-card-box gf-danger-zone">
+				<h3><?php esc_html_e( 'Danger zone', 'gimmefive' ); ?></h3>
+
+				<?php if ( $removed_cnt > 0 ) : ?>
+					<h4><?php esc_html_e( 'Deleted for good', 'gimmefive' ); ?></h4>
+					<p class="description">
+						<?php
+						printf(
+							/* translators: %d: number of remembered removed reviews */
+							esc_html__( '%d review(s) you deleted for good are remembered so syncs and imports do not bring them back. Clear this list if you want them to be importable again.', 'gimmefive' ),
+							absint( $removed_cnt )
+						);
+						?>
+					</p>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<?php wp_nonce_field( 'gimmefive_clear_removed' ); ?>
+						<input type="hidden" name="action" value="gimmefive_clear_removed" />
+						<button type="submit" class="button" onclick="return confirm('<?php echo esc_js( __( 'Reviews you removed can be imported again. Continue?', 'gimmefive' ) ); ?>');"><?php esc_html_e( 'Allow removed reviews to be imported again', 'gimmefive' ); ?></button>
+					</form>
+				<?php endif; ?>
+
+				<?php if ( $total_all > 0 ) : ?>
+					<?php if ( $removed_cnt > 0 ) : ?>
+						<hr class="gf-sep" />
+					<?php endif; ?>
+					<p class="description"><?php esc_html_e( 'Remove all stored Google reviews from this WordPress site (useful when clearing test data or switching client Place IDs). Your reviews on Google are not touched.', 'gimmefive' ); ?></p>
+					<?php
+					$confirm_delete_all = sprintf(
+						/* translators: %d: total number of stored reviews */
+						__( 'Are you sure you want to remove all %d stored review(s) from this site? They stay on Google. This cannot be undone here.', 'gimmefive' ),
+						$total_all
+					);
+					?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-gf-confirm-word="DELETE" onsubmit="return confirm('<?php echo esc_js( $confirm_delete_all ); ?>');">
+						<?php wp_nonce_field( 'gimmefive_delete_all_reviews' ); ?>
+						<input type="hidden" name="action" value="gimmefive_delete_all_reviews" />
+						<label for="gf-delete-all-confirm"><?php esc_html_e( 'Type DELETE to confirm', 'gimmefive' ); ?></label>
+						<input type="text" id="gf-delete-all-confirm" class="gf-confirm-input" autocomplete="off" />
+						<p class="submit">
+							<button type="submit" class="button button-link-delete gf-confirm-submit" disabled>
+								<?php
+								printf(
+									/* translators: %d: total stored reviews */
+									esc_html__( 'Remove All Stored Reviews (%d)', 'gimmefive' ),
+									absint( $total_all )
+								);
+								?>
+							</button>
+						</p>
+					</form>
+				<?php endif; ?>
+			</div>
+		</div>
+	</details>
+<?php endif; ?>
