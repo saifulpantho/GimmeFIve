@@ -137,6 +137,41 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 				</noscript>
 			</div>
 
+			<?php // Sync log: the last 20 results, newest first, closed until opened. ?>
+			<?php $gf_sync_log = GimmeFive_Sync_Log::get_entries(); ?>
+			<details class="gf-details-guide gf-mt-sm" id="gf-sync-log">
+				<summary><?php echo esc_html( sprintf( __( 'Sync log (last %d results)', 'gimmefive' ), GimmeFive_Sync_Log::MAX_ENTRIES ) ); ?></summary>
+				<?php if ( empty( $gf_sync_log ) ) : ?>
+					<p class="description"><?php esc_html_e( 'No sync results yet. Each sync adds a line here.', 'gimmefive' ); ?></p>
+				<?php else : ?>
+					<table class="widefat striped gf-sync-log-table">
+						<thead>
+							<tr>
+								<th scope="col"><?php esc_html_e( 'When (UTC)', 'gimmefive' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Result', 'gimmefive' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Reviews on Google', 'gimmefive' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Message', 'gimmefive' ); ?></th>
+							</tr>
+						</thead>
+						<tbody>
+							<?php foreach ( $gf_sync_log as $gf_entry ) : ?>
+								<tr>
+									<td><?php echo esc_html( (string) ( $gf_entry['at'] ?? '' ) ); ?></td>
+									<td><span class="gf-pill gf-pill-<?php echo esc_attr( (string) ( $gf_entry['status'] ?? '' ) ); ?>"><?php echo esc_html( ucfirst( (string) ( $gf_entry['status'] ?? '' ) ) ); ?></span></td>
+									<td><?php echo esc_html( number_format_i18n( (int) ( $gf_entry['total'] ?? 0 ) ) ); ?></td>
+									<td><?php echo esc_html( (string) ( $gf_entry['message'] ?? '' ) ); ?></td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="gf-mt-sm">
+						<?php wp_nonce_field( 'gimmefive_clear_sync_log' ); ?>
+						<input type="hidden" name="action" value="gimmefive_clear_sync_log" />
+						<button type="submit" class="button button-secondary"><?php esc_html_e( 'Clear log', 'gimmefive' ); ?></button>
+					</form>
+				<?php endif; ?>
+			</details>
+
 			<div id="gf-serpapi-history-box" class="gf-history-box" <?php echo 'serpapi' !== $active_prov ? 'style="display:none;"' : ''; ?>>
 				<hr class="gf-sep" />
 				<h3><?php esc_html_e( 'Import Full History (SerpApi)', 'gimmefive' ); ?></h3>
@@ -438,6 +473,28 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 	</details>
 
 	<?php // Section D: what happens to the stored data when the plugin is deleted. ?>
+	<?php // Copy settings to another site: download or load a JSON file with the Design, Alerts and Share settings. ?>
+	<details class="gf-section" id="gf-section-transfer">
+		<summary class="gf-section-title">
+			<span class="gf-section-name"><?php esc_html_e( 'Copy settings to another site', 'gimmefive' ); ?></span>
+			<span class="gf-section-hint"><?php esc_html_e( 'Download or load the Design, Alerts and Share settings', 'gimmefive' ); ?></span>
+		</summary>
+		<div class="gf-section-body">
+			<p class="description"><?php esc_html_e( 'The file holds the Design, Alerts and Share Links settings. It never holds API keys, the Place ID, the Slack or webhook address, the logo, the Cloudflare setting or any reviews.', 'gimmefive' ); ?></p>
+			<p>
+				<a class="button button-secondary" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=gimmefive_export_settings' ), 'gimmefive_export_settings' ) ); ?>"><?php esc_html_e( 'Download settings file', 'gimmefive' ); ?></a>
+			</p>
+			<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php wp_nonce_field( 'gimmefive_import_settings' ); ?>
+				<input type="hidden" name="action" value="gimmefive_import_settings" />
+				<label for="gf-settings-file"><strong><?php esc_html_e( 'Load a settings file', 'gimmefive' ); ?></strong></label><br />
+				<input id="gf-settings-file" type="file" name="gimmefive_settings_file" accept=".json,application/json" required />
+				<button type="submit" class="button button-secondary"><?php esc_html_e( 'Load settings', 'gimmefive' ); ?></button>
+				<p class="description"><?php esc_html_e( 'Loading replaces this site\'s Design, Alerts and Share settings with the ones in the file.', 'gimmefive' ); ?></p>
+			</form>
+		</div>
+	</details>
+
 	<details class="gf-section" id="gf-section-remove">
 		<summary class="gf-section-title">
 			<span class="gf-section-name"><?php esc_html_e( 'Remove plugin data when uninstalling', 'gimmefive' ); ?></span>

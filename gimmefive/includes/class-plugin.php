@@ -30,6 +30,8 @@ final class GimmeFive_Plugin {
 	 * Boot all Phase 1 modules, optional Brownie bridge, and extension hooks.
 	 */
 	public function init(): void {
+		// Load translations from the plugin's languages folder (WordPress.org language packs load on their own).
+		add_action( 'init', array( __CLASS__, 'load_textdomain' ), 1 );
 		GimmeFive_Options::ensure_defaults();
 		// Run the one-time duplicate-fingerprint upgrade before anything can sync or import.
 		add_action( 'init', array( 'GimmeFive_Repository', 'maybe_migrate_hashes' ), 20 );
@@ -37,6 +39,8 @@ final class GimmeFive_Plugin {
 		GimmeFive_Repository::init();
 		GimmeFive_CPT::init();
 		GimmeFive_Google_Sync::init();
+		// Keeps the last 20 sync results for the Business tab.
+		GimmeFive_Sync_Log::init();
 		GimmeFive_Alerts::init();
 		// Google change notices, the Verified Google badge check and the one-time schema switch-off.
 		GimmeFive_Review_Watch::init();
@@ -52,9 +56,18 @@ final class GimmeFive_Plugin {
 
 		if ( is_admin() ) {
 			GimmeFive_Admin::init();
+			// Settings file download and upload, and the Clear log button.
+			GimmeFive_Settings_Transfer::init();
 		}
 
 		// Phase 2 hook: allows GBP OAuth Replies and WooCommerce Campaigns to boot cleanly.
 		do_action( 'gimmefive_loaded', $this );
+	}
+
+	/**
+	 * Load the gimmefive text domain from languages/ so the .po and .mo files there are used.
+	 */
+	public static function load_textdomain(): void {
+		load_plugin_textdomain( 'gimmefive', false, dirname( plugin_basename( GIMMEFIVE_PLUGIN_FILE ) ) . '/languages' );
 	}
 }
