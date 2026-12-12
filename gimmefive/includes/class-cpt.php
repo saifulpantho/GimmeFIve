@@ -25,6 +25,9 @@ class GimmeFive_CPT {
 		add_filter( 'elementor/utils/get_public_post_types', array( __CLASS__, 'allow_elementor_loop_cpt' ) );
 		add_action( 'elementor/query/gimmefive_reviews', array( __CLASS__, 'filter_elementor_query' ) );
 		add_action( 'elementor/query/gr_reviews', array( __CLASS__, 'filter_elementor_query' ) );
+		// Extra Loop Grid Query IDs that only show 4 and 5 star reviews, or only 5 star reviews.
+		add_action( 'elementor/query/gimmefive_reviews_4star', array( __CLASS__, 'filter_elementor_query_4star' ) );
+		add_action( 'elementor/query/gimmefive_reviews_5star', array( __CLASS__, 'filter_elementor_query_5star' ) );
 
 		// Keep the is_visible flag in step when a review is published or hidden outside the plugin screens.
 		add_action( 'transition_post_status', array( __CLASS__, 'sync_visibility_meta' ), 10, 3 );
@@ -297,14 +300,61 @@ class GimmeFive_CPT {
 	}
 
 	/**
-	 * Apply published visibility and date ordering when Elementor Loop Grid uses Query ID "gimmefive_reviews" or "gr_reviews".
-	 *
-	 * @param WP_Query $query Elementor WP_Query instance.
+	 * Loop Grid Query ID "gimmefive_reviews": visible reviews, newest first, with the Design tab filters and pinned reviews first.
 	 */
 	public static function filter_elementor_query( WP_Query $query ): void {
+		self::apply_loop_query( $query, 1 );
+	}
+
+	/**
+	 * Loop Grid Query ID "gimmefive_reviews_4star": same as above, but only 4 and 5 star reviews.
+	 */
+	public static function filter_elementor_query_4star( WP_Query $query ): void {
+		self::apply_loop_query( $query, 4 );
+	}
+
+	/**
+	 * Loop Grid Query ID "gimmefive_reviews_5star": same as above, but only 5 star reviews.
+	 */
+	public static function filter_elementor_query_5star( WP_Query $query ): void {
+		self::apply_loop_query( $query, 5 );
+	}
+
+	/**
+	 * Point an Elementor Loop Grid query at visible reviews and apply the Design tab filters (no text, short text, hidden words and reviewers).
+	 *
+	 * @param WP_Query $query      The Loop Grid query Elementor is about to run.
+	 * @param int      $min_rating Lowest star rating to show.
+	 */
+	public static function apply_loop_query( WP_Query $query, int $min_rating ): void {
+		$design = GimmeFive_Options::get_group( GimmeFive_Options::OPT_DESIGN );
 		$query->set( 'post_type', GIMMEFIVE_CPT );
 		$query->set( 'post_status', 'publish' );
-		$query->set( 'orderby', 'date' );
+
+		// The same text and reviewer filters the widgets use, taken from the Design tab.
+		$filters = array(
+			'min_rating'      => $min_rating,
+			'min_length'      => max( ! empty( $design['hide_no_text'] ) ? 1 : 0, (int) ( $design['min_text_length'] ?? 0 ) ),
+			'exclude_words'   => GimmeFive_Renderer::split_list( (string) ( $design['hide_words'] ?? '' ) ),
+			'exclude_authors' => GimmeFive_Renderer::split_list( (string) ( $design['hide_reviewers'] ?? '' ) ),
+		);
+		$filters    = (array) apply_filters( 'gimmefive_loop_query_filters', $filters, $query );
+		$meta_query = GimmeFive_Repository::build_meta_query( $filters );
+		if ( count( $meta_query ) > 1 ) {
+			// Keep any meta query Elementor or another plugin already set, and add ours next to it.
+			$existing = $query->get( 'meta_query' );
+			if ( is_array( $existing ) && ! empty( $existing ) ) {
+				$meta_query = array( 'relation' => 'AND', $existing, $meta_query );
+			}
+			$query->set( 'meta_query', $meta_query );
+		}
+
+		// Pinned reviews first (when the Design tab says so), then newest first.
+		$pinned_first = ! isset( $design['pinned_first'] ) || ! empty( $design['pinned_first'] );
+		$query->set(
+			'orderby',
+			$pinned_first ? array( 'menu_order' => 'DESC', 'date' => 'DESC' ) : array( 'date' => 'DESC' )
+		);
 		$query->set( 'order', 'DESC' );
 	}
 }

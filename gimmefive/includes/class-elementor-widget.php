@@ -111,6 +111,48 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 			)
 		);
 
+		// Columns on tablets and phones: forced exactly, so they win over the automatic shrinking in small boxes.
+		$column_choices = array(
+			''  => __( 'Automatic', 'gimmefive' ),
+			'1' => '1',
+			'2' => '2',
+			'3' => '3',
+			'4' => '4',
+		);
+		$this->add_control(
+			'gf_columns_tablet',
+			array(
+				'label'       => __( 'Columns on tablets', 'gimmefive' ),
+				'type'        => Controls_Manager::SELECT,
+				'default'     => '',
+				'options'     => $column_choices,
+				'description' => __( 'Automatic fits the cards to the space they have.', 'gimmefive' ),
+				'selectors'   => array(
+					'(tablet){{WRAPPER}} .gf-wrap.gf-layout-grid .gf-items' => 'grid-template-columns: repeat({{VALUE}}, minmax(0, 1fr));',
+					'(tablet){{WRAPPER}} .gf-wrap .gf-track .gf-card'       => 'flex: 0 0 calc((100% - ({{VALUE}} - 1) * 16px) / {{VALUE}});',
+				),
+				'condition'   => array(
+					'layout!' => array( 'badge', 'list' ),
+				),
+			)
+		);
+		$this->add_control(
+			'gf_columns_mobile',
+			array(
+				'label'     => __( 'Columns on phones', 'gimmefive' ),
+				'type'      => Controls_Manager::SELECT,
+				'default'   => '',
+				'options'   => $column_choices,
+				'selectors' => array(
+					'(mobile){{WRAPPER}} .gf-wrap.gf-layout-grid .gf-items' => 'grid-template-columns: repeat({{VALUE}}, minmax(0, 1fr));',
+					'(mobile){{WRAPPER}} .gf-wrap .gf-track .gf-card'       => 'flex: 0 0 calc((100% - ({{VALUE}} - 1) * 16px) / {{VALUE}});',
+				),
+				'condition' => array(
+					'layout!' => array( 'badge', 'list' ),
+				),
+			)
+		);
+
 		$this->add_control(
 			'min_rating',
 			array(
@@ -294,6 +336,32 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 				'options'   => $inherit_options,
 				'condition' => array(
 					'layout' => 'carousel',
+				),
+			)
+		);
+		// Rating breakdown bars under the summary bar; empty follows the Design tab.
+		$this->add_control(
+			'breakdown',
+			array(
+				'label'     => __( 'Rating breakdown bars', 'gimmefive' ),
+				'type'      => Controls_Manager::SELECT,
+				'default'   => '',
+				'options'   => $inherit_options,
+				'condition' => array(
+					'layout!' => 'badge',
+				),
+			)
+		);
+		// Mark the keyword inside the review text; only useful when a keyword filter is set.
+		$this->add_control(
+			'highlight',
+			array(
+				'label'        => __( 'Highlight the keyword in reviews', 'gimmefive' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'default'      => '',
+				'return_value' => '1',
+				'condition'    => array(
+					'keyword!' => '',
 				),
 			)
 		);
@@ -1177,7 +1245,7 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 		}
 
 		// Filters, pinning and dots: only passed on when set, so empty values follow the Design tab.
-		foreach ( array( 'hide_empty', 'min_length', 'pinned_first', 'dots' ) as $opt_key ) {
+		foreach ( array( 'hide_empty', 'min_length', 'pinned_first', 'dots', 'breakdown', 'highlight' ) as $opt_key ) {
 			if ( isset( $s[ $opt_key ] ) && '' !== (string) $s[ $opt_key ] ) {
 				$atts[ $opt_key ] = (string) $s[ $opt_key ];
 			}
