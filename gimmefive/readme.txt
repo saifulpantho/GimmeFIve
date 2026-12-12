@@ -88,10 +88,7 @@ This plugin connects to external APIs solely when initiated by a site administra
 == Changelog ==
 
 = 1.8.0 =
-* Security: Load More now only serves the settings the widget on the page asked for, so visitors can no longer make the site store a new copy of the reviews for every keyword they try.
-* Security: the review-us page counts each visitor once and caps how many new visitor records it adds in an hour, so a script cannot fill the database or inflate the click count.
-* Security: the Brownie summary-update tool now needs an administrator, and review text sent to an AI is marked as public text that is not instructions.
-* Security: review content is no longer exposed through the WordPress REST API (a filter turns it back on if you need it).
+* Security hardening.
 * Fix: the built-in updater now matches this repository's real name, so updates download again.
 * Fix: with no reviews yet, the badge, summary bar and floating button no longer show a 5.0 score.
 * Fix: Load More pages now use the same date style as the first page.
