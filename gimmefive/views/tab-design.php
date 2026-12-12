@@ -61,6 +61,8 @@ $color_defaults = array(
 								<select id="gf-def-theme" name="design[theme]" data-preview-prop="theme">
 									<option value="light" <?php selected( $design['theme'], 'light' ); ?>><?php esc_html_e( 'Light', 'gimmefive' ); ?></option>
 									<option value="dark" <?php selected( $design['theme'], 'dark' ); ?>><?php esc_html_e( 'Dark', 'gimmefive' ); ?></option>
+									<?php // Auto follows each visitor's light or dark device setting. ?>
+									<option value="auto" <?php selected( $design['theme'], 'auto' ); ?>><?php esc_html_e( 'Auto (follows the visitor\'s device)', 'gimmefive' ); ?></option>
 								</select>
 							</td>
 						</tr>
@@ -146,6 +148,69 @@ $color_defaults = array(
 							<td>
 								<input id="gf-keywords" type="text" class="large-text" name="design[keyword_presets]" value="<?php echo esc_attr( (string) $design['keyword_presets'] ); ?>" />
 								<p class="description"><?php esc_html_e( 'Comma-separated words automatically tagged on incoming reviews for fast filtering.', 'gimmefive' ); ?></p>
+							</td>
+						</tr>
+						<?php // Carousel dots: on by default; a widget can still turn them off. ?>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Carousel', 'gimmefive' ); ?></th>
+							<td>
+								<label class="gf-block-check">
+									<input type="checkbox" name="design[carousel_dots]" value="1" <?php checked( ! empty( $design['carousel_dots'] ) ); ?> />
+									<?php esc_html_e( 'Show dots and a "Reviews 1 to 3 of 12" counter under the cards', 'gimmefive' ); ?>
+								</label>
+							</td>
+						</tr>
+					</table>
+				</div>
+			</details>
+
+			<?php // Review filters and pinning: apply to every widget, the floating badge and Load More. ?>
+			<details class="gf-section" id="gf-section-filters"<?php echo ( ! empty( $design['hide_no_text'] ) || ! empty( $design['min_text_length'] ) || '' !== (string) $design['hide_words'] || '' !== (string) $design['hide_reviewers'] ) ? ' open' : ''; ?>>
+				<summary class="gf-section-title">
+					<span class="gf-section-name"><?php esc_html_e( 'Review filters and pinning', 'gimmefive' ); ?></span>
+					<span class="gf-section-hint"><?php esc_html_e( 'Choose which reviews show on your website', 'gimmefive' ); ?></span>
+				</summary>
+				<div class="gf-section-body">
+					<p class="description"><?php esc_html_e( 'These filters only hide reviews on your website. Nothing is deleted, and the average rating and review count stay the same.', 'gimmefive' ); ?></p>
+					<table class="form-table" role="presentation">
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Reviews with no text', 'gimmefive' ); ?></th>
+							<td>
+								<label class="gf-block-check">
+									<input type="checkbox" name="design[hide_no_text]" value="1" <?php checked( ! empty( $design['hide_no_text'] ) ); ?> />
+									<?php esc_html_e( 'Hide reviews that only have stars', 'gimmefive' ); ?>
+								</label>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="gf-min-text"><?php esc_html_e( 'Hide reviews shorter than (characters)', 'gimmefive' ); ?></label></th>
+							<td>
+								<input id="gf-min-text" type="number" min="0" max="500" name="design[min_text_length]" value="<?php echo esc_attr( (string) $design['min_text_length'] ); ?>" />
+								<p class="description"><?php esc_html_e( '0 shows reviews of any length.', 'gimmefive' ); ?></p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="gf-hide-words"><?php esc_html_e( 'Hide reviews that contain', 'gimmefive' ); ?></label></th>
+							<td>
+								<input id="gf-hide-words" type="text" class="large-text" name="design[hide_words]" value="<?php echo esc_attr( (string) $design['hide_words'] ); ?>" placeholder="<?php esc_attr_e( 'e.g. refund, rude', 'gimmefive' ); ?>" />
+								<p class="description"><?php esc_html_e( 'Separate words or phrases with commas. Up to 50.', 'gimmefive' ); ?></p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="gf-hide-reviewers"><?php esc_html_e( 'Hide reviews by', 'gimmefive' ); ?></label></th>
+							<td>
+								<textarea id="gf-hide-reviewers" rows="3" class="large-text" name="design[hide_reviewers]" placeholder="<?php esc_attr_e( 'One reviewer name per line', 'gimmefive' ); ?>"><?php echo esc_textarea( (string) $design['hide_reviewers'] ); ?></textarea>
+								<p class="description"><?php esc_html_e( 'The name must match the reviewer name exactly as it shows in the Reviews tab.', 'gimmefive' ); ?></p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Pinned reviews', 'gimmefive' ); ?></th>
+							<td>
+								<label class="gf-block-check">
+									<input type="checkbox" name="design[pinned_first]" value="1" <?php checked( ! empty( $design['pinned_first'] ) ); ?> />
+									<?php esc_html_e( 'Show pinned reviews first', 'gimmefive' ); ?>
+								</label>
+								<p class="description"><?php esc_html_e( 'Pin a review with the Pin button in the Reviews tab.', 'gimmefive' ); ?></p>
 							</td>
 						</tr>
 					</table>
@@ -325,6 +390,7 @@ $color_defaults = array(
 						<select id="gf-sc-theme">
 							<option value="light">light</option>
 							<option value="dark">dark</option>
+							<option value="auto">auto</option>
 						</select>
 					</label>
 					<label>
@@ -357,6 +423,15 @@ $color_defaults = array(
 							<option value="google"><?php esc_html_e( 'Like Google', 'gimmefive' ); ?></option>
 							<option value="exact"><?php esc_html_e( 'Exact date', 'gimmefive' ); ?></option>
 							<option value="hide"><?php esc_html_e( 'Hide dates', 'gimmefive' ); ?></option>
+						</select>
+					</label>
+					<?php // Per-widget override of the "no text" filter; empty follows the setting above. ?>
+					<label>
+						<?php esc_html_e( 'Reviews with no text', 'gimmefive' ); ?>
+						<select id="gf-sc-hide-empty">
+							<option value=""><?php esc_html_e( 'Use the Design setting', 'gimmefive' ); ?></option>
+							<option value="1"><?php esc_html_e( 'Hide', 'gimmefive' ); ?></option>
+							<option value="0"><?php esc_html_e( 'Show', 'gimmefive' ); ?></option>
 						</select>
 					</label>
 				</div>

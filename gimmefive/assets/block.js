@@ -31,7 +31,13 @@
 			show_avatars: { type: 'string', default: '' },
 			show_header: { type: 'string', default: '' },
 			excerpt_limit: { type: 'string', default: '' },
-			markup: { type: 'string', default: '' }
+			dates: { type: 'string', default: '' },
+			extra_class: { type: 'string', default: '' },
+			markup: { type: 'string', default: '' },
+			hide_empty: { type: 'string', default: '' },
+			min_length: { type: 'string', default: '' },
+			pinned_first: { type: 'string', default: '' },
+			dots: { type: 'string', default: '' }
 		},
 
 		edit: function (props) {
@@ -39,6 +45,12 @@
 			var setAttributes = props.setAttributes;
 			var blockProps = useBlockProps();
 			var showLoadMore = attrs.layout !== 'carousel' && attrs.layout !== 'badge' && attrs.sort !== 'random';
+			// Choices for options that can follow the Design tab, be switched on, or be switched off.
+			var inheritOptions = [
+				{ label: __('Use Global Design Default', 'gimmefive'), value: '' },
+				{ label: __('Yes', 'gimmefive'), value: '1' },
+				{ label: __('No', 'gimmefive'), value: '0' }
+			];
 
 			return el(
 				element.Fragment,
@@ -119,7 +131,8 @@
 							options: [
 								{ label: __('Use Global Design Default', 'gimmefive'), value: '' },
 								{ label: __('Light', 'gimmefive'), value: 'light' },
-								{ label: __('Dark', 'gimmefive'), value: 'dark' }
+								{ label: __('Dark', 'gimmefive'), value: 'dark' },
+								{ label: __('Auto (follows the visitor\'s device)', 'gimmefive'), value: 'auto' }
 							],
 							onChange: function (v) { setAttributes({ theme: v }); }
 						}),
@@ -171,6 +184,31 @@
 							],
 							help: __('Bare HTML keeps the gf-* class names but loads no plugin styles.', 'gimmefive'),
 							onChange: function (v) { setAttributes({ markup: v }); }
+						}),
+						// Review filters, pinning and carousel dots; the first option follows the Design tab.
+						el(SelectControl, {
+							label: __('Hide reviews with no text', 'gimmefive'),
+							value: attrs.hide_empty || '',
+							options: inheritOptions,
+							onChange: function (v) { setAttributes({ hide_empty: v }); }
+						}),
+						el(TextControl, {
+							label: __('Hide reviews shorter than (characters)', 'gimmefive'),
+							value: attrs.min_length || '',
+							placeholder: __('Leave blank for Global Default', 'gimmefive'),
+							onChange: function (v) { setAttributes({ min_length: v.replace(/[^0-9]/g, '') }); }
+						}),
+						el(SelectControl, {
+							label: __('Show pinned reviews first', 'gimmefive'),
+							value: attrs.pinned_first || '',
+							options: inheritOptions,
+							onChange: function (v) { setAttributes({ pinned_first: v }); }
+						}),
+						attrs.layout === 'carousel' && el(SelectControl, {
+							label: __('Carousel dots and counter', 'gimmefive'),
+							value: attrs.dots || '',
+							options: inheritOptions,
+							onChange: function (v) { setAttributes({ dots: v }); }
 						}),
 						// Extra CSS class names so this block can be styled from the Custom CSS box.
 						el(TextControl, {

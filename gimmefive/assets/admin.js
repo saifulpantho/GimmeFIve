@@ -764,7 +764,7 @@
 	// 7. Shortcode Generator on Tab 3 ([gimmefive_reviews]).
 	var scOutput = document.getElementById('gf-sc-output');
 	if (scOutput) {
-		['gf-sc-layout', 'gf-sc-rating', 'gf-sc-limit', 'gf-sc-cols', 'gf-sc-theme', 'gf-sc-sort', 'gf-sc-load-more', 'gf-sc-keyword', 'gf-sc-class', 'gf-sc-dates'].forEach(function (id) {
+		['gf-sc-layout', 'gf-sc-rating', 'gf-sc-limit', 'gf-sc-cols', 'gf-sc-theme', 'gf-sc-sort', 'gf-sc-load-more', 'gf-sc-keyword', 'gf-sc-class', 'gf-sc-dates', 'gf-sc-hide-empty'].forEach(function (id) {
 			var ctrl = document.getElementById(id);
 			if (ctrl) {
 				ctrl.addEventListener('input', buildShortcode);
@@ -808,6 +808,11 @@
 		}
 		if (dates !== '') {
 			parts.push('dates="' + dates + '"');
+		}
+		// Only add hide_empty when it differs from the Design tab setting.
+		var hideEmpty = val('gf-sc-hide-empty', '');
+		if (hideEmpty === '1' || hideEmpty === '0') {
+			parts.push('hide_empty="' + hideEmpty + '"');
 		}
 		scOutput.value = '[gimmefive_reviews ' + parts.join(' ') + ']';
 	}
