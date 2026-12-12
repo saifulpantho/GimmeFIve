@@ -2,7 +2,7 @@
 
 A lightweight WordPress plugin that shows your Google reviews on your site, emails you about low-star reviews, and helps you invite more reviews with QR codes.
 
-**Version 1.8.1.** Feedback and bug reports are welcome.
+**Version 1.8.2.** Feedback and bug reports are welcome.
 
 ## Features
 
@@ -10,6 +10,10 @@ A lightweight WordPress plugin that shows your Google reviews on your site, emai
 - Import reviews from CSV or JSON, export a CSV backup, or add reviews by hand.
 - Display reviews with a shortcode, the block editor, or an Elementor widget (Free and Pro). Layouts include grid, carousel, list, compact badge and a floating corner widget.
 - Bare markup mode: the same HTML and class names with no plugin CSS, so you can style it all in Elementor, your theme or with AI. See `docs/design-reference.md`.
+- Theme template overrides for the review card, summary bar and badge, and Elementor dynamic tags for building your own Loop Grid card.
+- Rating breakdown bars, keyword highlighting, and floating badge page rules.
+- A sync log, and a settings file you can download and load on another site.
+- Translation ready (`gimmefive/languages/gimmefive.pot`).
 - Email alerts for low-star reviews, and a missed-review audit against Google's total count.
 - A weekly summary email, and Slack or webhook messages for new reviews.
 - Review filters (hide empty or short reviews, hidden words and reviewers) and pinned favourites, without deleting anything.
@@ -26,7 +30,7 @@ A lightweight WordPress plugin that shows your Google reviews on your site, emai
 
 ## Installation
 
-1. Download `gimmefive-v1.8.1.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
+1. Download `gimmefive-v1.8.2.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
 2. In WordPress, go to Plugins, then Add New, then Upload Plugin, and choose the zip. Or upload the `gimmefive` folder to `wp-content/plugins/`.
 3. Activate the plugin, then open GimmeFive in the admin menu.
 4. Enter your business (Place ID or Google review link), choose a sync provider, and run the first sync.
@@ -40,6 +44,7 @@ Pre-releases (betas) and drafts are never offered. To switch updates off, add `d
 
 - `gimmefive/`: the plugin itself. This is the folder you upload; WordPress needs only this folder.
 - `docs/design-reference.md`: every class name, CSS variable and data attribute the front end prints, with starter CSS. Paste it into an AI chat to get CSS for your design. Not part of the plugin.
+- `tools/make-pot.php`: rebuilds the translation template. Not part of the plugin.
 - `README.md` and `LICENSE`: this file and the licence. Not uploaded.
 
 Main files inside `gimmefive/`:
@@ -49,6 +54,8 @@ Main files inside `gimmefive/`:
 - `uninstall.php`: runs when the plugin is deleted.
 - `includes/`: PHP classes, one per job: sync, alerts, repository, importer, gateway, options, admin, display, renderer, review watch (Google changes and badge check), Brownie bridge, QR and schema.
 - `views/`: templates for the admin tabs.
+- `templates/`: the front-end card, summary bar and badge templates. A theme can replace them (see below).
+- `languages/`: the translation template `gimmefive.pot`, and any `.po`, `.mo` or `.json` translation files you add.
 - `assets/`: CSS, JavaScript and the logo.
 
 ## Making changes by hand
@@ -65,7 +72,13 @@ You can change the plugin without any special tools. Follow these steps.
 Common changes:
 
 - **Change how the reviews look:** set the widget or shortcode to bare markup and write your own CSS using `docs/design-reference.md`, or override the `--gf-*` variables on `.gf-wrap`. The plugin's own styles are in `gimmefive/assets/frontend.css`.
-- **Change the review card HTML:** `render_card()` in `gimmefive/includes/class-renderer.php`. Keep the class names listed under "Parts the script relies on" in the design reference.
+- **Change the review card HTML for one site:** copy `gimmefive/templates/card.php` to `your-theme/gimmefive/card.php` (a child theme is best) and edit the copy. Do the same with `summary.php` and `badge.php`. The Design tab shows which files your theme replaces. Each template gets one `$gf` array; its keys are listed in `docs/design-reference.md`. Keep the class names listed under "Parts the script relies on".
+- **Change the review card HTML for every site:** edit `gimmefive/templates/card.php`. The values it uses are built in `card_values()` in `class-renderer.php`.
+- **Small markup changes from code:** use the filters `gimmefive_review_data`, `gimmefive_card_html`, `gimmefive_summary_html` and `gimmefive_badge_html` in your theme's `functions.php`.
+- **Add an Elementor dynamic tag:** add a class to `gimmefive/includes/class-elementor-tags.php` and its name to the list in `register_dynamic_tags()` in `class-elementor.php`.
+- **Change the Loop Grid Query IDs:** `apply_loop_query()` in `class-cpt.php`. The filter `gimmefive_loop_query_filters` changes the filters from code.
+- **Change what the settings file holds:** `GimmeFive_Settings_Transfer` in `class-settings-transfer.php`. `KEEP_LOCAL` lists the settings that never leave a site.
+- **Update the translation template:** after changing any text, run `php tools/make-pot.php` from the repository root. It rewrites `gimmefive/languages/gimmefive.pot`. Translators make `gimmefive-xx_XX.po` and `.mo` files from it (for example with Poedit) and put them in `gimmefive/languages/`. Block editor labels need `.json` files too, which `wp i18n make-json` builds from the `.po` file.
 - **Add a shortcode option:** add it to the defaults in `handle_shortcode()` in `class-display.php`, then read it in `merge_attributes()` in `class-renderer.php`.
 - **Change admin screens:** the templates are in `gimmefive/views/`, the admin script is `assets/admin.js`.
 - **Change the weekly summary email:** `send_weekly_report()` in `gimmefive/includes/class-alerts.php`. The numbers come from `get_dashboard_stats()` in `class-repository.php`.
@@ -88,6 +101,9 @@ Common settings:
 - Slack or webhook alerts (Alerts tab) need an https address. Messages are sent with `wp_safe_remote_post`, which refuses local and private network addresses. When more than 5 matching reviews arrive at once, one summary message is sent instead. The Brownie agent tools cannot set or read this address.
 - The filter `gimmefive_gateway_hourly_ceiling` changes how many new visitors the review-us page records per hour (default 300).
 - The filter `gimmefive_import_outside_webroot` (return `false`) keeps import files in the uploads folder instead of the system temp folder.
+- The filter `gimmefive_show_floating` (return `true` or `false`) decides on any page whether the floating badge shows, after the Design tab page rules.
+- The filter `gimmefive_random_pool_size` changes how many of the newest reviews random order picks from (default 50).
+- The rating breakdown counts the reviews saved on the site, not every review on Google, because Google's APIs only share some reviews. A small note says so when the numbers differ.
 
 ## Optional: Brownie integration
 
@@ -110,7 +126,8 @@ Reviewer photos are cached on your own server from Google's image hosts. API key
 
 ## Known limitations
 
-- Several features have not yet been run on live WordPress sites, including some admin layouts across colour schemes and phone widths, and the Elementor Style controls.
+- Several features have not yet been run on live WordPress sites, including some admin layouts across colour schemes and phone widths, the Elementor Style controls, the Elementor dynamic tags and the tablet and phone column settings.
+- Elementor dynamic tags and the Loop Grid need Elementor Pro.
 - Reviews removed before version 1.7.0 were deleted permanently and cannot be restored.
 - The Brownie review-update tools may return list values as the text "Array". The settings tool is not affected.
 
