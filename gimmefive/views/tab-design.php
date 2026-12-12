@@ -160,6 +160,37 @@ $color_defaults = array(
 								</label>
 							</td>
 						</tr>
+						<?php // Rating breakdown bars under the summary bar: off by default; a widget can turn them on or off. ?>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Rating breakdown', 'gimmefive' ); ?></th>
+							<td>
+								<label class="gf-block-check">
+									<input type="checkbox" name="design[show_breakdown]" value="1" <?php checked( ! empty( $design['show_breakdown'] ) ); ?> />
+									<?php esc_html_e( 'Show bars for 5 stars to 1 star under the summary bar', 'gimmefive' ); ?>
+								</label>
+								<p class="description"><?php esc_html_e( 'The bars count the reviews saved on your website. Google only shares a few reviews through its API, so the bars can differ from Google\'s own numbers.', 'gimmefive' ); ?></p>
+							</td>
+						</tr>
+						<?php // Theme template overrides: shows which card, summary or badge files the theme replaces. ?>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Theme templates', 'gimmefive' ); ?></th>
+							<td>
+								<?php
+								$gf_overridden = array();
+								foreach ( GimmeFive_Templates::NAMES as $gf_template_name ) {
+									if ( GimmeFive_Templates::is_overridden( $gf_template_name ) ) {
+										$gf_overridden[] = $gf_template_name . '.php';
+									}
+								}
+								?>
+								<?php if ( empty( $gf_overridden ) ) : ?>
+									<p><?php esc_html_e( 'Your theme uses the plugin\'s own card, summary and badge templates.', 'gimmefive' ); ?></p>
+								<?php else : ?>
+									<p><strong><?php echo esc_html( sprintf( __( 'Your theme replaces: %s', 'gimmefive' ), implode( ', ', $gf_overridden ) ) ); ?></strong></p>
+								<?php endif; ?>
+								<p class="description"><?php esc_html_e( 'To change the markup, copy a file from the plugin\'s templates folder to a gimmefive folder in your theme (for example your-theme/gimmefive/card.php) and edit the copy.', 'gimmefive' ); ?></p>
+							</td>
+						</tr>
 					</table>
 				</div>
 			</details>
@@ -260,6 +291,32 @@ $color_defaults = array(
 							<td>
 								<input id="gf-float-offset" type="number" min="0" max="300" name="design[floating_bottom_offset]" value="<?php echo esc_attr( (string) ( $design['floating_bottom_offset'] ?? 20 ) ); ?>" />
 								<p class="description"><?php esc_html_e( 'Distance from the bottom edge of the screen (default 20px). Increase to avoid overlapping WhatsApp or chat widgets.', 'gimmefive' ); ?></p>
+							</td>
+						</tr>
+						<?php // Which pages show the floating badge: all, only some, or all except some. ?>
+						<tr>
+							<th scope="row"><label for="gf-float-pages-mode"><?php esc_html_e( 'Pages', 'gimmefive' ); ?></label></th>
+							<td>
+								<select id="gf-float-pages-mode" name="design[floating_pages_mode]">
+									<option value="all" <?php selected( $design['floating_pages_mode'] ?? 'all', 'all' ); ?>><?php esc_html_e( 'Every page', 'gimmefive' ); ?></option>
+									<option value="only" <?php selected( $design['floating_pages_mode'] ?? 'all', 'only' ); ?>><?php esc_html_e( 'Only the pages listed below', 'gimmefive' ); ?></option>
+									<option value="except" <?php selected( $design['floating_pages_mode'] ?? 'all', 'except' ); ?>><?php esc_html_e( 'Every page except the ones listed below', 'gimmefive' ); ?></option>
+								</select>
+								<label class="screen-reader-text" for="gf-float-pages"><?php esc_html_e( 'Page list', 'gimmefive' ); ?></label>
+								<textarea id="gf-float-pages" class="large-text code" rows="3" name="design[floating_pages]" placeholder="/contact/&#10;/blog/*&#10;42"><?php echo esc_textarea( (string) ( $design['floating_pages'] ?? '' ) ); ?></textarea>
+								<p class="description"><?php esc_html_e( 'One per line: a page ID (42), an exact path (/contact/), or a path ending in * for a whole section (/blog/*).', 'gimmefive' ); ?></p>
+								<label class="gf-block-check">
+									<input type="checkbox" name="design[floating_hide_shop]" value="1" <?php checked( ! empty( $design['floating_hide_shop'] ) ); ?> />
+									<?php esc_html_e( 'Hide on WooCommerce cart, checkout and account pages', 'gimmefive' ); ?>
+								</label>
+							</td>
+						</tr>
+						<?php // Stacking order: raise it if a menu or popup covers the badge, lower it if the badge covers them. ?>
+						<tr>
+							<th scope="row"><label for="gf-float-z"><?php esc_html_e( 'Stacking order (z-index)', 'gimmefive' ); ?></label></th>
+							<td>
+								<input id="gf-float-z" type="number" min="1" max="2147483647" name="design[floating_z_index]" value="<?php echo esc_attr( (string) ( $design['floating_z_index'] ?? 9990 ) ); ?>" />
+								<p class="description"><?php esc_html_e( 'Default 9990. Use a higher number if a menu or chat button covers the badge, or a lower one if the badge covers a popup.', 'gimmefive' ); ?></p>
 							</td>
 						</tr>
 					</table>

@@ -106,6 +106,14 @@ class GimmeFive_Options {
 				'floating_min_rating'    => 4,
 				'floating_hide_mobile'   => 0,
 				'floating_bottom_offset' => 20,
+				// Where the floating badge shows: on every page ('all'), only on the listed pages ('only') or everywhere except them ('except').
+				'floating_pages_mode'    => 'all',
+				// Page IDs or paths such as /contact/ or /shop/*, one per line.
+				'floating_pages'         => '',
+				// Keep the floating badge off WooCommerce cart, checkout and account pages.
+				'floating_hide_shop'     => 1,
+				// Stack order of the floating badge; raise or lower it when it covers or hides behind a chat or cookie widget.
+				'floating_z_index'       => 9990,
 				// Off by default: Google does not show stars from reviews collected elsewhere on a business's own pages.
 				'schema_enabled'         => 0,
 				'schema_seo_compat'      => 1,
@@ -123,6 +131,8 @@ class GimmeFive_Options {
 				'pinned_first'           => 1,
 				// Carousels show dots and a "Reviews 1 to 3 of 12" counter under the cards.
 				'carousel_dots'          => 1,
+				// Rating breakdown bars (5 stars 80%, 4 stars 12% and so on) under the summary bar; off until the owner turns it on.
+				'show_breakdown'         => 0,
 			),
 			self::OPT_ALERTS     => array(
 				'neg_alert_enabled'    => 1,
@@ -445,6 +455,10 @@ class GimmeFive_Options {
 			'floating_min_rating'    => max( 1, min( 5, absint( $input['floating_min_rating'] ?? 4 ) ) ),
 			'floating_hide_mobile'   => ! empty( $input['floating_hide_mobile'] ) ? 1 : 0,
 			'floating_bottom_offset' => max( 0, min( 300, absint( $input['floating_bottom_offset'] ?? 20 ) ) ),
+			'floating_pages_mode'    => in_array( (string) ( $input['floating_pages_mode'] ?? 'all' ), array( 'all', 'only', 'except' ), true ) ? (string) $input['floating_pages_mode'] : 'all',
+			'floating_pages'         => implode( "\n", self::sanitize_page_rules( (string) ( $input['floating_pages'] ?? '' ) ) ),
+			'floating_hide_shop'     => ! empty( $input['floating_hide_shop'] ) ? 1 : 0,
+			'floating_z_index'       => max( 1, min( 2147483647, absint( $input['floating_z_index'] ?? 9990 ) ) ),
 			'schema_enabled'         => ! empty( $input['schema_enabled'] ) ? 1 : 0,
 			'schema_seo_compat'      => ! empty( $input['schema_seo_compat'] ) ? 1 : 0,
 			'schema_business_type'   => in_array( $business_type, $business_types, true ) ? $business_type : 'LocalBusiness',
@@ -461,7 +475,35 @@ class GimmeFive_Options {
 			'hide_reviewers'         => implode( "\n", GimmeFive_Renderer::split_list( (string) ( $input['hide_reviewers'] ?? '' ) ) ),
 			'pinned_first'           => ! empty( $input['pinned_first'] ) ? 1 : 0,
 			'carousel_dots'          => ! empty( $input['carousel_dots'] ) ? 1 : 0,
+			'show_breakdown'         => ! empty( $input['show_breakdown'] ) ? 1 : 0,
 		);
+	}
+
+	/**
+	 * Clean the floating badge page list: page IDs stay numbers, paths become /like-this/ (a trailing * matches everything under it); at most 50 lines.
+	 *
+	 * @return array<int, string>
+	 */
+	public static function sanitize_page_rules( string $raw ): array {
+		$out = array();
+		foreach ( (array) preg_split( '/[\r\n,]+/', $raw ) as $line ) {
+			$line = trim( sanitize_text_field( (string) $line ) );
+			if ( '' === $line ) {
+				continue;
+			}
+			// A plain number is a page or post ID.
+			if ( ctype_digit( $line ) ) {
+				$out[ $line ] = (string) absint( $line );
+				continue;
+			}
+			// A full address is cut down to its path, so https://example.com/contact/ and /contact/ mean the same.
+			$wild = '*' === substr( $line, -1 );
+			$path = (string) wp_parse_url( rtrim( $line, '*' ), PHP_URL_PATH );
+			$path = '/' . trim( $path, '/' );
+			$rule = ( '/' === $path ? '/' : $path . '/' ) . ( $wild ? '*' : '' );
+			$out[ $rule ] = $rule;
+		}
+		return array_slice( array_values( $out ), 0, 50 );
 	}
 
 	/**

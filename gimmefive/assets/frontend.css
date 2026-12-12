@@ -387,7 +387,7 @@
 .gf-floating {
 	position: fixed;
 	bottom: var(--gf-float-bottom, 20px);
-	z-index: 9990;
+	z-index: var(--gf-float-z, 9990);
 	font-family: inherit;
 }
 
@@ -598,4 +598,99 @@
 	.gf-floating.gf-floating-hide-mobile {
 		display: none !important;
 	}
+}
+
+/* Rating breakdown bars under the summary bar (5 stars to 1 star) */
+.gf-breakdown {
+	margin: -8px 0 20px;
+	padding: 12px 16px;
+	background: var(--gf-card-bg, #f9fafb);
+	border-radius: var(--gf-radius, 12px);
+	color: var(--gf-text, #1f2937);
+}
+
+.gf-breakdown-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 6px;
+}
+
+.gf-breakdown-row {
+	display: grid;
+	grid-template-columns: 4.5em 1fr 3em;
+	align-items: center;
+	gap: 10px;
+	font-size: 13px;
+}
+
+.gf-breakdown-bar {
+	display: block;
+	height: 8px;
+	border-radius: 999px;
+	background: var(--gf-star-off, #e5e7eb);
+	overflow: hidden;
+}
+
+.gf-breakdown-fill {
+	display: block;
+	height: 100%;
+	background: var(--gf-star, #f59e0b);
+	border-radius: inherit;
+}
+
+.gf-breakdown-pct {
+	text-align: right;
+	opacity: 0.8;
+}
+
+.gf-breakdown-note {
+	margin: 8px 0 0;
+	font-size: 12px;
+	opacity: 0.75;
+}
+
+/* The keyword marked inside review text when highlighting is on */
+.gf-mark {
+	background: color-mix(in srgb, var(--gf-accent, #2563eb) 18%, transparent);
+	color: inherit;
+	padding: 0 2px;
+	border-radius: 3px;
+}
+
+/* Grey placeholder cards while Load More fetches the next page */
+.gf-card-skeleton {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-height: 120px;
+}
+
+.gf-sk-line {
+	display: block;
+	height: 10px;
+	border-radius: 999px;
+	background: var(--gf-star-off, #e5e7eb);
+	animation: gf-pulse 1.2s ease-in-out infinite;
+}
+
+.gf-sk-line-short {
+	width: 40%;
+}
+
+@keyframes gf-pulse {
+	0%, 100% { opacity: 0.5; }
+	50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.gf-sk-line {
+		animation: none;
+	}
+}
+
+.gf-card:focus-visible {
+	outline: 2px solid var(--gf-accent, #2563eb);
+	outline-offset: 2px;
 }

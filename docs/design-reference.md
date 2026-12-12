@@ -176,6 +176,19 @@ No matching reviews: visitors see nothing at all. Logged-in editors see a note t
 | `gf-summary-total` | "(120 Google reviews)". |
 | `gf-cta-btn` | "Leave a Review" link (also the "Review Us" link in the badge). |
 
+### Rating breakdown (under the summary bar, when turned on)
+
+| Class | What it is |
+| --- | --- |
+| `gf-breakdown` | The whole breakdown box. |
+| `gf-breakdown-list` | The list of five rows (`<ul>`). |
+| `gf-breakdown-row` | One row; `data-stars` is 5 to 1. |
+| `gf-breakdown-label` | "5 stars". |
+| `gf-breakdown-bar`, `gf-breakdown-fill` | The bar and its filled part (styled mode). The fill width is set inline in percent. |
+| `gf-breakdown-meter` | A `<meter>` (0 to 100) used instead of the bar in bare mode. |
+| `gf-breakdown-pct` | "80%". |
+| `gf-breakdown-note` | Shown when the site holds fewer reviews than Google counts. |
+
 ### Cards
 
 | Class | What it is |
@@ -197,6 +210,9 @@ No matching reviews: visitors see nothing at all. Logged-in editors see a note t
 | `gf-read-more` | Read more / Show less button. Its `aria-expanded` is true while the full text shows. |
 | `gf-owner-reply` | Owner's reply box. |
 | `gf-owner-reply-label` | "Response from the owner" label. |
+| `gf-mark` | The keyword marked inside review text (`<mark>`) when highlight is on. |
+| `gf-card-skeleton`, `gf-sk-line`, `gf-sk-line-short` | Grey placeholder cards while Load More fetches (styled mode only). |
+| `gf-live` | Hidden status text that tells screen readers how many reviews Load More added. |
 
 ### Stars
 
@@ -267,6 +283,7 @@ Set on the `.gf-wrap` element from the widget's settings. Override them in your 
 | `--gf-radius` | Card corner radius | Border radius (px) |
 | `--gf-cols` | Number of grid columns | Columns |
 | `--gf-float-bottom` | Floating widget distance from the bottom | Floating widget settings |
+| `--gf-float-z` | Floating widget stacking order (z-index) | Stacking order on the Design tab (default 9990) |
 
 ## Options that change which reviews show
 
@@ -278,6 +295,8 @@ These work the same in styled and bare mode. Each one overrides the Design tab d
 | `min_length="40"` | Minimum text length | Leaves out reviews shorter than this many characters (0 to 500). |
 | `pinned_first="1"` | Pinned reviews first | Pinned reviews come before the chosen sort order. |
 | `dots="1"` | Carousel dots | Shows the dots and counter under a carousel. |
+| `breakdown="1"` | Rating breakdown bars | Shows the 5 to 1 star bars under the summary bar. |
+| `highlight="1"` | Highlight the keyword in reviews | With `keyword="..."`, marks the keyword in the text with `<mark class="gf-mark">`. |
 | `theme="auto"` | Theme > Auto | Light or dark, following the visitor's setting. |
 
 Words and reviewers to hide are set once on the Design tab and apply to every widget.
@@ -288,6 +307,8 @@ Words and reviewers to hide are set once on the Design tab and apply to every wi
 | --- | --- | --- |
 | `data-gf-layout` | `.gf-wrap` | grid, carousel, list or badge |
 | `data-gf-columns` | `.gf-wrap` | Column count chosen for this widget. In bare mode use it in selectors, e.g. `.gf-bare[data-gf-columns="3"] .gf-items { grid-template-columns: repeat(3, 1fr); }` |
+| `data-gf-ts`, `data-gf-built` | `time.gf-review-date` | Review time and page build time (Unix seconds). The script rewrites "3 days ago" dates when a cached page is over a day old. |
+| `data-stars` | `.gf-breakdown-row` | 5 to 1 |
 | `data-rating` | `.gf-stars` | Rounded number of stars (0 to 5) |
 | `data-score` | `.gf-stars` | Exact rating, for example 4.6 |
 | `data-page`, `data-max-pages`, `data-args`, `data-sig` | `.gf-load-more-btn` | Used by the script. Do not change them. |
@@ -304,7 +325,8 @@ For full control over the card layout, skip the GimmeFive widget and use an Elem
    - `[gimmefive_review_stars]` prints the star row for the current review.
    - `[gimmefive_review_avatar size="48"]` prints the photo or initial.
    - `[gimmefive_review_meta key="author_name"]`; other keys: `review_date`, `review_text`, `owner_reply`, `rating`, `keyword_tags`. Add `raw="1"` to `review_date` for the stored date instead of the formatted one.
-2. Add a Loop Grid widget, choose that template, and under Query set the Query ID to `gimmefive_reviews`. GimmeFive then fills the loop with visible reviews in your chosen order.
+   - Or use dynamic tags instead of shortcodes: in any text, heading, number or image setting, open the dynamic tags list and pick from the "GimmeFive Reviews" group: Reviewer name, Review text, Rating (number), Rating (stars), Review date, Owner reply, Reviewer photo (for an Image widget), and, anywhere on the site, Average rating and Review count.
+2. Add a Loop Grid widget, choose that template, and under Query set the Query ID to `gimmefive_reviews`. GimmeFive then fills the loop with visible reviews, pinned ones first, using the Design tab filters (no text, short text, hidden words and reviewers). Use `gimmefive_reviews_4star` for 4 and 5 star reviews only, or `gimmefive_reviews_5star` for 5 star reviews only.
 3. Style the stars and avatar with the classes above (`gf-stars`, `gf-star-on`, `gf-star-off`, `gf-avatar`, `gf-avatar-fallback`). These shortcodes load the plugin stylesheet.
 
 ## Starter CSS for bare markup
@@ -337,3 +359,32 @@ A neutral starting point you can paste and then change, or give to an AI along w
 .gf-wrap.gf-bare .gf-dot-label, .gf-wrap.gf-bare .gf-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 767px) { .gf-wrap.gf-bare .gf-items { grid-template-columns: 1fr; } }
 ```
+
+## Theme templates (change the markup)
+
+Copy a file from `gimmefive/templates/` to a `gimmefive` folder in your theme and edit the copy. A child theme's copy wins over the parent theme's.
+
+| File | Prints |
+| --- | --- |
+| `card.php` | One review card. |
+| `summary.php` | The summary bar and the rating breakdown. |
+| `badge.php` | The compact badge layout. |
+
+Each template sees one array, `$gf`. Every `*_html` value is already escaped HTML; escape anything else you print with `esc_html()` or `esc_attr()`.
+
+`card.php` keys: `review` (the stored review), `args` (widget settings), `bare`, `id`, `card_class`, `author`, `rating`, `text`, `short`, `is_long`, `full_id`, `reply`, `date_text`, `pinned`, `show_avatar`, `avatar_html`, `date_html`, `badge_html`, `stars_html`, `text_html`, `short_html`, `reply_html`.
+
+`summary.php` keys: `summary`, `args`, `bare`, `google_icon_html`, `has_reviews`, `score_text`, `stars_html`, `total_text`, `write_url`, `breakdown` (rows of `stars`, `count`, `percent`, `label`, `percent_text`), `breakdown_note`.
+
+`badge.php` keys: `summary`, `args`, `bare`, `wrap_class`, `style_attr`, `google_icon_html`, `has_reviews`, `score_text`, `stars_html`, `count`, `count_text`, `link_url`.
+
+Filters for small changes without a template:
+
+| Filter | Receives | Use it to |
+| --- | --- | --- |
+| `gimmefive_review_data` | `$review`, `$args` | Change a review's values before its card is built (for example shorten a name). |
+| `gimmefive_card_html` | `$html`, `$review`, `$args`, `$gf` | Change or wrap the finished card HTML. |
+| `gimmefive_summary_html` | `$html`, `$gf` | Change the finished summary bar HTML. |
+| `gimmefive_badge_html` | `$html`, `$gf` | Change the finished badge HTML. |
+| `gimmefive_template_path` | `$file`, `$name`, `$plugin_file` | Load a template from somewhere else (must be a readable .php file). |
+| `gimmefive_show_floating` | `$show`, `$design` | Show or hide the floating badge on a page. |

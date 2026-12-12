@@ -4,7 +4,7 @@ Tags: google reviews, reviews, schema, qr code, elementor
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.8.1
+Stable tag: 1.8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,10 @@ Filters, pinning, carousel dots and the Auto light/dark theme (each one override
 
     [gimmefive_reviews layout="carousel" theme="auto" hide_empty="1" min_length="40" pinned_first="1" dots="1"]
 
+Rating breakdown bars, and the keyword marked inside the review text:
+
+    [gimmefive_reviews breakdown="1" keyword="friendly" highlight="1"]
+
 Bare markup (same gf-* class names, no plugin CSS, for styling it yourself):
 
     [gimmefive_reviews layout="grid" markup="bare"]
@@ -68,6 +72,10 @@ Loop helper shortcodes (for custom Elementor Pro Loop Grids and Gutenberg Query 
     [gimmefive_review_stars]
     [gimmefive_review_avatar]
     [gimmefive_review_meta key="author_name"]
+
+In an Elementor Pro Loop Grid, set the Query ID to gimmefive_reviews (or gimmefive_reviews_4star, gimmefive_reviews_5star) and use the "GimmeFive Reviews" dynamic tags in the Loop Item.
+
+Theme templates: copy card.php, summary.php or badge.php from the plugin's templates folder to your-theme/gimmefive/ and edit the copy.
 
 Supported `key` values for `[gimmefive_review_meta]`: `author_name`, `review_date`, `owner_reply`, `rating`.
 
@@ -95,6 +103,23 @@ This plugin connects to external APIs solely when initiated by a site administra
    * **Terms & Privacy:** Those of the service you choose, for example Slack: https://slack.com/terms-of-service and https://slack.com/trust/privacy/privacy-policy
 
 == Changelog ==
+
+= 1.8.2 =
+* New: theme template overrides. Copy card.php, summary.php or badge.php from the plugin's templates folder to your-theme/gimmefive/ to change the markup. The Design tab shows which files your theme replaces.
+* New: filters for small markup changes without a template: gimmefive_review_data, gimmefive_card_html, gimmefive_summary_html, gimmefive_badge_html and gimmefive_template_path.
+* New: Elementor dynamic tags in a "GimmeFive Reviews" group: reviewer name, review text, rating (number and stars), review date, owner reply, reviewer photo, and the site's average rating and review count.
+* New: the Elementor Loop Grid Query ID gimmefive_reviews now uses the Design tab filters and shows pinned reviews first. New Query IDs gimmefive_reviews_4star and gimmefive_reviews_5star show only 4 and 5 star, or only 5 star, reviews.
+* New: Elementor columns for tablets and phones.
+* New: rating breakdown bars (5 stars to 1 star) under the summary bar: a Design tab setting, plus the breakdown option on the shortcode, block and Elementor widget.
+* New: highlight the keyword inside review text (highlight="1" with a keyword).
+* New: floating badge page rules (every page, only some pages, or all but some pages, by page ID or path), a stacking order setting, and its reviews are cached.
+* New: a sync log of the last 20 results on the Business tab.
+* New: download your Design, Alerts and Share settings as a file and load them on another site. API keys, the Place ID, the webhook address, the logo and reviews are never in the file.
+* New: translation ready: a gimmefive.pot file in the languages folder, plural forms for counts and dates, and translatable block labels.
+* Change: the floating badge is hidden on WooCommerce cart, checkout and account pages by default. Untick the new setting on the Design tab to show it there again.
+* Change: random order now picks from the newest 50 matching reviews, which is much faster on sites with many reviews. Load More is not offered with random order.
+* Change: "3 days ago" style dates are corrected in the browser when a page cache kept the page for more than a day.
+* Change: Load More shows grey placeholder cards while it loads, moves keyboard focus to the first new review, and tells screen readers how many reviews were added.
 
 = 1.8.1 =
 * Security hardening.

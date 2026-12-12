@@ -218,10 +218,57 @@
 		});
 	}
 
-	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', initCarousels);
-	} else {
+	// Rewrite "3 days ago" style dates when the page came from a cache that is more than a day old.
+	function refreshDates(root) {
+		var words = window.gimmeFiveDates || {};
+		var now = Math.floor(Date.now() / 1000);
+		var times = (root || document).querySelectorAll('time[data-gf-ts][data-gf-built]');
+		var rtf = null;
+		if (window.Intl && window.Intl.RelativeTimeFormat) {
+			try {
+				rtf = new window.Intl.RelativeTimeFormat(words.lang || document.documentElement.lang || undefined, { numeric: 'always' });
+			} catch (e) {
+				rtf = null;
+			}
+		}
+		Array.prototype.forEach.call(times, function (el) {
+			var built = parseInt(el.getAttribute('data-gf-built') || '0', 10);
+			var ts = parseInt(el.getAttribute('data-gf-ts') || '0', 10);
+			// Fresh pages already show the right words, so only pages built over a day ago are changed.
+			if (!ts || !built || now - built < 86400) {
+				return;
+			}
+			var text = relativeText(Math.max(0, Math.floor((now - ts) / 86400)), words, rtf);
+			if (text) {
+				el.textContent = text;
+			}
+		});
+	}
+
+	// Same steps as the plugin's PHP: today, a day ago, N days, a week ago, N weeks, a month ago, N months, a year ago, N years.
+	function relativeText(days, words, rtf) {
+		var count = function (n, unit) { return rtf ? rtf.format(-n, unit) : ''; };
+		if (days < 1) { return words.today || ''; }
+		if (days === 1) { return words.day || count(1, 'day'); }
+		if (days < 7) { return count(days, 'day'); }
+		if (days < 14) { return words.week || count(1, 'week'); }
+		if (days < 30) { return count(Math.floor(days / 7), 'week'); }
+		if (days < 60) { return words.month || count(1, 'month'); }
+		if (days < 365) { return count(Math.floor(days / 30.44), 'month'); }
+		if (days < 730) { return words.year || count(1, 'year'); }
+		return count(Math.floor(days / 365.25), 'year');
+	}
+
+	// Run the page set-up once the page is ready: carousels, then cached dates.
+	function initPage() {
 		initCarousels();
+		refreshDates(document);
+	}
+
+	if (document.readyState === 'loading') {
+		document.addEventListener('DOMContentLoaded', initPage);
+	} else {
+		initPage();
 	}
 	// Elementor's editor adds widgets after the page loads, so carousels are set up again there.
 	if (window.jQuery) {
@@ -252,6 +299,13 @@
 		// Disable the button while the request runs so one click loads one page.
 		btn.disabled = true;
 		btn.textContent = i18n.loading || 'Loading...';
+		// Grey placeholder cards show where the new reviews will appear (hidden from screen readers).
+		var skeletons = addSkeletons(itemsGrid, wrap);
+		itemsGrid.setAttribute('aria-busy', 'true');
+		var done = function () {
+			removeSkeletons(skeletons);
+			itemsGrid.removeAttribute('aria-busy');
+		};
 
 		// No nonce is sent: the endpoint serves public, cached review data.
 		var body = new URLSearchParams();
@@ -270,18 +324,32 @@
 			.then(function (r) { return r.json(); })
 			.then(function (res) {
 				// On a failed response, show the short error text and re-enable the button so the reader can retry.
+				done();
 				if (!res || !res.success || !res.data) {
 					showLoadMoreError(btn, i18n);
 					return;
 				}
+				var firstNew = null;
+				var added = 0;
 				if (res.data.html) {
 					var temp = document.createElement('div');
 					temp.innerHTML = res.data.html;
 					var frag = document.createDocumentFragment();
 					while (temp.firstChild) {
+						if (temp.firstChild.nodeType === 1 && temp.firstChild.classList.contains('gf-card')) {
+							firstNew = firstNew || temp.firstChild;
+							added++;
+						}
 						frag.appendChild(temp.firstChild);
 					}
 					itemsGrid.appendChild(frag);
+					refreshDates(itemsGrid);
+				}
+				announce(wrap, added, i18n);
+				// Move keyboard focus to the first new review so the reader carries on from there.
+				if (firstNew) {
+					firstNew.setAttribute('tabindex', '-1');
+					firstNew.focus({ preventScroll: false });
 				}
 				btn.setAttribute('data-page', String(res.data.page || nextPage));
 				if (!res.data.has_more) {
@@ -296,8 +364,55 @@
 			})
 			.catch(function () {
 				// A network or parse failure gets the same error text and re-enabled button.
+				done();
 				showLoadMoreError(btn, i18n);
 			});
+	}
+
+	// Add up to three grey placeholder cards to the end of the list while the next page loads.
+	function addSkeletons(itemsGrid, wrap) {
+		var list = [];
+		var styled = !(wrap && wrap.classList.contains('gf-bare'));
+		if (!styled) {
+			return list;
+		}
+		for (var i = 0; i < 3; i++) {
+			var sk = document.createElement('div');
+			sk.className = 'gf-card gf-card-skeleton';
+			sk.setAttribute('aria-hidden', 'true');
+			sk.innerHTML = '<span class="gf-sk-line gf-sk-line-short"></span><span class="gf-sk-line"></span><span class="gf-sk-line"></span>';
+			itemsGrid.appendChild(sk);
+			list.push(sk);
+		}
+		return list;
+	}
+
+	// Take the placeholder cards away again.
+	function removeSkeletons(list) {
+		list.forEach(function (sk) {
+			if (sk.parentNode) {
+				sk.parentNode.removeChild(sk);
+			}
+		});
+	}
+
+	// Tell screen reader users how many reviews were added, through a polite live region inside the widget.
+	function announce(wrap, count, i18n) {
+		if (!wrap || count < 1) {
+			return;
+		}
+		var live = wrap.querySelector('.gf-live');
+		if (!live) {
+			live = document.createElement('span');
+			live.className = 'gf-live gf-sr-only';
+			live.setAttribute('role', 'status');
+			live.setAttribute('aria-live', 'polite');
+			// Hidden inline too, so it stays out of sight in bare markup mode without the plugin stylesheet.
+			live.style.cssText = 'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
+			wrap.appendChild(live);
+		}
+		var tpl = count === 1 ? (i18n.loadedOne || '%d more review loaded.') : (i18n.loadedMany || '%d more reviews loaded.');
+		live.textContent = tpl.replace('%d', String(count));
 	}
 
 	// Show the localized error text on the Load More button and make it clickable again.

@@ -3,7 +3,7 @@
  * Plugin Name:       GimmeFive: Google Reviews, Alerts & QR Invites
  * Plugin URI:        https://profiles.wordpress.org/saifulpantho/
  * Description:       Lightweight, zero-bloat Google Reviews sync via SerpApi, Google Places API, or optional Brownie AI bridge, with local avatar caching, CSV/JSON import & export, negative review email alerts, JSON-LD schema, and QR/gateway invites.
- * Version:           1.8.1
+ * Version:           1.8.2
  * Requires at least: 6.2
  * Requires PHP:      8.0
  * Author:            Saiful Pantho
@@ -11,13 +11,14 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       gimmefive
+ * Domain Path:       /languages
  *
  * @package GimmeFive
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GIMMEFIVE_VERSION', '1.8.1' );
+define( 'GIMMEFIVE_VERSION', '1.8.2' );
 define( 'GIMMEFIVE_PLUGIN_FILE', __FILE__ );
 define( 'GIMMEFIVE_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GIMMEFIVE_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -30,8 +31,8 @@ spl_autoload_register(
 		if ( 0 !== strpos( $class_name, 'GimmeFive_' ) ) {
 			return;
 		}
-		// Elementor widget is loaded manually only when Elementor widgets register.
-		if ( 'GimmeFive_Elementor_Widget' === $class_name ) {
+		// The Elementor widget and dynamic tags are loaded manually only when Elementor registers them.
+		if ( 'GimmeFive_Elementor_Widget' === $class_name || 0 === strpos( $class_name, 'GimmeFive_Tag_' ) ) {
 			return;
 		}
 		$slug = strtolower( str_replace( array( 'GimmeFive_', '_' ), array( '', '-' ), $class_name ) );

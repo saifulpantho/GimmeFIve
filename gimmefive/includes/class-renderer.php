@@ -134,6 +134,7 @@ class GimmeFive_Renderer {
 								'hide_empty'    => $args['hide_empty'] ? 1 : 0,
 								'min_length'    => (int) $args['min_length'],
 								'pinned_first'  => $args['pinned_first'] ? 1 : 0,
+								'highlight'     => $args['highlight'] ? 1 : 0,
 							)
 						);
 						?>
@@ -184,18 +185,7 @@ class GimmeFive_Renderer {
 		GimmeFive_Display::enqueue_frontend_assets();
 
 		$summary       = GimmeFive_Repository::get_effective_summary();
-		// The drawer uses the site-wide filters and pinning from the Design tab.
-		$result        = GimmeFive_Repository::query_reviews(
-			array_merge(
-				array(
-					'limit'        => 5,
-					'min_rating'   => absint( $design['floating_min_rating'] ?? 4 ),
-					'only_visible' => true,
-				),
-				self::build_query_filters( self::merge_attributes( array(), $design ), $design )
-			)
-		);
-		$reviews       = $result['items'];
+		$reviews       = self::floating_reviews( $design );
 		// A widget with no reviews and no score would only show an empty drawer, so it is left out.
 		if ( empty( $reviews ) && (int) $summary['total_count'] <= 0 ) {
 			return '';
@@ -222,7 +212,9 @@ class GimmeFive_Renderer {
 			)
 		) > 0;
 		$show_heading  = 'hide' !== $verified_mode && ( 'all' === $verified_mode || $has_verified );
-		$vars          = self::build_css_vars( $args ) . sprintf( '--gf-float-bottom:%dpx;', $bottom_offset );
+		// The stack order is a setting, so the badge can sit above or below chat and cookie widgets.
+		$z_index       = max( 1, min( 2147483647, absint( $design['floating_z_index'] ?? 9990 ) ) );
+		$vars          = self::build_css_vars( $args ) . sprintf( '--gf-float-bottom:%dpx;--gf-float-z:%d;', $bottom_offset, $z_index );
 		$float_classes = array(
 			'gf-floating',
 			'gf-floating-' . $pos,
@@ -275,7 +267,34 @@ class GimmeFive_Renderer {
 	}
 
 	/**
-	 * Render a compact summary badge layout.
+	 * The five reviews in the floating drawer, kept in a cache that empties itself whenever a review or setting changes.
+	 *
+	 * @param array<string, mixed> $design Saved design settings.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function floating_reviews( array $design ): array {
+		// The drawer uses the site-wide filters and pinning from the Design tab.
+		$query = array_merge(
+			array(
+				'limit'        => 5,
+				'min_rating'   => absint( $design['floating_min_rating'] ?? 4 ),
+				'only_visible' => true,
+			),
+			self::build_query_filters( self::merge_attributes( array(), $design ), $design )
+		);
+		// The cache version changes on every review or settings change, so a stale copy is never used.
+		$key    = 'gimmefive_float_' . md5( (string) wp_json_encode( array( $query, GimmeFive_Repository::get_cache_version() ) ) );
+		$cached = get_transient( $key );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+		$result = GimmeFive_Repository::query_reviews( $query );
+		set_transient( $key, $result['items'], 12 * HOUR_IN_SECONDS );
+		return $result['items'];
+	}
+
+	/**
+	 * Render a compact summary badge layout through the badge template (theme copy first).
 	 *
 	 * @param array<string, mixed> $args    Merged display settings.
 	 * @param array<string, mixed> $summary Place summary stats.
@@ -302,85 +321,116 @@ class GimmeFive_Renderer {
 		if ( ! empty( $design['custom_css'] ) && ! $is_bare ) {
 			$badge_classes[] = 'gf-custom';
 		}
-		// Bare markup prints no inline CSS variables.
-		$style_attr = $is_bare ? '' : ' style="' . esc_attr( $vars ) . '"';
 
-		ob_start();
-		?>
-		<div class="<?php echo esc_attr( implode( ' ', $badge_classes ) ); ?>"<?php echo $style_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
-			<div class="gf-badge-card">
-				<div class="gf-badge-brand">
-					<?php echo self::google_g_svg( 26 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-					<div>
-						<div class="gf-badge-title"><?php esc_html_e( 'Google Rating', 'gimmefive' ); ?></div>
-						<div class="gf-badge-metrics">
-							<?php // With no reviews counted yet, say so instead of showing a score. ?>
-							<?php if ( (int) $summary['total_count'] <= 0 ) : ?>
-							<span class="gf-badge-count"><?php esc_html_e( 'No reviews yet', 'gimmefive' ); ?></span>
-							<?php else : ?>
-							<strong><?php echo esc_html( number_format( (float) $summary['avg_rating'], 1 ) ); ?></strong>
-							<?php echo self::render_stars( (float) $summary['avg_rating'], $is_bare ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-							<span class="gf-badge-count">
-								<?php
-								printf(
-									/* translators: %s: formatted review count */
-									esc_html__( 'Based on %s reviews', 'gimmefive' ),
-									esc_html( number_format_i18n( (int) $summary['total_count'] ) )
-								);
-								?>
-							</span>
-							<?php endif; ?>
-						</div>
-					</div>
-				</div>
-				<?php if ( '' !== $maps_url ) : ?>
-					<a class="gf-cta-btn" href="<?php echo esc_url( $maps_url ); ?>" target="_blank" rel="noopener noreferrer">
-						<?php esc_html_e( 'Review Us', 'gimmefive' ); ?>
-					</a>
-				<?php endif; ?>
-			</div>
-		</div>
-		<?php
-		return (string) ob_get_clean();
+		$count = (int) $summary['total_count'];
+		$gf    = array(
+			'summary'          => $summary,
+			'args'             => $args,
+			'bare'             => $is_bare,
+			'wrap_class'       => implode( ' ', $badge_classes ),
+			// Bare markup prints no inline CSS variables.
+			'style_attr'       => $is_bare ? '' : ' style="' . esc_attr( $vars ) . '"',
+			'google_icon_html' => self::google_g_svg( 26 ),
+			'has_reviews'      => $count > 0,
+			'score_text'       => number_format( (float) $summary['avg_rating'], 1 ),
+			'stars_html'       => $count > 0 ? self::render_stars( (float) $summary['avg_rating'], $is_bare ) : '',
+			'count'            => $count,
+			/* translators: %s: formatted review count */
+			'count_text'       => sprintf( _n( 'Based on %s review', 'Based on %s reviews', $count, 'gimmefive' ), number_format_i18n( $count ) ),
+			'link_url'         => $maps_url,
+		);
+
+		/**
+		 * Change the badge's HTML after the template has run.
+		 *
+		 * @param string               $html Badge HTML.
+		 * @param array<string, mixed> $gf   Values the template used.
+		 */
+		return (string) apply_filters( 'gimmefive_badge_html', GimmeFive_Templates::render( 'badge', $gf ), $gf );
 	}
 
 	/**
-	 * Render the top rating summary bar above Grid/Carousel/List layouts.
+	 * Render the top rating summary bar above Grid/Carousel/List layouts through the summary template (theme copy first).
 	 *
 	 * @param array<string, mixed> $summary Place summary stats.
 	 * @param array<string, mixed> $args    Merged display settings.
 	 */
 	private static function render_summary_bar( array $summary, array $args ): string {
-		$write_url = GimmeFive_Options::get_google_write_review_url();
-		ob_start();
-		?>
-		<div class="gf-summary-bar">
-			<div class="gf-summary-left">
-				<?php echo self::google_g_svg( 22 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-				<?php // The score and stars show only when at least one review is counted. ?>
-				<?php if ( (int) $summary['total_count'] > 0 ) : ?>
-				<span class="gf-summary-score"><?php echo esc_html( number_format( (float) $summary['avg_rating'], 1 ) ); ?></span>
-				<?php // The stars fill to the exact average, so 4.6 shows four full stars and most of the fifth. ?>
-				<?php echo self::render_stars( (float) $summary['avg_rating'], 'bare' === ( $args['markup'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-				<span class="gf-summary-total">
-					<?php
-					printf(
-						/* translators: %s: review count */
-						esc_html__( '(%s Google reviews)', 'gimmefive' ),
-						esc_html( number_format_i18n( (int) $summary['total_count'] ) )
-					);
-					?>
-				</span>
-				<?php endif; ?>
-			</div>
-			<?php if ( '' !== $write_url ) : ?>
-				<a class="gf-cta-btn" href="<?php echo esc_url( $write_url ); ?>" target="_blank" rel="noopener noreferrer">
-					<?php esc_html_e( 'Leave a Review', 'gimmefive' ); ?>
-				</a>
-			<?php endif; ?>
-		</div>
-		<?php
-		return (string) ob_get_clean();
+		$bare  = 'bare' === ( $args['markup'] ?? '' );
+		$count = (int) $summary['total_count'];
+		$gf    = array(
+			'summary'          => $summary,
+			'args'             => $args,
+			'bare'             => $bare,
+			'google_icon_html' => self::google_g_svg( 22 ),
+			'has_reviews'      => $count > 0,
+			'score_text'       => number_format( (float) $summary['avg_rating'], 1 ),
+			'stars_html'       => $count > 0 ? self::render_stars( (float) $summary['avg_rating'], $bare ) : '',
+			'count'            => $count,
+			/* translators: %s: review count */
+			'total_text'       => sprintf( _n( '(%s Google review)', '(%s Google reviews)', $count, 'gimmefive' ), number_format_i18n( $count ) ),
+			'write_url'        => GimmeFive_Options::get_google_write_review_url(),
+			'breakdown'        => array(),
+			'breakdown_note'   => '',
+		);
+
+		// The breakdown bars are only built when the widget asks for them.
+		if ( ! empty( $args['breakdown'] ) ) {
+			$breakdown              = self::build_breakdown( $count );
+			$gf['breakdown']        = $breakdown['rows'];
+			$gf['breakdown_note']   = $breakdown['note'];
+		}
+
+		/**
+		 * Change the summary bar's HTML after the template has run.
+		 *
+		 * @param string               $html Summary bar HTML.
+		 * @param array<string, mixed> $gf   Values the template used.
+		 */
+		return (string) apply_filters( 'gimmefive_summary_html', GimmeFive_Templates::render( 'summary', $gf ), $gf );
+	}
+
+	/**
+	 * Build the rating breakdown rows (5 stars down to 1) from the reviews stored on this site, with a note when Google counts more.
+	 *
+	 * @param int $google_total Review count shown in the summary bar.
+	 * @return array{rows:array<int, array<string, mixed>>, note:string}
+	 */
+	public static function build_breakdown( int $google_total ): array {
+		$local  = GimmeFive_Repository::get_local_aggregate();
+		$counts = (array) ( $local['star_counts'] ?? array() );
+		$total  = (int) ( $local['count'] ?? 0 );
+		// No stored, visible, verified reviews means there is nothing honest to draw.
+		if ( $total <= 0 ) {
+			return array(
+				'rows' => array(),
+				'note' => '',
+			);
+		}
+		$rows = array();
+		for ( $stars = 5; $stars >= 1; $stars-- ) {
+			$n       = absint( $counts[ $stars ] ?? 0 );
+			$percent = (int) round( 100 * $n / $total );
+			$rows[]  = array(
+				'stars'        => $stars,
+				'count'        => $n,
+				'percent'      => $percent,
+				/* translators: %d: number of stars, 1 to 5 */
+				'label'        => sprintf( _n( '%d star', '%d stars', $stars, 'gimmefive' ), $stars ),
+				/* translators: %d: percentage of reviews */
+				'percent_text' => sprintf( __( '%d%%', 'gimmefive' ), $percent ),
+			);
+		}
+		// The bars come from reviews stored here, so say so when Google's total is larger.
+		$note = '';
+		if ( $google_total > $total ) {
+			/* translators: %s: number of reviews stored on this site */
+			$note = sprintf( _n( 'Based on the %s review shown on this site.', 'Based on the %s reviews shown on this site.', $total, 'gimmefive' ), number_format_i18n( $total ) );
+		}
+		return array(
+			'rows' => $rows,
+			'note' => $note,
+		);
 	}
 
 	/**
@@ -436,43 +486,77 @@ class GimmeFive_Renderer {
 		}
 		if ( $days < 7 ) {
 			/* translators: %d: number of days. */
-			return sprintf( __( '%d days ago', 'gimmefive' ), $days );
+			return sprintf( _n( '%d day ago', '%d days ago', $days, 'gimmefive' ), $days );
 		}
 		if ( $days < 14 ) {
 			return __( 'a week ago', 'gimmefive' );
 		}
 		if ( $days < 30 ) {
+			$weeks = (int) floor( $days / 7 );
 			/* translators: %d: number of weeks. */
-			return sprintf( __( '%d weeks ago', 'gimmefive' ), (int) floor( $days / 7 ) );
+			return sprintf( _n( '%d week ago', '%d weeks ago', $weeks, 'gimmefive' ), $weeks );
 		}
 		if ( $days < 60 ) {
 			return __( 'a month ago', 'gimmefive' );
 		}
 		if ( $days < 365 ) {
+			$months = (int) floor( $days / 30.44 );
 			/* translators: %d: number of months. */
-			return sprintf( __( '%d months ago', 'gimmefive' ), (int) floor( $days / 30.44 ) );
+			return sprintf( _n( '%d month ago', '%d months ago', $months, 'gimmefive' ), $months );
 		}
 		if ( $days < 730 ) {
 			return __( 'a year ago', 'gimmefive' );
 		}
+		$years = (int) floor( $days / 365.25 );
 		/* translators: %d: number of years. */
-		return sprintf( __( '%d years ago', 'gimmefive' ), (int) floor( $days / 365.25 ) );
+		return sprintf( _n( '%d year ago', '%d years ago', $years, 'gimmefive' ), $years );
 	}
 
 	/**
-	 * Render a single review card.
+	 * Render a single review card through the card template (theme copy first), with filters for small changes.
 	 *
 	 * @param array<string, mixed> $review Review DTO.
 	 * @param array<string, mixed> $args   Display args.
 	 */
 	public static function render_card( array $review, array $args ): string {
-		$author = (string) ( $review['author_name'] ?? __( 'Google User', 'gimmefive' ) );
-		$rating = (int) ( $review['rating'] ?? 5 );
+		/**
+		 * Change one review's values before its card is built (for example to shorten a name).
+		 *
+		 * @param array<string, mixed> $review Review values from the database.
+		 * @param array<string, mixed> $args   Widget settings.
+		 */
+		$review = (array) apply_filters( 'gimmefive_review_data', $review, $args );
+		$gf     = self::card_values( $review, $args );
+
+		/**
+		 * Change one card's HTML after the template has run.
+		 *
+		 * @param string               $html   Card HTML.
+		 * @param array<string, mixed> $review Review values.
+		 * @param array<string, mixed> $args   Widget settings.
+		 * @param array<string, mixed> $gf     Values the template used.
+		 */
+		return (string) apply_filters( 'gimmefive_card_html', GimmeFive_Templates::render( 'card', $gf ), $review, $args, $gf );
+	}
+
+	/**
+	 * Prepare every value the card template prints: raw values plus ready, escaped *_html pieces.
+	 *
+	 * @param array<string, mixed> $review Review DTO.
+	 * @param array<string, mixed> $args   Display args.
+	 * @return array<string, mixed>
+	 */
+	public static function card_values( array $review, array $args ): array {
+		$author = (string) ( $review['author_name'] ?? '' );
+		$author = '' !== trim( $author ) ? $author : __( 'Google User', 'gimmefive' );
+		$rating = max( 1, min( 5, (int) ( $review['rating'] ?? 5 ) ) );
 		$text   = trim( (string) ( $review['review_text'] ?? '' ) );
 		$date   = (string) ( $review['review_date'] ?? '' );
 		$reply  = trim( (string) ( $review['owner_reply'] ?? '' ) );
-		$limit  = (int) $args['excerpt_limit'];
+		$limit  = (int) ( $args['excerpt_limit'] ?? 160 );
 		$bare   = 'bare' === ( $args['markup'] ?? '' );
+		// The keyword is only marked in the text when the widget asks for it.
+		$mark   = ! empty( $args['highlight'] ) ? (string) ( $args['keyword'] ?? '' ) : '';
 
 		// Long text is cut at the end of a whole word, never in the middle of one.
 		$is_long = $limit > 0 && mb_strlen( $text ) > $limit;
@@ -485,62 +569,96 @@ class GimmeFive_Renderer {
 		$date_approx    = ! empty( $review['date_approx'] );
 		$formatted_date = self::format_review_date( $date, $date_approx, $date_mode );
 
-		ob_start();
-		?>
-		<?php // Pinned reviews get an extra class so a design can mark them. ?>
-		<article class="gf-card<?php echo ! empty( $review['pinned'] ) ? ' gf-card-pinned' : ''; ?>">
-			<header class="gf-card-head">
-				<div class="gf-author-wrap">
-					<?php if ( ! empty( $args['show_avatars'] ) ) : ?>
-						<?php echo self::render_single_avatar( $review, 40, $bare ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-					<?php endif; ?>
-					<div>
-						<div class="gf-author-name"><?php echo esc_html( $author ); ?></div>
-						<?php if ( '' !== $formatted_date ) : ?>
-							<?php // A datetime is only trustworthy for a real date, never for one guessed from text. ?>
-							<?php if ( ! $date_approx && 'hide' !== $date_mode ) : ?>
-								<time class="gf-review-date" datetime="<?php echo esc_attr( substr( $date, 0, 10 ) ); ?>"><?php echo esc_html( $formatted_date ); ?></time>
-							<?php else : ?>
-								<time class="gf-review-date"><?php echo esc_html( $formatted_date ); ?></time>
-							<?php endif; ?>
-						<?php endif; ?>
-					</div>
-				</div>
-				<?php if ( self::show_verified_badge( $review ) ) : ?>
-					<?php // role and label let screen readers announce the badge, with or without the plugin stylesheet. ?>
-					<span class="gf-verified-badge" role="img" aria-label="<?php esc_attr_e( 'Verified Google review', 'gimmefive' ); ?>" title="<?php esc_attr_e( 'Verified Google Review', 'gimmefive' ); ?>">
-						<?php echo self::google_g_svg( 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-					</span>
-				<?php endif; ?>
-			</header>
+		$card_class = 'gf-card' . ( ! empty( $review['pinned'] ) ? ' gf-card-pinned' : '' );
 
-			<div class="gf-card-rating">
-				<?php echo self::render_stars( $rating, $bare ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-			</div>
+		return array(
+			'review'      => $review,
+			'args'        => $args,
+			'bare'        => $bare,
+			'id'          => (int) ( $review['id'] ?? 0 ),
+			'card_class'  => $card_class,
+			'author'      => $author,
+			'rating'      => $rating,
+			'text'        => $text,
+			'short'       => $short,
+			'is_long'     => $is_long,
+			'full_id'     => $full_id,
+			'reply'       => $reply,
+			'date_text'   => $formatted_date,
+			'pinned'      => ! empty( $review['pinned'] ),
+			'show_avatar' => ! empty( $args['show_avatars'] ),
+			'avatar_html' => ! empty( $args['show_avatars'] ) ? self::render_single_avatar( array_merge( $review, array( 'author_name' => $author ) ), 40, $bare ) : '',
+			'date_html'   => self::date_html( $date, $date_approx, $date_mode, $formatted_date ),
+			'badge_html'  => self::show_verified_badge( $review ) ? self::verified_badge_html() : '',
+			'stars_html'  => self::render_stars( $rating, $bare ),
+			'text_html'   => self::text_to_html( $text, $mark ),
+			'short_html'  => self::text_to_html( $short, $mark ),
+			'reply_html'  => nl2br( esc_html( $reply ) ),
+		);
+	}
 
-			<?php if ( '' !== $text ) : ?>
-				<div class="gf-card-body">
-					<?php if ( $is_long ) : ?>
-						<p class="gf-review-text gf-text-short"><?php echo nl2br( esc_html( $short ) ); ?></p>
-						<p class="gf-review-text gf-text-full" id="<?php echo esc_attr( $full_id ); ?>" hidden><?php echo nl2br( esc_html( $text ) ); ?></p>
-						<button type="button" class="gf-read-more" aria-expanded="false" aria-controls="<?php echo esc_attr( $full_id ); ?>" data-more="<?php esc_attr_e( 'Read more', 'gimmefive' ); ?>" data-less="<?php esc_attr_e( 'Show less', 'gimmefive' ); ?>">
-							<?php esc_html_e( 'Read more', 'gimmefive' ); ?>
-						</button>
-					<?php else : ?>
-						<p class="gf-review-text"><?php echo nl2br( esc_html( $text ) ); ?></p>
-					<?php endif; ?>
-				</div>
-			<?php endif; ?>
+	/**
+	 * Build the card's <time> element; Google-style dates also carry the review time so cached pages can update them in the browser.
+	 *
+	 * @param string $date           Stored review date.
+	 * @param bool   $approx         True when the date was guessed from text.
+	 * @param string $mode           google, exact or hide.
+	 * @param string $formatted_date Text already worked out for the card.
+	 */
+	public static function date_html( string $date, bool $approx, string $mode, string $formatted_date ): string {
+		if ( '' === $formatted_date ) {
+			return '';
+		}
+		$attrs = '';
+		// A datetime is only trustworthy for a real date, never for one guessed from text.
+		if ( ! $approx && 'hide' !== $mode ) {
+			$attrs .= ' datetime="' . esc_attr( substr( $date, 0, 10 ) ) . '"';
+		}
+		// Relative dates note the review time and the time the page was built, so the script can fix them on old cached pages.
+		if ( 'exact' !== $mode || $approx ) {
+			$ts = strtotime( trim( $date ) . ( preg_match( '/(Z|[+-]\d{2}:?\d{2}|UTC)$/i', trim( $date ) ) ? '' : ' UTC' ) );
+			if ( false !== $ts ) {
+				$attrs .= sprintf( ' data-gf-ts="%d" data-gf-built="%d"', (int) $ts, time() );
+			}
+		}
+		return '<time class="gf-review-date"' . $attrs . '>' . esc_html( $formatted_date ) . '</time>';
+	}
 
-			<?php if ( '' !== $reply ) : ?>
-				<div class="gf-owner-reply">
-					<div class="gf-owner-reply-label"><?php esc_html_e( 'Response from the owner', 'gimmefive' ); ?></div>
-					<p><?php echo nl2br( esc_html( $reply ) ); ?></p>
-				</div>
-			<?php endif; ?>
-		</article>
-		<?php
-		return (string) ob_get_clean();
+	/**
+	 * The small Google "G" badge printed on verified reviews, readable by screen readers with or without the plugin stylesheet.
+	 */
+	public static function verified_badge_html(): string {
+		return sprintf(
+			'<span class="gf-verified-badge" role="img" aria-label="%s" title="%s">%s</span>',
+			esc_attr__( 'Verified Google review', 'gimmefive' ),
+			esc_attr__( 'Verified Google Review', 'gimmefive' ),
+			self::google_g_svg( 16 )
+		);
+	}
+
+	/**
+	 * Escape review text for the page, keep its line breaks, and optionally wrap a keyword in <mark class="gf-mark">.
+	 *
+	 * @param string $text    Plain review text.
+	 * @param string $keyword Word or phrase to mark; empty marks nothing.
+	 */
+	public static function text_to_html( string $text, string $keyword = '' ): string {
+		$html    = esc_html( $text );
+		$keyword = trim( $keyword );
+		// Very short keywords would mark letters inside many words, so they are left alone.
+		if ( mb_strlen( $keyword ) >= 2 ) {
+			$needle = preg_quote( esc_html( $keyword ), '/' );
+			// Split around HTML entities such as &amp; so a keyword never lands inside one.
+			$parts = preg_split( '/(&#?[a-zA-Z0-9]+;)/', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+			foreach ( (array) $parts as $i => $part ) {
+				if ( '' === $part || '&' === $part[0] ) {
+					continue;
+				}
+				$parts[ $i ] = (string) preg_replace( '/' . $needle . '/iu', '<mark class="gf-mark">$0</mark>', $part );
+			}
+			$html = implode( '', (array) $parts );
+		}
+		return nl2br( $html );
 	}
 
 	/**
@@ -877,6 +995,10 @@ class GimmeFive_Renderer {
 		$hide_empty   = self::inherit_bool( $atts['hide_empty'] ?? '', ! empty( $design['hide_no_text'] ) );
 		$pinned_first = self::inherit_bool( $atts['pinned_first'] ?? '', ! isset( $design['pinned_first'] ) || ! empty( $design['pinned_first'] ) );
 		$dots         = self::inherit_bool( $atts['dots'] ?? '', ! isset( $design['carousel_dots'] ) || ! empty( $design['carousel_dots'] ) );
+		// Rating breakdown bars under the summary bar: an empty value uses the Design tab setting.
+		$breakdown    = self::inherit_bool( $atts['breakdown'] ?? '', ! empty( $design['show_breakdown'] ) );
+		// Marking the keyword in review text is off unless the widget turns it on.
+		$highlight    = self::inherit_bool( $atts['highlight'] ?? '', false );
 
 		// Minimum text length: an empty value inherits the Design tab setting.
 		$min_length = ( ! isset( $atts['min_length'] ) || '' === (string) $atts['min_length'] )
@@ -902,6 +1024,8 @@ class GimmeFive_Renderer {
 			'min_length'    => min( 500, $min_length ),
 			'pinned_first'  => $pinned_first,
 			'dots'          => $dots,
+			'breakdown'     => $breakdown,
+			'highlight'     => $highlight,
 			'bg_color'      => sanitize_hex_color( (string) ( $atts['bg_color'] ?? $design['bg_color'] ?? '#ffffff' ) ) ?: '#ffffff',
 			'card_bg_color' => sanitize_hex_color( (string) ( $atts['card_bg_color'] ?? $design['card_bg_color'] ?? '#f9fafb' ) ) ?: '#f9fafb',
 			'text_color'    => sanitize_hex_color( (string) ( $atts['text_color'] ?? $design['text_color'] ?? '#1f2937' ) ) ?: '#1f2937',

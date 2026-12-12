@@ -37,7 +37,9 @@
 			hide_empty: { type: 'string', default: '' },
 			min_length: { type: 'string', default: '' },
 			pinned_first: { type: 'string', default: '' },
-			dots: { type: 'string', default: '' }
+			dots: { type: 'string', default: '' },
+			breakdown: { type: 'string', default: '' },
+			highlight: { type: 'string', default: '' }
 		},
 
 		edit: function (props) {
@@ -209,6 +211,19 @@
 							value: attrs.dots || '',
 							options: inheritOptions,
 							onChange: function (v) { setAttributes({ dots: v }); }
+						}),
+						// Rating breakdown bars under the summary bar; the first option follows the Design tab.
+						attrs.layout !== 'badge' && el(SelectControl, {
+							label: __('Rating breakdown bars', 'gimmefive'),
+							value: attrs.breakdown || '',
+							options: inheritOptions,
+							onChange: function (v) { setAttributes({ breakdown: v }); }
+						}),
+						// Mark the keyword inside the review text when a keyword filter is set.
+						attrs.keyword && el(ToggleControl, {
+							label: __('Highlight the keyword in reviews', 'gimmefive'),
+							checked: attrs.highlight === '1',
+							onChange: function (v) { setAttributes({ highlight: v ? '1' : '' }); }
 						}),
 						// Extra CSS class names so this block can be styled from the Custom CSS box.
 						el(TextControl, {

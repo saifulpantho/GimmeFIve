@@ -1413,7 +1413,7 @@ class GimmeFive_Admin {
 	/**
 	 * Save a short-lived admin notice and redirect cleanly back to the tab.
 	 */
-	private static function redirect_with_notice( string $tab, string $type, string $message ): void {
+	public static function redirect_with_notice( string $tab, string $type, string $message ): void {
 		self::store_notice( $type, $message );
 
 		wp_safe_redirect(
