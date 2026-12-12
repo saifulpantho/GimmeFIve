@@ -4,7 +4,7 @@ Tags: google reviews, reviews, schema, qr code, elementor
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.9.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -96,7 +96,7 @@ This plugin connects to external APIs solely when initiated by a site administra
 
 == Changelog ==
 
-= 1.9.0 =
+= 1.8.1 =
 * Security hardening.
 * New: the average rating shows part-filled stars (for example 4.6 fills most of the fifth star).
 * New: review filters on the Design tab: hide reviews with no text, set a minimum length, hide reviews that contain certain words or come from certain reviewers. Filters only change what the website shows; nothing is deleted and the average is not changed.

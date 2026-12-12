@@ -429,7 +429,7 @@ class GimmeFive_Display {
 		$markup        = 'bare' === ( $signed['markup'] ?? '' ) ? 'bare' : 'styled';
 		$hide_empty    = ! empty( $signed['hide_empty'] );
 		$min_length    = max( 0, min( 500, absint( $signed['min_length'] ?? 0 ) ) );
-		// Older pages signed before 1.9.0 have no pinned value; they keep the Design tab setting.
+		// Older pages signed before 1.8.1 have no pinned value; they keep the Design tab setting.
 		$design        = GimmeFive_Options::get_group( GimmeFive_Options::OPT_DESIGN );
 		$pinned_first  = array_key_exists( 'pinned_first', $signed ) ? ! empty( $signed['pinned_first'] ) : ! empty( $design['pinned_first'] );
 

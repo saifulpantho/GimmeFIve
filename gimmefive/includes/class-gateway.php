@@ -326,7 +326,7 @@ class GimmeFive_Gateway {
 
 	/**
 	 * Visits to the share link and QR code in one month; $months_ago 0 is this month, 1 is last month.
-	 * Counting by month started in version 1.9.0, so earlier months read 0.
+	 * Counting by month started in version 1.8.1, so earlier months read 0.
 	 */
 	public static function get_month_click_count( int $months_ago = 0 ): int {
 		$first = strtotime( wp_date( 'Y-m-01 12:00:00' ) . ' -' . max( 0, $months_ago ) . ' month' );

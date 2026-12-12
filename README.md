@@ -2,7 +2,7 @@
 
 A lightweight WordPress plugin that shows your Google reviews on your site, emails you about low-star reviews, and helps you invite more reviews with QR codes.
 
-**Version 1.9.0.** Feedback and bug reports are welcome.
+**Version 1.8.1.** Feedback and bug reports are welcome.
 
 ## Features
 
@@ -26,7 +26,7 @@ A lightweight WordPress plugin that shows your Google reviews on your site, emai
 
 ## Installation
 
-1. Download `gimmefive-v1.9.0.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
+1. Download `gimmefive-v1.8.1.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
 2. In WordPress, go to Plugins, then Add New, then Upload Plugin, and choose the zip. Or upload the `gimmefive` folder to `wp-content/plugins/`.
 3. Activate the plugin, then open GimmeFive in the admin menu.
 4. Enter your business (Place ID or Google review link), choose a sync provider, and run the first sync.
