@@ -3,7 +3,7 @@
  * Plugin Name:       GimmeFive: Google Reviews, Alerts & QR Invites
  * Plugin URI:        https://profiles.wordpress.org/saifulpantho/
  * Description:       Lightweight, zero-bloat Google Reviews sync via SerpApi, Google Places API, or optional Brownie AI bridge, with local avatar caching, CSV/JSON import & export, negative review email alerts, JSON-LD schema, and QR/gateway invites.
- * Version:           1.8.0
+ * Version:           1.9.0
  * Requires at least: 6.2
  * Requires PHP:      8.0
  * Author:            Saiful Pantho
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GIMMEFIVE_VERSION', '1.8.0' );
+define( 'GIMMEFIVE_VERSION', '1.9.0' );
 define( 'GIMMEFIVE_PLUGIN_FILE', __FILE__ );
 define( 'GIMMEFIVE_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GIMMEFIVE_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -72,6 +72,7 @@ register_activation_hook(
 		GimmeFive_Gateway::register_rewrite_rule();
 		GimmeFive_Google_Sync::reschedule_cron();
 		GimmeFive_Alerts::reschedule_audit_cron();
+		GimmeFive_Alerts::reschedule_weekly_cron();
 		flush_rewrite_rules();
 	}
 );
@@ -82,6 +83,7 @@ register_deactivation_hook(
 	static function (): void {
 		wp_clear_scheduled_hook( GimmeFive_Google_Sync::CRON_HOOK );
 		wp_clear_scheduled_hook( GimmeFive_Alerts::AUDIT_CRON_HOOK );
+		wp_clear_scheduled_hook( GimmeFive_Alerts::WEEKLY_CRON_HOOK );
 		flush_rewrite_rules();
 	}
 );

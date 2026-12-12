@@ -1320,6 +1320,10 @@ class GimmeFive_Brownie_Bridge {
 		}
 		if ( 'all' === $section || 'alerts' === $section ) {
 			$data['alerts'] = GimmeFive_Options::get_group( GimmeFive_Options::OPT_ALERTS );
+			// The webhook address works like a password, so the agent only learns whether one is set.
+			if ( array_key_exists( 'chat_url', $data['alerts'] ) ) {
+				$data['alerts']['chat_url'] = '' !== (string) $data['alerts']['chat_url'] ? 'set' : '';
+			}
 		}
 		if ( 'all' === $section || 'growth' === $section ) {
 			$data['growth'] = GimmeFive_Options::get_group( GimmeFive_Options::OPT_GROWTH );

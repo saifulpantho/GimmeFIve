@@ -12,6 +12,20 @@ $summary     = GimmeFive_Repository::get_effective_summary();
 $next_audit  = wp_next_scheduled( GimmeFive_Alerts::AUDIT_CRON_HOOK );
 $total_count = (int) $summary['total_count'];
 $missing     = max( 0, $total_count - (int) $summary['stored_count'] );
+// When the next weekly summary goes out, and the result of the last Slack or webhook message.
+$next_weekly = wp_next_scheduled( GimmeFive_Alerts::WEEKLY_CRON_HOOK );
+$chat_last   = get_option( GimmeFive_Alerts::OPT_CHAT_LAST, array() );
+$chat_last   = is_array( $chat_last ) ? $chat_last : array();
+// Weekday names for the weekly summary picker, in the site's language.
+$gf_day_names = array(
+	'monday'    => __( 'Monday', 'gimmefive' ),
+	'tuesday'   => __( 'Tuesday', 'gimmefive' ),
+	'wednesday' => __( 'Wednesday', 'gimmefive' ),
+	'thursday'  => __( 'Thursday', 'gimmefive' ),
+	'friday'    => __( 'Friday', 'gimmefive' ),
+	'saturday'  => __( 'Saturday', 'gimmefive' ),
+	'sunday'    => __( 'Sunday', 'gimmefive' ),
+);
 // Tell the shared Brownie box which setup step this tab belongs to.
 $gf_brownie_key = 'alerts';
 include __DIR__ . '/brownie-box.php';
@@ -130,14 +144,126 @@ include __DIR__ . '/brownie-box.php';
 		</div>
 	</details>
 
+	<?php // Weekly summary email: the week's numbers, sent only to the addresses typed here. ?>
+	<details class="gf-section" id="gf-section-weekly">
+		<summary class="gf-section-title">
+			<span class="gf-section-name"><?php esc_html_e( 'Weekly summary email', 'gimmefive' ); ?></span>
+			<span class="gf-section-hint"><?php esc_html_e( 'New reviews, average, unanswered low ratings and share link visits, once a week.', 'gimmefive' ); ?></span>
+		</summary>
+		<div class="gf-section-body">
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Weekly summary', 'gimmefive' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="alerts[weekly_enabled]" value="1" <?php checked( ! empty( $alerts['weekly_enabled'] ) ); ?> />
+							<?php esc_html_e( 'Email me a short summary of my reviews every week.', 'gimmefive' ); ?>
+						</label>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gf-weekly-day"><?php esc_html_e( 'Send on', 'gimmefive' ); ?></label></th>
+					<td>
+						<select id="gf-weekly-day" name="alerts[weekly_day]">
+							<?php foreach ( $gf_day_names as $gf_day_key => $gf_day_label ) : ?>
+								<option value="<?php echo esc_attr( $gf_day_key ); ?>" <?php selected( (string) $alerts['weekly_day'], $gf_day_key ); ?>><?php echo esc_html( $gf_day_label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<label class="screen-reader-text" for="gf-weekly-hour"><?php esc_html_e( 'Hour of the day', 'gimmefive' ); ?></label>
+						<select id="gf-weekly-hour" name="alerts[weekly_hour]">
+							<?php for ( $gf_h = 0; $gf_h < 24; $gf_h++ ) : ?>
+								<option value="<?php echo esc_attr( (string) $gf_h ); ?>" <?php selected( (int) $alerts['weekly_hour'], $gf_h ); ?>>
+									<?php echo esc_html( sprintf( '%02d:00', $gf_h ) ); ?>
+								</option>
+							<?php endfor; ?>
+						</select>
+						<p class="description">
+							<?php
+							/* translators: %s: site time zone name */
+							echo esc_html( sprintf( __( 'In your site\'s time zone (%s). WordPress sends it on the first visit to your site after this time.', 'gimmefive' ), wp_timezone_string() ) );
+							?>
+						</p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gf-weekly-rec"><?php esc_html_e( 'Weekly report email addresses', 'gimmefive' ); ?></label></th>
+					<td>
+						<input id="gf-weekly-rec" type="text" class="large-text" name="alerts[weekly_recipients]" value="<?php echo esc_attr( (string) $alerts['weekly_recipients'] ); ?>" placeholder="owner@example.com" />
+						<p class="description"><?php esc_html_e( 'Comma-separated. The summary goes only to these addresses.', 'gimmefive' ); ?></p>
+					</td>
+				</tr>
+			</table>
+		</div>
+	</details>
+
+	<?php // Slack or webhook alerts: a message to a chat channel or another app when a matching review arrives. ?>
+	<details class="gf-section" id="gf-section-chat">
+		<summary class="gf-section-title">
+			<span class="gf-section-name"><?php esc_html_e( 'Slack or webhook alerts', 'gimmefive' ); ?></span>
+			<span class="gf-section-hint"><?php esc_html_e( 'Post new reviews to a Slack channel or send them to another app.', 'gimmefive' ); ?></span>
+		</summary>
+		<div class="gf-section-body">
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Chat alerts', 'gimmefive' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="alerts[chat_enabled]" value="1" <?php checked( ! empty( $alerts['chat_enabled'] ) ); ?> />
+							<?php esc_html_e( 'Send a message when a new review matches the rule below.', 'gimmefive' ); ?>
+						</label>
+						<p class="description"><?php esc_html_e( 'Works on its own, whether or not the email alert above is on.', 'gimmefive' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gf-chat-url"><?php esc_html_e( 'Webhook address', 'gimmefive' ); ?></label></th>
+					<td>
+						<input id="gf-chat-url" type="url" class="large-text code" name="alerts[chat_url]" value="<?php echo esc_attr( (string) $alerts['chat_url'] ); ?>" placeholder="https://hooks.slack.com/services/..." autocomplete="off" spellcheck="false" />
+						<p class="description"><?php esc_html_e( 'Must start with https://. For Slack, create an Incoming Webhook for your channel and paste its address here. Keep this address private: anyone who has it can post to that channel.', 'gimmefive' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gf-chat-format"><?php esc_html_e( 'Message format', 'gimmefive' ); ?></label></th>
+					<td>
+						<select id="gf-chat-format" name="alerts[chat_format]">
+							<option value="slack" <?php selected( (string) $alerts['chat_format'], 'slack' ); ?>><?php esc_html_e( 'Slack message', 'gimmefive' ); ?></option>
+							<option value="json" <?php selected( (string) $alerts['chat_format'], 'json' ); ?>><?php esc_html_e( 'Plain JSON (Zapier, Make, n8n or your own app)', 'gimmefive' ); ?></option>
+						</select>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="gf-chat-thresh"><?php esc_html_e( 'Which reviews', 'gimmefive' ); ?></label></th>
+					<td>
+						<select id="gf-chat-thresh" name="alerts[chat_threshold]">
+							<?php for ( $t = 1; $t <= 4; $t++ ) : ?>
+								<option value="<?php echo esc_attr( (string) $t ); ?>" <?php selected( (int) $alerts['chat_threshold'], $t ); ?>>
+									<?php
+									/* translators: %d: star rating threshold */
+									echo esc_html( sprintf( _n( '%d star or fewer', '%d stars or fewer', $t, 'gimmefive' ), $t ) );
+									?>
+								</option>
+							<?php endfor; ?>
+						</select>
+						<p>
+							<label>
+								<input type="checkbox" name="alerts[chat_five_star]" value="1" <?php checked( ! empty( $alerts['chat_five_star'] ) ); ?> />
+								<?php esc_html_e( 'Also post 5-star reviews, to celebrate them with the team.', 'gimmefive' ); ?>
+							</label>
+						</p>
+						<p class="description"><?php esc_html_e( 'When more than 5 matching reviews arrive at once (for example a first import), one summary message is sent instead.', 'gimmefive' ); ?></p>
+					</td>
+				</tr>
+			</table>
+		</div>
+	</details>
+
 	<?php submit_button( __( 'Save Alert Settings', 'gimmefive' ) ); ?>
 </form>
 
 <?php // Status and test tools save nothing, so this section sits outside the save form. ?>
 <details class="gf-section" id="gf-section-alert-status">
 	<summary class="gf-section-title">
-		<span class="gf-section-name"><?php esc_html_e( 'Test email and audit status', 'gimmefive' ); ?></span>
-		<span class="gf-section-hint"><?php esc_html_e( 'Check your numbers, run the audit now, and send yourself a test email.', 'gimmefive' ); ?></span>
+		<span class="gf-section-name"><?php esc_html_e( 'Tests and status', 'gimmefive' ); ?></span>
+		<span class="gf-section-hint"><?php esc_html_e( 'Check your numbers, run the audit, and test email, the weekly summary and Slack.', 'gimmefive' ); ?></span>
 	</summary>
 	<div class="gf-section-body">
 		<?php // Empty state: no Google sync yet, so the counts below are not meaningful. ?>
@@ -202,5 +328,46 @@ include __DIR__ . '/brownie-box.php';
 			</button>
 		</div>
 		<p id="gf-test-email-feedback" class="gf-sync-feedback" aria-live="polite"></p>
+
+		<hr class="gf-sep" />
+
+		<?php // Weekly summary: when it goes next, when it went last, and a button to send it now. ?>
+		<h3><?php esc_html_e( 'Weekly summary', 'gimmefive' ); ?></h3>
+		<ul class="gf-status-list">
+			<li>
+				<strong><?php esc_html_e( 'Next weekly summary:', 'gimmefive' ); ?></strong>
+				<span><?php echo $next_weekly ? esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $next_weekly ) ) : esc_html__( 'Off', 'gimmefive' ); ?></span>
+			</li>
+			<li>
+				<strong><?php esc_html_e( 'Last sent:', 'gimmefive' ); ?></strong>
+				<span><?php echo ! empty( $alerts['last_weekly_at'] ) ? esc_html( (string) $alerts['last_weekly_at'] . ' UTC' ) : esc_html__( 'Not yet sent', 'gimmefive' ); ?></span>
+			</li>
+		</ul>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="gf-inline-form">
+			<?php wp_nonce_field( 'gimmefive_send_weekly_now' ); ?>
+			<input type="hidden" name="action" value="gimmefive_send_weekly_now" />
+			<button type="submit" class="button button-secondary"><?php esc_html_e( 'Send the weekly summary now', 'gimmefive' ); ?></button>
+			<span class="description"><?php esc_html_e( 'Goes to the saved weekly report addresses. Save your settings first.', 'gimmefive' ); ?></span>
+		</form>
+
+		<hr class="gf-sep" />
+
+		<?php // Slack or webhook: the last result and a test button. ?>
+		<h3><?php esc_html_e( 'Slack or webhook test', 'gimmefive' ); ?></h3>
+		<?php if ( ! empty( $chat_last['at'] ) ) : ?>
+			<p>
+				<strong><?php esc_html_e( 'Last message:', 'gimmefive' ); ?></strong>
+				<?php echo esc_html( (string) $chat_last['at'] . ' UTC' ); ?>
+				<span class="gf-pill <?php echo ! empty( $chat_last['ok'] ) ? 'gf-pill-success' : 'gf-pill-danger'; ?>">
+					<?php echo ! empty( $chat_last['ok'] ) ? esc_html__( 'Delivered', 'gimmefive' ) : esc_html__( 'Not delivered', 'gimmefive' ); ?>
+				</span>
+			</p>
+		<?php endif; ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="gf-inline-form">
+			<?php wp_nonce_field( 'gimmefive_test_chat' ); ?>
+			<input type="hidden" name="action" value="gimmefive_test_chat" />
+			<button type="submit" class="button button-secondary" <?php disabled( '' === (string) $alerts['chat_url'] ); ?>><?php esc_html_e( 'Send a test message', 'gimmefive' ); ?></button>
+			<span class="description"><?php esc_html_e( 'Uses the saved webhook address.', 'gimmefive' ); ?></span>
+		</form>
 	</div>
 </details>

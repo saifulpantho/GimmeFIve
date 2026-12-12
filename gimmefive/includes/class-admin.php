@@ -29,6 +29,9 @@ class GimmeFive_Admin {
 		add_action( 'admin_post_gimmefive_dismiss_setup', array( __CLASS__, 'handle_dismiss_setup' ) );
 		add_action( 'admin_post_gimmefive_save_design', array( __CLASS__, 'handle_save_design' ) );
 		add_action( 'admin_post_gimmefive_save_alerts', array( __CLASS__, 'handle_save_alerts' ) );
+		// Alerts tab buttons: send the weekly report now, and send a test Slack or webhook message.
+		add_action( 'admin_post_gimmefive_send_weekly_now', array( __CLASS__, 'handle_send_weekly_now' ) );
+		add_action( 'admin_post_gimmefive_test_chat', array( __CLASS__, 'handle_test_chat' ) );
 		add_action( 'admin_post_gimmefive_save_growth', array( __CLASS__, 'handle_save_growth' ) );
 		// Danger action: reset the gateway click counter on its own, outside the growth settings form.
 		add_action( 'admin_post_gimmefive_reset_clicks', array( __CLASS__, 'handle_reset_clicks' ) );
@@ -515,8 +518,30 @@ class GimmeFive_Admin {
 		$raw       = isset( $_POST['alerts'] ) && is_array( $_POST['alerts'] ) ? wp_unslash( $_POST['alerts'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$sanitized = GimmeFive_Options::sanitize_alerts( $raw );
 		GimmeFive_Options::update_group( GimmeFive_Options::OPT_ALERTS, $sanitized );
+		// Move the weekly summary to the new day and hour, or stop it when it was turned off.
+		GimmeFive_Alerts::reschedule_weekly_cron();
+
+		// A chat address that was typed but rejected is saved as empty; say so instead of a plain "saved".
+		$typed_url = trim( (string) ( $raw['chat_url'] ?? '' ) );
+		if ( '' !== $typed_url && '' === $sanitized['chat_url'] ) {
+			self::redirect_with_notice( 'alerts', 'warning', __( 'Settings saved, but the Slack or webhook address was not kept. It must start with https:// and have no user name or password in it.', 'gimmefive' ) );
+		}
 
 		self::redirect_with_notice( 'alerts', 'success', __( 'Alert & Audit settings saved.', 'gimmefive' ) );
+	}
+
+	// Send the weekly report now to the saved weekly addresses (the button on the Alerts tab).
+	public static function handle_send_weekly_now(): void {
+		self::verify_admin_post( 'gimmefive_send_weekly_now' );
+		$res = GimmeFive_Alerts::send_weekly_report();
+		self::redirect_with_notice( 'alerts', $res['success'] ? 'success' : 'error', $res['message'] );
+	}
+
+	// Send a test message to the saved Slack or webhook address (the button on the Alerts tab).
+	public static function handle_test_chat(): void {
+		self::verify_admin_post( 'gimmefive_test_chat' );
+		$res = GimmeFive_Alerts::send_test_chat();
+		self::redirect_with_notice( 'alerts', $res['success'] ? 'success' : 'error', $res['message'] );
 	}
 
 	/**
