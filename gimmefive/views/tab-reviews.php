@@ -27,6 +27,17 @@ $search_term = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s']
 $filter_attn = ! empty( $_GET['filter_attention'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 // Result of the last full check of Verified Google badges.
 $gf_check_info = get_option( GimmeFive_Review_Watch::OPT_CHECK, array() );
+// Star rating filter (one exact rating), reply filter, pinned filter and sort order for the list.
+$filter_rating = max( 0, min( 5, absint( $_GET['filter_rating'] ?? 0 ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$filter_reply  = isset( $_GET['filter_reply'] ) ? sanitize_key( wp_unslash( $_GET['filter_reply'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$filter_reply  = in_array( $filter_reply, array( 'yes', 'no' ), true ) ? $filter_reply : '';
+$filter_pin    = ! empty( $_GET['filter_pinned'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+// Low ratings (1 to 3 stars), used by the stats card link.
+$filter_low    = ! empty( $_GET['filter_low'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$list_sort     = isset( $_GET['sort'] ) ? sanitize_key( wp_unslash( $_GET['sort'] ) ) : 'newest'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$list_sort     = in_array( $list_sort, array( 'newest', 'oldest', 'highest', 'lowest' ), true ) ? $list_sort : 'newest';
+// Site-wide filters from the Design tab, used to mark reviews that the website hides.
+$gf_design = GimmeFive_Options::get_group( GimmeFive_Options::OPT_DESIGN );
 
 $list_result = GimmeFive_Repository::query_reviews(
 	array(
@@ -37,8 +48,17 @@ $list_result = GimmeFive_Repository::query_reviews(
 		'status_filter' => $filter_stat,
 		'search'       => $search_term,
 		'attention'    => $filter_attn,
+		'min_rating'   => $filter_rating > 0 ? $filter_rating : 1,
+		'max_rating'   => $filter_rating > 0 ? $filter_rating : ( $filter_low ? 3 : 5 ),
+		'has_reply'    => $filter_reply,
+		'pinned_only'  => $filter_pin,
+		'sort'         => $list_sort,
 	)
 );
+// Numbers for the stats card above the list.
+$gf_stats = GimmeFive_Repository::get_dashboard_stats();
+// Base address of this tab, used by the stats links, sortable headings and the clear-filters link.
+$gf_tab_url = admin_url( 'admin.php?page=' . GimmeFive_Admin::MENU_SLUG . '&tab=reviews' );
 $total_all   = GimmeFive_Repository::get_stored_count( false );
 $export_url  = wp_nonce_url( admin_url( 'admin-post.php?action=gimmefive_export_csv' ), 'gimmefive_export_csv' );
 // Plain-wording labels for the raw source values stored on each review.
@@ -53,6 +73,482 @@ $source_labels = array(
 <?php // Brownie box first on the tab: one short prompt box for this page. ?>
 <?php $gf_brownie_key = 'reviews'; include __DIR__ . '/brownie-box.php'; ?>
 
+<?php
+// Stats card: average and its 30-day trend, new reviews this month, link and QR visits this month, low ratings without a reply.
+$gf_recent    = $gf_stats['recent'];
+$gf_previous  = $gf_stats['previous'];
+$gf_trend     = ( $gf_recent['count'] > 0 && $gf_previous['count'] > 0 ) ? round( $gf_recent['avg'] - $gf_previous['avg'], 1 ) : null;
+$gf_low_url   = add_query_arg( array( 'filter_reply' => 'no', 'sort' => 'lowest' ), $gf_tab_url );
+?>
+<div class="gf-stats" role="group" aria-label="<?php esc_attr_e( 'Review stats', 'gimmefive' ); ?>">
+	<div class="gf-stat">
+		<span class="gf-stat-label"><?php esc_html_e( 'Average rating', 'gimmefive' ); ?></span>
+		<?php if ( (int) $gf_stats['summary']['total_count'] > 0 ) : ?>
+			<span class="gf-stat-value"><?php echo esc_html( number_format_i18n( (float) $gf_stats['summary']['avg_rating'], 1 ) ); ?> &#9733;</span>
+			<span class="gf-stat-note">
+				<?php
+				if ( null === $gf_trend ) {
+					/* translators: %s: number of reviews */
+					printf( esc_html__( 'From %s reviews', 'gimmefive' ), esc_html( number_format_i18n( (int) $gf_stats['summary']['total_count'] ) ) );
+				} elseif ( 0.0 === (float) $gf_trend ) {
+					esc_html_e( 'Last 30 days: same as the 30 days before', 'gimmefive' );
+				} else {
+					printf(
+						/* translators: 1: average of the last 30 days, 2: up or down with the change */
+						esc_html__( 'Last 30 days: %1$s (%2$s)', 'gimmefive' ),
+						esc_html( number_format_i18n( (float) $gf_recent['avg'], 1 ) ),
+						/* translators: %s: change in average rating */
+						esc_html( $gf_trend > 0 ? sprintf( __( 'up %s', 'gimmefive' ), number_format_i18n( $gf_trend, 1 ) ) : sprintf( __( 'down %s', 'gimmefive' ), number_format_i18n( abs( $gf_trend ), 1 ) ) )
+					);
+				}
+				?>
+			</span>
+		<?php else : ?>
+			<span class="gf-stat-value">&ndash;</span>
+			<span class="gf-stat-note"><?php esc_html_e( 'No reviews yet', 'gimmefive' ); ?></span>
+		<?php endif; ?>
+	</div>
+	<div class="gf-stat">
+		<span class="gf-stat-label"><?php esc_html_e( 'New this month', 'gimmefive' ); ?></span>
+		<span class="gf-stat-value"><?php echo esc_html( number_format_i18n( (int) $gf_stats['this_month']['count'] ) ); ?></span>
+		<span class="gf-stat-note">
+			<?php
+			/* translators: %s: number of reviews last month */
+			printf( esc_html__( '%s last month', 'gimmefive' ), esc_html( number_format_i18n( (int) $gf_stats['last_month']['count'] ) ) );
+			?>
+		</span>
+	</div>
+	<div class="gf-stat">
+		<span class="gf-stat-label"><?php esc_html_e( 'Share link and QR visits', 'gimmefive' ); ?></span>
+		<span class="gf-stat-value"><?php echo esc_html( number_format_i18n( (int) $gf_stats['visits_month'] ) ); ?></span>
+		<span class="gf-stat-note">
+			<?php
+			/* translators: %s: visits last month */
+			printf( esc_html__( 'This month (%s last month)', 'gimmefive' ), esc_html( number_format_i18n( (int) $gf_stats['visits_last'] ) ) );
+			?>
+		</span>
+	</div>
+	<div class="gf-stat<?php echo (int) $gf_stats['low_without_reply'] > 0 ? ' gf-stat-warn' : ''; ?>">
+		<span class="gf-stat-label"><?php esc_html_e( 'Low ratings without a reply', 'gimmefive' ); ?></span>
+		<span class="gf-stat-value"><?php echo esc_html( number_format_i18n( (int) $gf_stats['low_without_reply'] ) ); ?></span>
+		<span class="gf-stat-note">
+			<?php if ( (int) $gf_stats['low_without_reply'] > 0 ) : ?>
+				<a href="<?php echo esc_url( add_query_arg( 'filter_low', 1, $gf_low_url ) ); ?>"><?php esc_html_e( 'Show them', 'gimmefive' ); ?></a>
+			<?php else : ?>
+				<?php esc_html_e( '1 to 3 stars, all answered', 'gimmefive' ); ?>
+			<?php endif; ?>
+		</span>
+	</div>
+</div>
+
+<!-- Stored Reviews Table: the main content of this tab, not collapsible. -->
+<div class="gf-card-box gf-mt" id="gf-section-list">
+	<div class="gf-table-header">
+		<?php // Buttons that open the Add and Import sections below the list. ?>
+		<div class="gf-list-actions">
+			<a href="#gf-section-add" class="button button-primary" data-gf-open="gf-section-add"><?php esc_html_e( 'Add a review', 'gimmefive' ); ?></a>
+			<a href="#gf-section-import" class="button" data-gf-open="gf-section-import"><?php esc_html_e( 'Import reviews', 'gimmefive' ); ?></a>
+		</div>
+		<h2>
+			<?php
+			printf(
+				/* translators: %d: total matching reviews */
+				esc_html__( 'Your reviews (%d)', 'gimmefive' ),
+				absint( $list_result['total'] )
+			);
+			?>
+		</h2>
+
+		<?php // When the Verified Google badges were last checked against Google's full list. ?>
+		<p class="description gf-badge-check-info">
+			<?php if ( ! empty( $gf_check_info['checked_at'] ) ) : ?>
+				<?php
+				printf(
+					/* translators: 1: date of the last full check, 2: number of badged reviews not found */
+					esc_html__( 'Verified Google badges last checked on %1$s (full SerpApi history import): %2$d not found on Google.', 'gimmefive' ),
+					esc_html( get_date_from_gmt( (string) $gf_check_info['checked_at'], get_option( 'date_format' ) ) ),
+					absint( $gf_check_info['not_found'] ?? 0 )
+				);
+				?>
+			<?php else : ?>
+				<?php esc_html_e( 'Verified Google badges have not been checked yet. A full SerpApi history import checks them; a regular sync or the Places API sees only the newest few reviews.', 'gimmefive' ); ?>
+			<?php endif; ?>
+		</p>
+
+		<div class="gf-table-tools">
+			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="gf-filter-form">
+				<input type="hidden" name="page" value="<?php echo esc_attr( GimmeFive_Admin::MENU_SLUG ); ?>" />
+				<input type="hidden" name="tab" value="reviews" />
+				<label class="screen-reader-text" for="gf-filter-source"><?php esc_html_e( 'Filter reviews by where they came from', 'gimmefive' ); ?></label>
+				<select id="gf-filter-source" name="filter_source">
+					<option value=""><?php esc_html_e( 'All Sources', 'gimmefive' ); ?></option>
+					<option value="serpapi" <?php selected( $filter_src, 'serpapi' ); ?>><?php esc_html_e( 'SerpApi', 'gimmefive' ); ?></option>
+					<option value="places_api" <?php selected( $filter_src, 'places_api' ); ?>><?php esc_html_e( 'Places API', 'gimmefive' ); ?></option>
+					<option value="ai_agent" <?php selected( $filter_src, 'ai_agent' ); ?>><?php esc_html_e( 'AI Agent (Brownie)', 'gimmefive' ); ?></option>
+					<option value="csv_import" <?php selected( $filter_src, 'csv_import' ); ?>><?php esc_html_e( 'CSV / JSON Import', 'gimmefive' ); ?></option>
+					<option value="manual" <?php selected( $filter_src, 'manual' ); ?>><?php esc_html_e( 'Manual', 'gimmefive' ); ?></option>
+				</select>
+				<label class="screen-reader-text" for="gf-filter-status"><?php esc_html_e( 'Filter reviews by visibility', 'gimmefive' ); ?></label>
+				<select id="gf-filter-status" name="filter_status">
+					<option value=""><?php esc_html_e( 'All visibility', 'gimmefive' ); ?></option>
+					<option value="publish" <?php selected( $filter_stat, 'publish' ); ?>><?php esc_html_e( 'Visible', 'gimmefive' ); ?></option>
+					<option value="draft" <?php selected( $filter_stat, 'draft' ); ?>><?php esc_html_e( 'Hidden', 'gimmefive' ); ?></option>
+				</select>
+				<label class="screen-reader-text" for="gf-filter-rating"><?php esc_html_e( 'Filter reviews by star rating', 'gimmefive' ); ?></label>
+				<select id="gf-filter-rating" name="filter_rating">
+					<option value="0"><?php esc_html_e( 'All ratings', 'gimmefive' ); ?></option>
+					<?php for ( $gf_r = 5; $gf_r >= 1; $gf_r-- ) : ?>
+						<option value="<?php echo esc_attr( (string) $gf_r ); ?>" <?php selected( $filter_rating, $gf_r ); ?>>
+							<?php
+							/* translators: %d: star rating */
+							echo esc_html( sprintf( _n( '%d star', '%d stars', $gf_r, 'gimmefive' ), $gf_r ) );
+							?>
+						</option>
+					<?php endfor; ?>
+				</select>
+				<label class="screen-reader-text" for="gf-filter-reply"><?php esc_html_e( 'Filter reviews by reply', 'gimmefive' ); ?></label>
+				<select id="gf-filter-reply" name="filter_reply">
+					<option value=""><?php esc_html_e( 'Replied or not', 'gimmefive' ); ?></option>
+					<option value="no" <?php selected( $filter_reply, 'no' ); ?>><?php esc_html_e( 'No reply yet', 'gimmefive' ); ?></option>
+					<option value="yes" <?php selected( $filter_reply, 'yes' ); ?>><?php esc_html_e( 'Has a reply', 'gimmefive' ); ?></option>
+				</select>
+				<label class="screen-reader-text" for="gf-list-sort"><?php esc_html_e( 'Sort reviews', 'gimmefive' ); ?></label>
+				<select id="gf-list-sort" name="sort">
+					<option value="newest" <?php selected( $list_sort, 'newest' ); ?>><?php esc_html_e( 'Newest first', 'gimmefive' ); ?></option>
+					<option value="oldest" <?php selected( $list_sort, 'oldest' ); ?>><?php esc_html_e( 'Oldest first', 'gimmefive' ); ?></option>
+					<option value="highest" <?php selected( $list_sort, 'highest' ); ?>><?php esc_html_e( 'Highest rating', 'gimmefive' ); ?></option>
+					<option value="lowest" <?php selected( $list_sort, 'lowest' ); ?>><?php esc_html_e( 'Lowest rating', 'gimmefive' ); ?></option>
+				</select>
+				<?php if ( $filter_low ) : ?>
+					<?php // Keep the stats card's "1 to 3 stars" filter when the form is sent again. ?>
+					<input type="hidden" name="filter_low" value="1" />
+				<?php endif; ?>
+				<label class="gf-filter-attention"><input type="checkbox" name="filter_pinned" value="1" <?php checked( $filter_pin ); ?> /> <?php esc_html_e( 'Pinned only', 'gimmefive' ); ?></label>
+				<label class="gf-filter-attention"><input type="checkbox" name="filter_attention" value="1" <?php checked( $filter_attn ); ?> /> <?php esc_html_e( 'Needs my attention', 'gimmefive' ); ?></label>
+				<label class="screen-reader-text" for="gf-filter-search"><?php esc_html_e( 'Search reviews', 'gimmefive' ); ?></label>
+				<input id="gf-filter-search" type="search" name="s" value="<?php echo esc_attr( $search_term ); ?>" placeholder="<?php esc_attr_e( 'Search reviews...', 'gimmefive' ); ?>" />
+				<button type="submit" class="button"><?php esc_html_e( 'Filter', 'gimmefive' ); ?></button>
+			</form>
+			<?php if ( $total_all > 0 ) : ?>
+				<a href="<?php echo esc_url( $export_url ); ?>" class="button button-secondary">
+					<?php esc_html_e( 'Export Reviews (CSV)', 'gimmefive' ); ?>
+				</a>
+			<?php endif; ?>
+		</div>
+	</div>
+
+	<?php
+	// Count AI-added reviews that are hidden and waiting for the owner's approval.
+	$ai_pending_count = GimmeFive_Admin::count_ai_pending();
+	?>
+	<?php if ( $ai_pending_count > 0 ) : ?>
+		<?php // Notice box with a one-click button that publishes every review waiting for approval. ?>
+		<div class="notice notice-warning inline">
+			<p>
+				<?php
+				printf(
+					/* translators: %d: number of reviews added by AI waiting for approval */
+					esc_html__( '%d review(s) added by AI are waiting for your approval. They are hidden until you approve them.', 'gimmefive' ),
+					absint( $ai_pending_count )
+				);
+				?>
+			</p>
+			<?php
+			$confirm_approve = sprintf(
+				/* translators: %d: number of reviews added by AI that wait for approval */
+				__( 'Publish %d AI draft review(s) to your public website now?', 'gimmefive' ),
+				$ai_pending_count
+			);
+			?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( $confirm_approve ); ?>');">
+				<?php wp_nonce_field( 'gimmefive_approve_ai_drafts' ); ?>
+				<input type="hidden" name="action" value="gimmefive_approve_ai_drafts" />
+				<button type="submit" class="button button-primary">
+					<?php
+					printf(
+						/* translators: %d: number of reviews waiting for approval that the Approve button will publish */
+						esc_html__( 'Approve all %d waiting reviews', 'gimmefive' ),
+						absint( $ai_pending_count )
+					);
+					?>
+				</button>
+			</form>
+		</div>
+	<?php endif; ?>
+
+	<?php // Bulk actions: the row checkboxes join this form through their form="" attribute, because rows hold forms of their own. ?>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="gf-bulk-form" class="gf-bulkbar" data-gf-confirm-remove="<?php esc_attr_e( 'Remove the ticked reviews from your site? They stay on Google and can be restored from Removed reviews.', 'gimmefive' ); ?>">
+		<?php wp_nonce_field( 'gimmefive_bulk_reviews' ); ?>
+		<input type="hidden" name="action" value="gimmefive_bulk_reviews" />
+		<label class="screen-reader-text" for="gf-bulk-do"><?php esc_html_e( 'Action for the ticked reviews', 'gimmefive' ); ?></label>
+		<select id="gf-bulk-do" name="bulk_do">
+			<option value=""><?php esc_html_e( 'Bulk actions', 'gimmefive' ); ?></option>
+			<option value="show"><?php esc_html_e( 'Show on website', 'gimmefive' ); ?></option>
+			<option value="hide"><?php esc_html_e( 'Hide from website', 'gimmefive' ); ?></option>
+			<option value="pin"><?php esc_html_e( 'Pin to the top', 'gimmefive' ); ?></option>
+			<option value="unpin"><?php esc_html_e( 'Unpin', 'gimmefive' ); ?></option>
+			<option value="badge_on"><?php esc_html_e( 'Mark as Google review', 'gimmefive' ); ?></option>
+			<option value="badge_off"><?php esc_html_e( 'Remove Verified Google badge', 'gimmefive' ); ?></option>
+			<option value="remove"><?php esc_html_e( 'Remove from site', 'gimmefive' ); ?></option>
+		</select>
+		<button type="submit" class="button"><?php esc_html_e( 'Apply', 'gimmefive' ); ?></button>
+		<span class="gf-bulk-count description" aria-live="polite"></span>
+	</form>
+
+	<div class="gf-table-scroll">
+	<table class="widefat striped gf-reviews-table">
+		<thead>
+			<tr>
+				<td class="check-column gf-check-col"><label class="screen-reader-text" for="gf-check-all"><?php esc_html_e( 'Select all reviews on this page', 'gimmefive' ); ?></label><input type="checkbox" id="gf-check-all" /></td>
+				<th><?php esc_html_e( 'Reviewer', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Rating', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Review & Reply', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Source', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Date', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Status', 'gimmefive' ); ?></th>
+				<th><?php esc_html_e( 'Actions', 'gimmefive' ); ?></th>
+			</tr>
+		</thead>
+		<tbody>
+			<?php if ( empty( $list_result['items'] ) ) : ?>
+				<?php // Any active filter or search term switches the empty message and offers a way back to the full list. ?>
+				<?php $filters_active = '' !== $filter_src || '' !== $filter_stat || '' !== $search_term || $filter_attn || $filter_rating > 0 || '' !== $filter_reply || $filter_pin || $filter_low; ?>
+				<?php $all_reviews_url = admin_url( 'admin.php?page=' . GimmeFive_Admin::MENU_SLUG . '&tab=reviews' ); ?>
+				<tr>
+					<td colspan="8">
+						<?php if ( $filters_active ) : ?>
+							<?php esc_html_e( 'No reviews match these filters. Clear the filters to see all reviews.', 'gimmefive' ); ?>
+							<a href="<?php echo esc_url( $all_reviews_url ); ?>"><?php esc_html_e( 'Clear the filters', 'gimmefive' ); ?></a>
+						<?php else : ?>
+							<?php esc_html_e( 'No reviews stored yet. Sync from Google, import a CSV/JSON file, or add one manually above.', 'gimmefive' ); ?>
+						<?php endif; ?>
+					</td>
+				</tr>
+			<?php else : ?>
+				<?php foreach ( $list_result['items'] as $rev ) : ?>
+					<?php
+					$rid        = (int) $rev['id'];
+					$reviewer   = (string) $rev['author_name'];
+					// The edit form sits below the list, so the link jumps straight to it.
+					$edit_url   = admin_url( 'admin.php?page=' . GimmeFive_Admin::MENU_SLUG . '&tab=reviews&edit_review=' . $rid ) . '#gf-section-add';
+					$toggle_url = wp_nonce_url(
+						admin_url( 'admin-post.php?action=gimmefive_toggle_review&review_id=' . $rid . '&visible=' . ( $rev['is_visible'] ? '0' : '1' ) ),
+						'gimmefive_toggle_review_' . $rid
+					);
+					// Link that flips the verified-Google flag for this review.
+					$verified_url = wp_nonce_url(
+						admin_url( 'admin-post.php?action=gimmefive_toggle_verified&review_id=' . $rid . '&verified=' . ( $rev['verified_google'] ? '0' : '1' ) ),
+						'gimmefive_toggle_verified_' . $rid
+					);
+					$del_url    = wp_nonce_url(
+						admin_url( 'admin-post.php?action=gimmefive_delete_review&review_id=' . $rid ),
+						'gimmefive_delete_review_' . $rid
+					);
+					// Link that pins or unpins this review.
+					$pin_url = wp_nonce_url(
+						admin_url( 'admin-post.php?action=gimmefive_toggle_pin&review_id=' . $rid . '&pin=' . ( ! empty( $rev['pinned'] ) ? '0' : '1' ) ),
+						'gimmefive_toggle_pin_' . $rid
+					);
+					// Why the website hides this review even though it is visible (Design tab filters), or empty.
+					$gf_filtered = GimmeFive_Renderer::filter_reason( $rev, $gf_design );
+					?>
+					<tr>
+						<th scope="row" class="check-column gf-check-col">
+							<label class="screen-reader-text" for="gf-check-<?php echo esc_attr( (string) $rid ); ?>">
+								<?php
+								/* translators: %s: reviewer name */
+								echo esc_html( sprintf( __( 'Select the review by %s', 'gimmefive' ), $reviewer ) );
+								?>
+							</label>
+							<input type="checkbox" id="gf-check-<?php echo esc_attr( (string) $rid ); ?>" class="gf-row-check" name="review_ids[]" value="<?php echo esc_attr( (string) $rid ); ?>" form="gf-bulk-form" />
+						</th>
+						<td>
+							<div class="gf-admin-reviewer">
+								<?php if ( ! empty( $rev['author_avatar_local'] ) ) : ?>
+									<img src="<?php echo esc_url( (string) $rev['author_avatar_local'] ); ?>" width="32" height="32" alt="" class="gf-admin-avatar" />
+								<?php endif; ?>
+								<strong><?php echo esc_html( (string) $rev['author_name'] ); ?></strong>
+							</div>
+						</td>
+						<td>
+							<span aria-hidden="true"><?php echo esc_html( (string) $rev['rating'] ); ?> ★</span>
+							<span class="screen-reader-text">
+								<?php
+								printf(
+									/* translators: %d: star rating out of five */
+									esc_html__( '%d out of 5 stars', 'gimmefive' ),
+									absint( $rev['rating'] )
+								);
+								?>
+							</span>
+						</td>
+						<td>
+							<div><?php echo esc_html( wp_html_excerpt( (string) $rev['review_text'], 120, '...' ) ); ?></div>
+							<?php if ( ! empty( $rev['owner_reply'] ) ) : ?>
+								<div class="gf-admin-reply"><em><?php esc_html_e( 'Owner reply:', 'gimmefive' ); ?></em> <?php echo esc_html( wp_html_excerpt( (string) $rev['owner_reply'], 80, '...' ) ); ?></div>
+							<?php endif; ?>
+							<?php
+							// Compare panel for a review Google changed: old and new wording side by side, with the owner's choices.
+							$gf_row_state = (string) get_post_meta( $rid, GimmeFive_Review_Watch::META_STATE, true );
+							?>
+							<?php if ( in_array( $gf_row_state, array( 'changed', 'pending', 'notice' ), true ) ) : ?>
+								<?php
+								if ( 'changed' === $gf_row_state ) {
+									$gf_before = GimmeFive_Review_Watch::read_version( $rid, GimmeFive_Review_Watch::META_OLD );
+									$gf_after  = GimmeFive_Review_Watch::current_version( $rid );
+								} else {
+									$gf_before = GimmeFive_Review_Watch::current_version( $rid );
+									$gf_after  = GimmeFive_Review_Watch::read_version( $rid, GimmeFive_Review_Watch::META_NEW );
+								}
+								$gf_when = (string) get_post_meta( $rid, GimmeFive_Review_Watch::META_AT, true );
+								?>
+								<details class="gf-change-compare">
+									<summary><?php echo 'changed' === $gf_row_state ? esc_html__( 'Compare with the old wording', 'gimmefive' ) : esc_html__( 'See the change from Google', 'gimmefive' ); ?></summary>
+									<?php if ( '' !== $gf_when ) : ?>
+										<p class="description">
+											<?php
+											printf(
+												/* translators: %s: date the change was found */
+												esc_html__( 'Found on %s.', 'gimmefive' ),
+												esc_html( get_date_from_gmt( $gf_when, get_option( 'date_format' ) ) )
+											);
+											?>
+										</p>
+									<?php endif; ?>
+									<p><strong><?php echo 'changed' === $gf_row_state ? esc_html__( 'Before (saved):', 'gimmefive' ) : esc_html__( 'On your site now:', 'gimmefive' ); ?></strong>
+										<?php echo esc_html( $gf_before['author_name'] . ', ' . $gf_before['rating'] . '★: ' . $gf_before['review_text'] ); ?></p>
+									<p><strong><?php echo 'changed' === $gf_row_state ? esc_html__( 'Now (from Google, live):', 'gimmefive' ) : esc_html__( 'On Google now:', 'gimmefive' ); ?></strong>
+										<?php echo esc_html( $gf_after['author_name'] . ', ' . $gf_after['rating'] . '★: ' . $gf_after['review_text'] ); ?></p>
+									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="gf-inline-form">
+										<?php wp_nonce_field( 'gimmefive_review_change_' . $rid ); ?>
+										<input type="hidden" name="action" value="gimmefive_review_change" />
+										<input type="hidden" name="review_id" value="<?php echo esc_attr( (string) $rid ); ?>" />
+										<?php if ( 'changed' === $gf_row_state ) : ?>
+											<button type="submit" name="do" value="seen" class="button button-small"><?php esc_html_e( 'Keep the new wording', 'gimmefive' ); ?></button>
+											<button type="submit" name="do" value="restore" class="button button-small"><?php esc_html_e( 'Restore the old wording', 'gimmefive' ); ?></button>
+										<?php else : ?>
+											<button type="submit" name="do" value="apply" class="button button-small button-primary"><?php echo 'pending' === $gf_row_state ? esc_html__( 'Approve the change', 'gimmefive' ) : esc_html__( 'Apply the change', 'gimmefive' ); ?></button>
+											<button type="submit" name="do" value="keep" class="button button-small"><?php esc_html_e( 'Keep my current wording', 'gimmefive' ); ?></button>
+										<?php endif; ?>
+									</form>
+								</details>
+							<?php endif; ?>
+							<?php if ( 'not_found' === (string) get_post_meta( $rid, GimmeFive_Review_Watch::META_CHECK, true ) ) : ?>
+								<?php
+								// Form that links this badged review to the matching review a Google sync stored.
+								$gf_cands = GimmeFive_Review_Watch::link_candidates( $reviewer, $rid );
+								?>
+								<details class="gf-link-google">
+									<summary><?php esc_html_e( 'Link to Google review', 'gimmefive' ); ?></summary>
+									<?php if ( empty( $gf_cands ) ) : ?>
+										<p class="description"><?php esc_html_e( 'No synced Google reviews to link to yet. Run a full SerpApi history import first.', 'gimmefive' ); ?></p>
+									<?php else : ?>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="gf-inline-form">
+											<?php wp_nonce_field( 'gimmefive_link_google_' . $rid ); ?>
+											<input type="hidden" name="action" value="gimmefive_link_google" />
+											<input type="hidden" name="review_id" value="<?php echo esc_attr( (string) $rid ); ?>" />
+											<label class="screen-reader-text" for="gf-link-<?php echo esc_attr( (string) $rid ); ?>"><?php esc_html_e( 'Matching Google review', 'gimmefive' ); ?></label>
+											<select id="gf-link-<?php echo esc_attr( (string) $rid ); ?>" name="target_id">
+												<?php foreach ( $gf_cands as $gf_cand ) : ?>
+													<option value="<?php echo esc_attr( (string) $gf_cand['id'] ); ?>"><?php echo esc_html( $gf_cand['label'] ); ?></option>
+												<?php endforeach; ?>
+											</select>
+											<button type="submit" class="button button-small"><?php esc_html_e( 'Link', 'gimmefive' ); ?></button>
+											<p class="description"><?php esc_html_e( 'This review keeps its wording and badge and takes the Google ID. The synced copy is hidden (not deleted) so it does not show twice.', 'gimmefive' ); ?></p>
+										</form>
+									<?php endif; ?>
+								</details>
+							<?php endif; ?>
+						</td>
+						<?php
+						// Unknown source values are shown as they are stored.
+						$src_raw   = (string) $rev['source'];
+						$src_label = $source_labels[ $src_raw ] ?? $src_raw;
+						?>
+						<td><span class="gf-source-tag"><?php echo esc_html( $src_label ); ?></span></td>
+						<td><?php echo esc_html( substr( (string) $rev['review_date'], 0, 10 ) ); ?></td>
+						<td>
+							<?php // Pinned reviews show first on the website. ?>
+							<?php if ( ! empty( $rev['pinned'] ) ) : ?>
+								<span class="gf-pill gf-pill-pin"><?php esc_html_e( 'Pinned', 'gimmefive' ); ?></span>
+							<?php endif; ?>
+							<?php if ( $rev['is_visible'] && '' !== $gf_filtered ) : ?>
+								<?php // Visible, but a Design tab filter keeps it off the website. ?>
+								<span class="gf-pill gf-pill-muted" title="<?php esc_attr_e( 'Visible, but a review filter in the Design tab keeps it off your website.', 'gimmefive' ); ?>">
+									<?php
+									/* translators: %s: filter reason such as No text */
+									echo esc_html( sprintf( __( 'Hidden by filter: %s', 'gimmefive' ), $gf_filtered ) );
+									?>
+								</span>
+							<?php elseif ( $rev['is_visible'] ) : ?>
+								<span class="gf-pill gf-pill-success"><?php esc_html_e( 'Visible', 'gimmefive' ); ?></span>
+							<?php else : ?>
+								<?php // Hidden AI-added reviews show a waiting label instead of the plain hidden label. ?>
+								<span class="gf-pill gf-pill-muted"><?php echo '1' === (string) get_post_meta( $rid, 'ai_pending', true ) ? esc_html__( 'Waiting for approval', 'gimmefive' ) : esc_html__( 'Hidden', 'gimmefive' ); ?></span>
+							<?php endif; ?>
+							<?php // Small Google pill when the review is flagged as a real Google review. ?>
+							<?php if ( ! empty( $rev['verified_google'] ) ) : ?>
+								<span class="gf-pill gf-pill-success"><?php esc_html_e( 'Google', 'gimmefive' ); ?></span>
+								<?php
+								// Result of the badge check: not found on Google, or not checked yet for reviews that did not come from a sync.
+								$gf_check  = (string) get_post_meta( $rid, GimmeFive_Review_Watch::META_CHECK, true );
+								$gf_synced = in_array( $src_raw, array( 'serpapi', 'places_api' ), true );
+								?>
+								<?php if ( 'not_found' === $gf_check ) : ?>
+									<span class="gf-pill gf-pill-warning" title="<?php esc_attr_e( 'The last full SerpApi history import did not find this review on Google. The badge stays until you change it.', 'gimmefive' ); ?>"><?php esc_html_e( 'Not found on Google', 'gimmefive' ); ?></span>
+								<?php elseif ( '' === $gf_check && ! $gf_synced ) : ?>
+									<span class="gf-pill gf-pill-muted" title="<?php esc_attr_e( 'Not checked yet. Only a full SerpApi history import sees every Google review; a regular sync or the Places API sees only the newest few.', 'gimmefive' ); ?>"><?php esc_html_e( "Couldn't check", 'gimmefive' ); ?></span>
+								<?php endif; ?>
+							<?php endif; ?>
+							<?php
+							// Pill for a change Google made to this review.
+							$gf_state = (string) get_post_meta( $rid, GimmeFive_Review_Watch::META_STATE, true );
+							?>
+							<?php // A low rating with no reply is worth answering. ?>
+							<?php if ( (int) $rev['rating'] <= 3 && '' === trim( (string) $rev['owner_reply'] ) ) : ?>
+								<span class="gf-pill gf-pill-warning"><?php esc_html_e( 'No reply yet', 'gimmefive' ); ?></span>
+							<?php endif; ?>
+							<?php if ( 'changed' === $gf_state ) : ?>
+								<span class="gf-pill gf-pill-warning"><?php esc_html_e( 'Changed on Google', 'gimmefive' ); ?></span>
+							<?php elseif ( 'pending' === $gf_state || 'notice' === $gf_state ) : ?>
+								<span class="gf-pill gf-pill-warning"><?php esc_html_e( 'Google change waiting', 'gimmefive' ); ?></span>
+							<?php endif; ?>
+						</td>
+						<td class="gf-row-actions">
+							<a href="<?php echo esc_url( $edit_url ); ?>"><?php esc_html_e( 'Edit / Reply', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
+							<a href="<?php echo esc_url( $toggle_url ); ?>"><?php echo $rev['is_visible'] ? esc_html__( 'Hide', 'gimmefive' ) : esc_html__( 'Show', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
+							<a href="<?php echo esc_url( $pin_url ); ?>"><?php echo ! empty( $rev['pinned'] ) ? esc_html__( 'Unpin', 'gimmefive' ) : esc_html__( 'Pin', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
+							<a href="<?php echo esc_url( $verified_url ); ?>"><?php echo ! empty( $rev['verified_google'] ) ? esc_html__( 'Remove Verified Google badge', 'gimmefive' ) : esc_html__( 'Mark as Google review', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
+							<a href="<?php echo esc_url( $del_url ); ?>" class="gf-delete-link" onclick="return confirm('<?php echo esc_js( __( 'Remove this review from your site? It stays on Google and is not deleted there. You can restore it later from Removed reviews. To keep it stored but only hidden, use Hide instead.', 'gimmefive' ) ); ?>');"><?php esc_html_e( 'Remove from site', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+			<?php endif; ?>
+		</tbody>
+	</table>
+	</div>
+
+	<?php if ( $list_result['max_pages'] > 1 ) : ?>
+		<div class="tablenav bottom">
+			<div class="tablenav-pages">
+				<?php
+				echo wp_kses_post(
+					paginate_links(
+						array(
+							'base'    => add_query_arg( 'paged', '%#%' ),
+							'format'  => '',
+							'current' => $paged_num,
+							'total'   => $list_result['max_pages'],
+						)
+					)
+				);
+				?>
+			</div>
+		</div>
+	<?php endif; ?>
+</div>
+
+<?php // Adding and importing come after the list; the buttons above the list open them. ?>
 <?php // Add or edit one review: open while editing so the form is right there. ?>
 <details class="gf-section" id="gf-section-add"<?php echo $editing ? ' open' : ''; ?>>
 	<summary class="gf-section-title">
@@ -125,7 +621,11 @@ $source_labels = array(
 				</tr>
 				<tr>
 					<th scope="row"><label for="gf-rev-reply"><?php esc_html_e( 'Owner Reply', 'gimmefive' ); ?></label></th>
-					<td><textarea id="gf-rev-reply" name="owner_reply" rows="3" class="large-text" placeholder="<?php esc_attr_e( 'Optional business owner response...', 'gimmefive' ); ?>"><?php echo esc_textarea( (string) ( $editing['owner_reply'] ?? '' ) ); ?></textarea></td>
+					<td>
+						<textarea id="gf-rev-reply" name="owner_reply" rows="3" class="large-text" placeholder="<?php esc_attr_e( 'Optional business owner response...', 'gimmefive' ); ?>"><?php echo esc_textarea( (string) ( $editing['owner_reply'] ?? '' ) ); ?></textarea>
+						<?php // Owners often expect a reply here to reach Google; say plainly that it does not. ?>
+						<p class="description"><?php esc_html_e( 'Shows on your website only. It isn\'t posted to Google. To answer on Google, reply in your Google Business Profile.', 'gimmefive' ); ?></p>
+					</td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="gf-rev-tags"><?php esc_html_e( 'Keyword Tags', 'gimmefive' ); ?></label></th>
@@ -348,324 +848,6 @@ $source_labels = array(
 		<?php endif; ?>
 	</div>
 </details>
-
-<!-- Stored Reviews Table: the main content of this tab, not collapsible. -->
-<div class="gf-card-box gf-mt" id="gf-section-list">
-	<div class="gf-table-header">
-		<h2>
-			<?php
-			printf(
-				/* translators: %d: total matching reviews */
-				esc_html__( 'Your reviews (%d)', 'gimmefive' ),
-				absint( $list_result['total'] )
-			);
-			?>
-		</h2>
-
-		<?php // When the Verified Google badges were last checked against Google's full list. ?>
-		<p class="description gf-badge-check-info">
-			<?php if ( ! empty( $gf_check_info['checked_at'] ) ) : ?>
-				<?php
-				printf(
-					/* translators: 1: date of the last full check, 2: number of badged reviews not found */
-					esc_html__( 'Verified Google badges last checked on %1$s (full SerpApi history import): %2$d not found on Google.', 'gimmefive' ),
-					esc_html( get_date_from_gmt( (string) $gf_check_info['checked_at'], get_option( 'date_format' ) ) ),
-					absint( $gf_check_info['not_found'] ?? 0 )
-				);
-				?>
-			<?php else : ?>
-				<?php esc_html_e( 'Verified Google badges have not been checked yet. A full SerpApi history import checks them; a regular sync or the Places API sees only the newest few reviews.', 'gimmefive' ); ?>
-			<?php endif; ?>
-		</p>
-
-		<div class="gf-table-tools">
-			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="gf-filter-form">
-				<input type="hidden" name="page" value="<?php echo esc_attr( GimmeFive_Admin::MENU_SLUG ); ?>" />
-				<input type="hidden" name="tab" value="reviews" />
-				<label class="screen-reader-text" for="gf-filter-source"><?php esc_html_e( 'Filter reviews by where they came from', 'gimmefive' ); ?></label>
-				<select id="gf-filter-source" name="filter_source">
-					<option value=""><?php esc_html_e( 'All Sources', 'gimmefive' ); ?></option>
-					<option value="serpapi" <?php selected( $filter_src, 'serpapi' ); ?>><?php esc_html_e( 'SerpApi', 'gimmefive' ); ?></option>
-					<option value="places_api" <?php selected( $filter_src, 'places_api' ); ?>><?php esc_html_e( 'Places API', 'gimmefive' ); ?></option>
-					<option value="ai_agent" <?php selected( $filter_src, 'ai_agent' ); ?>><?php esc_html_e( 'AI Agent (Brownie)', 'gimmefive' ); ?></option>
-					<option value="csv_import" <?php selected( $filter_src, 'csv_import' ); ?>><?php esc_html_e( 'CSV / JSON Import', 'gimmefive' ); ?></option>
-					<option value="manual" <?php selected( $filter_src, 'manual' ); ?>><?php esc_html_e( 'Manual', 'gimmefive' ); ?></option>
-				</select>
-				<label class="screen-reader-text" for="gf-filter-status"><?php esc_html_e( 'Filter reviews by visibility', 'gimmefive' ); ?></label>
-				<select id="gf-filter-status" name="filter_status">
-					<option value=""><?php esc_html_e( 'All visibility', 'gimmefive' ); ?></option>
-					<option value="publish" <?php selected( $filter_stat, 'publish' ); ?>><?php esc_html_e( 'Visible', 'gimmefive' ); ?></option>
-					<option value="draft" <?php selected( $filter_stat, 'draft' ); ?>><?php esc_html_e( 'Hidden', 'gimmefive' ); ?></option>
-				</select>
-				<label class="gf-filter-attention"><input type="checkbox" name="filter_attention" value="1" <?php checked( $filter_attn ); ?> /> <?php esc_html_e( 'Needs my attention', 'gimmefive' ); ?></label>
-				<label class="screen-reader-text" for="gf-filter-search"><?php esc_html_e( 'Search reviews', 'gimmefive' ); ?></label>
-				<input id="gf-filter-search" type="search" name="s" value="<?php echo esc_attr( $search_term ); ?>" placeholder="<?php esc_attr_e( 'Search reviews...', 'gimmefive' ); ?>" />
-				<button type="submit" class="button"><?php esc_html_e( 'Filter', 'gimmefive' ); ?></button>
-			</form>
-			<?php if ( $total_all > 0 ) : ?>
-				<a href="<?php echo esc_url( $export_url ); ?>" class="button button-secondary">
-					<?php esc_html_e( 'Export Reviews (CSV)', 'gimmefive' ); ?>
-				</a>
-			<?php endif; ?>
-		</div>
-	</div>
-
-	<?php
-	// Count AI-added reviews that are hidden and waiting for the owner's approval.
-	$ai_pending_count = GimmeFive_Admin::count_ai_pending();
-	?>
-	<?php if ( $ai_pending_count > 0 ) : ?>
-		<?php // Notice box with a one-click button that publishes every review waiting for approval. ?>
-		<div class="notice notice-warning inline">
-			<p>
-				<?php
-				printf(
-					/* translators: %d: number of reviews added by AI waiting for approval */
-					esc_html__( '%d review(s) added by AI are waiting for your approval. They are hidden until you approve them.', 'gimmefive' ),
-					absint( $ai_pending_count )
-				);
-				?>
-			</p>
-			<?php
-			$confirm_approve = sprintf(
-				/* translators: %d: number of reviews added by AI that wait for approval */
-				__( 'Publish %d AI draft review(s) to your public website now?', 'gimmefive' ),
-				$ai_pending_count
-			);
-			?>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( $confirm_approve ); ?>');">
-				<?php wp_nonce_field( 'gimmefive_approve_ai_drafts' ); ?>
-				<input type="hidden" name="action" value="gimmefive_approve_ai_drafts" />
-				<button type="submit" class="button button-primary">
-					<?php
-					printf(
-						/* translators: %d: number of reviews waiting for approval that the Approve button will publish */
-						esc_html__( 'Approve all %d waiting reviews', 'gimmefive' ),
-						absint( $ai_pending_count )
-					);
-					?>
-				</button>
-			</form>
-		</div>
-	<?php endif; ?>
-
-	<div class="gf-table-scroll">
-	<table class="widefat striped gf-reviews-table">
-		<thead>
-			<tr>
-				<th><?php esc_html_e( 'Reviewer', 'gimmefive' ); ?></th>
-				<th><?php esc_html_e( 'Rating', 'gimmefive' ); ?></th>
-				<th><?php esc_html_e( 'Review & Reply', 'gimmefive' ); ?></th>
-				<th><?php esc_html_e( 'Source', 'gimmefive' ); ?></th>
-				<th><?php esc_html_e( 'Date', 'gimmefive' ); ?></th>
-				<th><?php esc_html_e( 'Status', 'gimmefive' ); ?></th>
-				<th><?php esc_html_e( 'Actions', 'gimmefive' ); ?></th>
-			</tr>
-		</thead>
-		<tbody>
-			<?php if ( empty( $list_result['items'] ) ) : ?>
-				<?php // Any active filter or search term switches the empty message and offers a way back to the full list. ?>
-				<?php $filters_active = '' !== $filter_src || '' !== $filter_stat || '' !== $search_term || $filter_attn; ?>
-				<?php $all_reviews_url = admin_url( 'admin.php?page=' . GimmeFive_Admin::MENU_SLUG . '&tab=reviews' ); ?>
-				<tr>
-					<td colspan="7">
-						<?php if ( $filters_active ) : ?>
-							<?php esc_html_e( 'No reviews match these filters. Clear the filters to see all reviews.', 'gimmefive' ); ?>
-							<a href="<?php echo esc_url( $all_reviews_url ); ?>"><?php esc_html_e( 'Clear the filters', 'gimmefive' ); ?></a>
-						<?php else : ?>
-							<?php esc_html_e( 'No reviews stored yet. Sync from Google, import a CSV/JSON file, or add one manually above.', 'gimmefive' ); ?>
-						<?php endif; ?>
-					</td>
-				</tr>
-			<?php else : ?>
-				<?php foreach ( $list_result['items'] as $rev ) : ?>
-					<?php
-					$rid        = (int) $rev['id'];
-					$reviewer   = (string) $rev['author_name'];
-					$edit_url   = admin_url( 'admin.php?page=' . GimmeFive_Admin::MENU_SLUG . '&tab=reviews&edit_review=' . $rid );
-					$toggle_url = wp_nonce_url(
-						admin_url( 'admin-post.php?action=gimmefive_toggle_review&review_id=' . $rid . '&visible=' . ( $rev['is_visible'] ? '0' : '1' ) ),
-						'gimmefive_toggle_review_' . $rid
-					);
-					// Link that flips the verified-Google flag for this review.
-					$verified_url = wp_nonce_url(
-						admin_url( 'admin-post.php?action=gimmefive_toggle_verified&review_id=' . $rid . '&verified=' . ( $rev['verified_google'] ? '0' : '1' ) ),
-						'gimmefive_toggle_verified_' . $rid
-					);
-					$del_url    = wp_nonce_url(
-						admin_url( 'admin-post.php?action=gimmefive_delete_review&review_id=' . $rid ),
-						'gimmefive_delete_review_' . $rid
-					);
-					?>
-					<tr>
-						<td>
-							<div class="gf-admin-reviewer">
-								<?php if ( ! empty( $rev['author_avatar_local'] ) ) : ?>
-									<img src="<?php echo esc_url( (string) $rev['author_avatar_local'] ); ?>" width="32" height="32" alt="" class="gf-admin-avatar" />
-								<?php endif; ?>
-								<strong><?php echo esc_html( (string) $rev['author_name'] ); ?></strong>
-							</div>
-						</td>
-						<td>
-							<span aria-hidden="true"><?php echo esc_html( (string) $rev['rating'] ); ?> ★</span>
-							<span class="screen-reader-text">
-								<?php
-								printf(
-									/* translators: %d: star rating out of five */
-									esc_html__( '%d out of 5 stars', 'gimmefive' ),
-									absint( $rev['rating'] )
-								);
-								?>
-							</span>
-						</td>
-						<td>
-							<div><?php echo esc_html( wp_html_excerpt( (string) $rev['review_text'], 120, '...' ) ); ?></div>
-							<?php if ( ! empty( $rev['owner_reply'] ) ) : ?>
-								<div class="gf-admin-reply"><em><?php esc_html_e( 'Owner reply:', 'gimmefive' ); ?></em> <?php echo esc_html( wp_html_excerpt( (string) $rev['owner_reply'], 80, '...' ) ); ?></div>
-							<?php endif; ?>
-							<?php
-							// Compare panel for a review Google changed: old and new wording side by side, with the owner's choices.
-							$gf_row_state = (string) get_post_meta( $rid, GimmeFive_Review_Watch::META_STATE, true );
-							?>
-							<?php if ( in_array( $gf_row_state, array( 'changed', 'pending', 'notice' ), true ) ) : ?>
-								<?php
-								if ( 'changed' === $gf_row_state ) {
-									$gf_before = GimmeFive_Review_Watch::read_version( $rid, GimmeFive_Review_Watch::META_OLD );
-									$gf_after  = GimmeFive_Review_Watch::current_version( $rid );
-								} else {
-									$gf_before = GimmeFive_Review_Watch::current_version( $rid );
-									$gf_after  = GimmeFive_Review_Watch::read_version( $rid, GimmeFive_Review_Watch::META_NEW );
-								}
-								$gf_when = (string) get_post_meta( $rid, GimmeFive_Review_Watch::META_AT, true );
-								?>
-								<details class="gf-change-compare">
-									<summary><?php echo 'changed' === $gf_row_state ? esc_html__( 'Compare with the old wording', 'gimmefive' ) : esc_html__( 'See the change from Google', 'gimmefive' ); ?></summary>
-									<?php if ( '' !== $gf_when ) : ?>
-										<p class="description">
-											<?php
-											printf(
-												/* translators: %s: date the change was found */
-												esc_html__( 'Found on %s.', 'gimmefive' ),
-												esc_html( get_date_from_gmt( $gf_when, get_option( 'date_format' ) ) )
-											);
-											?>
-										</p>
-									<?php endif; ?>
-									<p><strong><?php echo 'changed' === $gf_row_state ? esc_html__( 'Before (saved):', 'gimmefive' ) : esc_html__( 'On your site now:', 'gimmefive' ); ?></strong>
-										<?php echo esc_html( $gf_before['author_name'] . ', ' . $gf_before['rating'] . '★: ' . $gf_before['review_text'] ); ?></p>
-									<p><strong><?php echo 'changed' === $gf_row_state ? esc_html__( 'Now (from Google, live):', 'gimmefive' ) : esc_html__( 'On Google now:', 'gimmefive' ); ?></strong>
-										<?php echo esc_html( $gf_after['author_name'] . ', ' . $gf_after['rating'] . '★: ' . $gf_after['review_text'] ); ?></p>
-									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="gf-inline-form">
-										<?php wp_nonce_field( 'gimmefive_review_change_' . $rid ); ?>
-										<input type="hidden" name="action" value="gimmefive_review_change" />
-										<input type="hidden" name="review_id" value="<?php echo esc_attr( (string) $rid ); ?>" />
-										<?php if ( 'changed' === $gf_row_state ) : ?>
-											<button type="submit" name="do" value="seen" class="button button-small"><?php esc_html_e( 'Keep the new wording', 'gimmefive' ); ?></button>
-											<button type="submit" name="do" value="restore" class="button button-small"><?php esc_html_e( 'Restore the old wording', 'gimmefive' ); ?></button>
-										<?php else : ?>
-											<button type="submit" name="do" value="apply" class="button button-small button-primary"><?php echo 'pending' === $gf_row_state ? esc_html__( 'Approve the change', 'gimmefive' ) : esc_html__( 'Apply the change', 'gimmefive' ); ?></button>
-											<button type="submit" name="do" value="keep" class="button button-small"><?php esc_html_e( 'Keep my current wording', 'gimmefive' ); ?></button>
-										<?php endif; ?>
-									</form>
-								</details>
-							<?php endif; ?>
-							<?php if ( 'not_found' === (string) get_post_meta( $rid, GimmeFive_Review_Watch::META_CHECK, true ) ) : ?>
-								<?php
-								// Form that links this badged review to the matching review a Google sync stored.
-								$gf_cands = GimmeFive_Review_Watch::link_candidates( $reviewer, $rid );
-								?>
-								<details class="gf-link-google">
-									<summary><?php esc_html_e( 'Link to Google review', 'gimmefive' ); ?></summary>
-									<?php if ( empty( $gf_cands ) ) : ?>
-										<p class="description"><?php esc_html_e( 'No synced Google reviews to link to yet. Run a full SerpApi history import first.', 'gimmefive' ); ?></p>
-									<?php else : ?>
-										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="gf-inline-form">
-											<?php wp_nonce_field( 'gimmefive_link_google_' . $rid ); ?>
-											<input type="hidden" name="action" value="gimmefive_link_google" />
-											<input type="hidden" name="review_id" value="<?php echo esc_attr( (string) $rid ); ?>" />
-											<label class="screen-reader-text" for="gf-link-<?php echo esc_attr( (string) $rid ); ?>"><?php esc_html_e( 'Matching Google review', 'gimmefive' ); ?></label>
-											<select id="gf-link-<?php echo esc_attr( (string) $rid ); ?>" name="target_id">
-												<?php foreach ( $gf_cands as $gf_cand ) : ?>
-													<option value="<?php echo esc_attr( (string) $gf_cand['id'] ); ?>"><?php echo esc_html( $gf_cand['label'] ); ?></option>
-												<?php endforeach; ?>
-											</select>
-											<button type="submit" class="button button-small"><?php esc_html_e( 'Link', 'gimmefive' ); ?></button>
-											<p class="description"><?php esc_html_e( 'This review keeps its wording and badge and takes the Google ID. The synced copy is hidden (not deleted) so it does not show twice.', 'gimmefive' ); ?></p>
-										</form>
-									<?php endif; ?>
-								</details>
-							<?php endif; ?>
-						</td>
-						<?php
-						// Unknown source values are shown as they are stored.
-						$src_raw   = (string) $rev['source'];
-						$src_label = $source_labels[ $src_raw ] ?? $src_raw;
-						?>
-						<td><span class="gf-source-tag"><?php echo esc_html( $src_label ); ?></span></td>
-						<td><?php echo esc_html( substr( (string) $rev['review_date'], 0, 10 ) ); ?></td>
-						<td>
-							<?php if ( $rev['is_visible'] ) : ?>
-								<span class="gf-pill gf-pill-success"><?php esc_html_e( 'Visible', 'gimmefive' ); ?></span>
-							<?php else : ?>
-								<?php // Hidden AI-added reviews show a waiting label instead of the plain hidden label. ?>
-								<span class="gf-pill gf-pill-muted"><?php echo '1' === (string) get_post_meta( $rid, 'ai_pending', true ) ? esc_html__( 'Waiting for approval', 'gimmefive' ) : esc_html__( 'Hidden', 'gimmefive' ); ?></span>
-							<?php endif; ?>
-							<?php // Small Google pill when the review is flagged as a real Google review. ?>
-							<?php if ( ! empty( $rev['verified_google'] ) ) : ?>
-								<span class="gf-pill gf-pill-success"><?php esc_html_e( 'Google', 'gimmefive' ); ?></span>
-								<?php
-								// Result of the badge check: not found on Google, or not checked yet for reviews that did not come from a sync.
-								$gf_check  = (string) get_post_meta( $rid, GimmeFive_Review_Watch::META_CHECK, true );
-								$gf_synced = in_array( $src_raw, array( 'serpapi', 'places_api' ), true );
-								?>
-								<?php if ( 'not_found' === $gf_check ) : ?>
-									<span class="gf-pill gf-pill-warning" title="<?php esc_attr_e( 'The last full SerpApi history import did not find this review on Google. The badge stays until you change it.', 'gimmefive' ); ?>"><?php esc_html_e( 'Not found on Google', 'gimmefive' ); ?></span>
-								<?php elseif ( '' === $gf_check && ! $gf_synced ) : ?>
-									<span class="gf-pill gf-pill-muted" title="<?php esc_attr_e( 'Not checked yet. Only a full SerpApi history import sees every Google review; a regular sync or the Places API sees only the newest few.', 'gimmefive' ); ?>"><?php esc_html_e( "Couldn't check", 'gimmefive' ); ?></span>
-								<?php endif; ?>
-							<?php endif; ?>
-							<?php
-							// Pill for a change Google made to this review.
-							$gf_state = (string) get_post_meta( $rid, GimmeFive_Review_Watch::META_STATE, true );
-							?>
-							<?php if ( 'changed' === $gf_state ) : ?>
-								<span class="gf-pill gf-pill-warning"><?php esc_html_e( 'Changed on Google', 'gimmefive' ); ?></span>
-							<?php elseif ( 'pending' === $gf_state || 'notice' === $gf_state ) : ?>
-								<span class="gf-pill gf-pill-warning"><?php esc_html_e( 'Google change waiting', 'gimmefive' ); ?></span>
-							<?php endif; ?>
-						</td>
-						<td class="gf-row-actions">
-							<a href="<?php echo esc_url( $edit_url ); ?>"><?php esc_html_e( 'Edit / Reply', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
-							<a href="<?php echo esc_url( $toggle_url ); ?>"><?php echo $rev['is_visible'] ? esc_html__( 'Hide', 'gimmefive' ) : esc_html__( 'Show', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
-							<a href="<?php echo esc_url( $verified_url ); ?>"><?php echo ! empty( $rev['verified_google'] ) ? esc_html__( 'Remove Verified Google badge', 'gimmefive' ) : esc_html__( 'Mark as Google review', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
-							<a href="<?php echo esc_url( $del_url ); ?>" class="gf-delete-link" onclick="return confirm('<?php echo esc_js( __( 'Remove this review from your site? It stays on Google and is not deleted there. You can restore it later from Removed reviews. To keep it stored but only hidden, use Hide instead.', 'gimmefive' ) ); ?>');"><?php esc_html_e( 'Remove from site', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a>
-						</td>
-					</tr>
-				<?php endforeach; ?>
-			<?php endif; ?>
-		</tbody>
-	</table>
-	</div>
-
-	<?php if ( $list_result['max_pages'] > 1 ) : ?>
-		<div class="tablenav bottom">
-			<div class="tablenav-pages">
-				<?php
-				echo wp_kses_post(
-					paginate_links(
-						array(
-							'base'    => add_query_arg( 'paged', '%#%' ),
-							'format'  => '',
-							'current' => $paged_num,
-							'total'   => $list_result['max_pages'],
-						)
-					)
-				);
-				?>
-			</div>
-		</div>
-	<?php endif; ?>
-</div>
 
 <?php if ( $removed_cnt > 0 || $total_all > 0 || ! empty( $removed_reviews ) ) : ?>
 	<?php // Removed reviews (with Restore) and the danger actions, closed by default. ?>

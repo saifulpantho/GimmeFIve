@@ -302,6 +302,35 @@ class GimmeFive_Gateway {
 		// Drop cached copies so the new value is read at once.
 		wp_cache_delete( $name, 'options' );
 		wp_cache_delete( 'alloptions', 'options' );
+
+		// Also count this month's visits for the stats card and the weekly summary.
+		$month = self::month_option( time() );
+		$m_up  = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->options} SET option_value = option_value + 1 WHERE option_name = %s",
+				$month
+			)
+		);
+		if ( 0 === (int) $m_up ) {
+			add_option( $month, 1, '', false );
+		}
+		wp_cache_delete( $month, 'options' );
+	}
+
+	/**
+	 * Name of the option that holds the visit count for the month of a given time (site time zone).
+	 */
+	private static function month_option( int $timestamp ): string {
+		return self::HITS_OPTION . '_' . wp_date( 'Ym', $timestamp );
+	}
+
+	/**
+	 * Visits to the share link and QR code in one month; $months_ago 0 is this month, 1 is last month.
+	 * Counting by month started in version 1.9.0, so earlier months read 0.
+	 */
+	public static function get_month_click_count( int $months_ago = 0 ): int {
+		$first = strtotime( wp_date( 'Y-m-01 12:00:00' ) . ' -' . max( 0, $months_ago ) . ' month' );
+		return absint( get_option( self::month_option( false !== $first ? $first : time() ), 0 ) );
 	}
 
 	/**

@@ -1152,6 +1152,71 @@ class GimmeFive_Repository {
 	}
 
 	/**
+	 * Count visible reviews dated between two UTC times and their average rating (for the stats card and the weekly summary).
+	 *
+	 * @param string $start_gmt Start, inclusive, as Y-m-d H:i:s in UTC.
+	 * @param string $end_gmt   End, exclusive, as Y-m-d H:i:s in UTC.
+	 * @return array{count:int, avg:float}
+	 */
+	public static function period_stats( string $start_gmt, string $end_gmt ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT COUNT(*) AS c, AVG(CAST(m.meta_value AS UNSIGNED)) AS a
+				FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = 'rating'
+				WHERE p.post_type = %s AND p.post_status = 'publish' AND p.post_date_gmt >= %s AND p.post_date_gmt < %s",
+				GIMMEFIVE_CPT,
+				$start_gmt,
+				$end_gmt
+			),
+			ARRAY_A
+		);
+		return array(
+			'count' => absint( $row['c'] ?? 0 ),
+			'avg'   => round( (float) ( $row['a'] ?? 0 ), 1 ),
+		);
+	}
+
+	/**
+	 * Numbers for the stats card on the Reviews tab: average and its trend, new reviews, link visits and low ratings without a reply.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function get_dashboard_stats(): array {
+		$now     = time();
+		$fmt     = 'Y-m-d H:i:s';
+		$day30   = gmdate( $fmt, $now - 30 * DAY_IN_SECONDS );
+		$day60   = gmdate( $fmt, $now - 60 * DAY_IN_SECONDS );
+		$now_gmt = gmdate( $fmt, $now + DAY_IN_SECONDS );
+		// Month boundaries follow the site's time zone.
+		$this_month = get_gmt_from_date( wp_date( 'Y-m-01 00:00:00', $now ) );
+		$last_month = get_gmt_from_date( wp_date( 'Y-m-01 00:00:00', (int) strtotime( wp_date( 'Y-m-01 12:00:00', $now ) . ' -1 month' ) ) );
+
+		// Low ratings (1 to 3 stars) on the website that have no reply yet.
+		$low = self::query_reviews(
+			array(
+				'limit'        => 1,
+				'max_rating'   => 3,
+				'has_reply'    => 'no',
+				'only_visible' => true,
+			)
+		);
+
+		return array(
+			'summary'          => self::get_effective_summary(),
+			'recent'           => self::period_stats( $day30, $now_gmt ),
+			'previous'         => self::period_stats( $day60, $day30 ),
+			'this_month'       => self::period_stats( $this_month, $now_gmt ),
+			'last_month'       => self::period_stats( $last_month, $this_month ),
+			'visits_month'     => class_exists( 'GimmeFive_Gateway' ) ? GimmeFive_Gateway::get_month_click_count( 0 ) : 0,
+			'visits_last'      => class_exists( 'GimmeFive_Gateway' ) ? GimmeFive_Gateway::get_month_click_count( 1 ) : 0,
+			'low_without_reply' => (int) $low['total'],
+		);
+	}
+
+	/**
 	 * Pin or unpin one review; pinned reviews show first wherever "pinned first" is on.
 	 */
 	public static function set_pinned( int $post_id, bool $pinned ): bool {

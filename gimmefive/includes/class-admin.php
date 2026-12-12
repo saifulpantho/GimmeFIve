@@ -42,6 +42,9 @@ class GimmeFive_Admin {
 		add_action( 'admin_post_gimmefive_toggle_review', array( __CLASS__, 'handle_toggle_review' ) );
 		add_action( 'admin_post_gimmefive_toggle_verified', array( __CLASS__, 'handle_toggle_verified' ) );
 		add_action( 'admin_post_gimmefive_delete_review', array( __CLASS__, 'handle_delete_review' ) );
+		// Pin one review to the top, and act on many ticked reviews at once.
+		add_action( 'admin_post_gimmefive_toggle_pin', array( __CLASS__, 'handle_toggle_pin' ) );
+		add_action( 'admin_post_gimmefive_bulk_reviews', array( __CLASS__, 'handle_bulk_reviews' ) );
 		add_action( 'admin_post_gimmefive_restore_review', array( __CLASS__, 'handle_restore_review' ) );
 		add_action( 'admin_post_gimmefive_purge_review', array( __CLASS__, 'handle_purge_review' ) );
 		add_action( 'admin_post_gimmefive_delete_all_reviews', array( __CLASS__, 'handle_delete_all_reviews' ) );
@@ -757,6 +760,71 @@ class GimmeFive_Admin {
 		// A changed badge needs a fresh check against Google's full list.
 		delete_post_meta( $post_id, GimmeFive_Review_Watch::META_CHECK );
 		self::redirect_with_notice( 'reviews', 'success', $on ? __( 'Review marked as a real Google review (Verified Google badge on).', 'gimmefive' ) : __( 'Verified Google badge removed from this review.', 'gimmefive' ) );
+	}
+
+	/**
+	 * Pin or unpin one review from the row action link.
+	 */
+	public static function handle_toggle_pin(): void {
+		$post_id = absint( $_GET['review_id'] ?? 0 );
+		self::verify_admin_get( 'gimmefive_toggle_pin_' . $post_id );
+
+		$pin = '1' === (string) ( $_GET['pin'] ?? '0' );
+		if ( ! GimmeFive_Repository::set_pinned( $post_id, $pin ) ) {
+			self::redirect_with_notice( 'reviews', 'error', __( 'Could not update review.', 'gimmefive' ) );
+		}
+		self::redirect_with_notice( 'reviews', 'success', $pin ? __( 'Review pinned. It shows first wherever "Show pinned reviews first" is on.', 'gimmefive' ) : __( 'Review unpinned.', 'gimmefive' ) );
+	}
+
+	/**
+	 * Apply one action (show, hide, pin, unpin, badge on or off, remove) to every ticked review.
+	 */
+	public static function handle_bulk_reviews(): void {
+		self::verify_admin_post( 'gimmefive_bulk_reviews' );
+
+		$do  = sanitize_key( wp_unslash( (string) ( $_POST['bulk_do'] ?? '' ) ) );
+		$ids = isset( $_POST['review_ids'] ) && is_array( $_POST['review_ids'] ) ? array_map( 'absint', wp_unslash( $_POST['review_ids'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$ids = array_slice( array_unique( array_filter( $ids ) ), 0, 200 );
+
+		$actions = array( 'show', 'hide', 'pin', 'unpin', 'badge_on', 'badge_off', 'remove' );
+		if ( ! in_array( $do, $actions, true ) || empty( $ids ) ) {
+			self::redirect_with_notice( 'reviews', 'warning', __( 'Tick at least one review and choose an action.', 'gimmefive' ) );
+		}
+
+		$done = 0;
+		foreach ( $ids as $post_id ) {
+			// Only plugin reviews that are not already removed are changed.
+			if ( GIMMEFIVE_CPT !== get_post_type( $post_id ) || 'trash' === get_post_status( $post_id ) ) {
+				continue;
+			}
+			$ok = false;
+			if ( 'show' === $do || 'hide' === $do ) {
+				$ok = GimmeFive_Repository::set_visibility( $post_id, 'show' === $do );
+			} elseif ( 'pin' === $do || 'unpin' === $do ) {
+				$ok = GimmeFive_Repository::set_pinned( $post_id, 'pin' === $do );
+			} elseif ( 'badge_on' === $do || 'badge_off' === $do ) {
+				update_post_meta( $post_id, 'verified_google', 'badge_on' === $do ? '1' : '0' );
+				// A changed badge needs a fresh check against Google's full list.
+				delete_post_meta( $post_id, GimmeFive_Review_Watch::META_CHECK );
+				$ok = true;
+			} elseif ( 'remove' === $do ) {
+				$ok = GimmeFive_Repository::remove_review( $post_id );
+			}
+			if ( $ok ) {
+				++$done;
+			}
+		}
+
+		$message = sprintf(
+			/* translators: %d: number of reviews changed */
+			_n( '%d review updated.', '%d reviews updated.', $done, 'gimmefive' ),
+			$done
+		);
+		// Removed reviews can be brought back, so say where they went.
+		if ( 'remove' === $do && $done > 0 ) {
+			$message .= ' ' . __( 'Removed reviews stay on Google and can be restored from Removed reviews.', 'gimmefive' );
+		}
+		self::redirect_with_notice( 'reviews', $done > 0 ? 'success' : 'warning', $message );
 	}
 
 	/**

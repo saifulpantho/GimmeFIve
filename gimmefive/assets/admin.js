@@ -1335,4 +1335,74 @@
 			fallbackCopy();
 		}
 	});
+
+	// Reviews tab: the Add and Import buttons open their section below the list and scroll to it.
+	function openSection(id) {
+		var box = document.getElementById(id);
+		if (box && box.tagName === 'DETAILS') {
+			box.open = true;
+			box.scrollIntoView({ block: 'start' });
+		}
+	}
+	document.addEventListener('click', function (e) {
+		var link = e.target.closest ? e.target.closest('[data-gf-open]') : null;
+		if (!link) {
+			return;
+		}
+		e.preventDefault();
+		openSection(link.getAttribute('data-gf-open'));
+	});
+	// Opening the page with #gf-section-add (the Edit link) or #gf-section-import opens that section.
+	if (window.location.hash && /^#gf-section-[a-z-]+$/.test(window.location.hash)) {
+		openSection(window.location.hash.slice(1));
+	}
+
+	// Reviews tab bulk actions: select-all box, a ticked count, and a check before removing.
+	var bulkForm = document.getElementById('gf-bulk-form');
+	var checkAll = document.getElementById('gf-check-all');
+	var rowChecks = document.querySelectorAll('.gf-row-check');
+	var bulkCount = bulkForm ? bulkForm.querySelector('.gf-bulk-count') : null;
+
+	// Show how many reviews are ticked and keep the select-all box in step.
+	function updateBulkCount() {
+		var ticked = 0;
+		for (var i = 0; i < rowChecks.length; i++) {
+			if (rowChecks[i].checked) {
+				ticked++;
+			}
+		}
+		if (bulkCount) {
+			bulkCount.textContent = ticked > 0 ? ticked + ' ' + (ticked === 1 ? 'review ticked' : 'reviews ticked') : '';
+		}
+		if (checkAll) {
+			checkAll.checked = ticked > 0 && ticked === rowChecks.length;
+			checkAll.indeterminate = ticked > 0 && ticked < rowChecks.length;
+		}
+		return ticked;
+	}
+	if (checkAll) {
+		checkAll.addEventListener('change', function () {
+			for (var i = 0; i < rowChecks.length; i++) {
+				rowChecks[i].checked = checkAll.checked;
+			}
+			updateBulkCount();
+		});
+	}
+	for (var rc = 0; rc < rowChecks.length; rc++) {
+		rowChecks[rc].addEventListener('change', updateBulkCount);
+	}
+	if (bulkForm) {
+		bulkForm.addEventListener('submit', function (e) {
+			var action = bulkForm.querySelector('[name="bulk_do"]');
+			// Nothing ticked or no action chosen: do nothing.
+			if (!action || !action.value || updateBulkCount() === 0) {
+				e.preventDefault();
+				return;
+			}
+			// Removing asks first, like the single Remove link.
+			if (action.value === 'remove' && !window.confirm(bulkForm.getAttribute('data-gf-confirm-remove') || 'Remove the ticked reviews?')) {
+				e.preventDefault();
+			}
+		});
+	}
 })();

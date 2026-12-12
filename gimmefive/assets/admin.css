@@ -1387,3 +1387,39 @@ form.gf-form-inline {
 .gf-filter-attention {
 	white-space: nowrap;
 }
+
+/* Stats card above the review list: four small tiles that wrap on narrow screens. */
+.gf-admin-wrap .gf-stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 12px;
+	margin: 16px 0 0;
+}
+/* One stats tile: label, big number, short note. */
+.gf-admin-wrap .gf-stat {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 14px 16px;
+	background: var(--gf-surface);
+	border: 1px solid var(--gf-line);
+	border-radius: var(--gf-radius-md);
+	box-shadow: var(--gf-shadow);
+}
+.gf-admin-wrap .gf-stat-label { color: var(--gf-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.gf-admin-wrap .gf-stat-value { color: var(--gf-ink); font-size: 26px; font-weight: 700; line-height: 1.1; }
+.gf-admin-wrap .gf-stat-note { color: var(--gf-muted); font-size: 13px; }
+/* The low-ratings tile turns yellow while some are still unanswered. */
+.gf-admin-wrap .gf-stat-warn { background: var(--gf-yellow-tint); border-color: var(--gf-yellow-line); }
+.gf-admin-wrap .gf-stat-warn .gf-stat-value { color: var(--gf-yellow-ink); }
+
+/* Add and Import buttons in the list header. */
+.gf-admin-wrap .gf-list-actions { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; margin-bottom: 8px; }
+
+/* Bulk actions bar above the review table. */
+.gf-admin-wrap .gf-bulkbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+/* Narrow checkbox column in the review table. */
+.gf-admin-wrap .gf-reviews-table .gf-check-col { width: 2.2em; padding-left: 8px; vertical-align: top; }
+
+/* Blue pill for pinned reviews. */
+.gf-admin-wrap .gf-pill-pin { background: var(--gf-blue-tint); color: var(--gf-blue-ink); border: 1px solid var(--gf-blue-line); }
