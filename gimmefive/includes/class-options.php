@@ -114,6 +114,15 @@ class GimmeFive_Options {
 				'schema_address'         => '',
 				// Where the Verified Google badge shows: 'flagged' (only flagged reviews), 'all', or 'hide'.
 				'verified_badge_mode'    => 'flagged',
+				// Review filters for every widget: hide reviews with no text, shorter than N characters, with hidden words, or by hidden reviewers.
+				'hide_no_text'           => 0,
+				'min_text_length'        => 0,
+				'hide_words'             => '',
+				'hide_reviewers'         => '',
+				// Pinned reviews show first in every widget unless a widget turns it off.
+				'pinned_first'           => 1,
+				// Carousels show dots and a "Reviews 1 to 3 of 12" counter under the cards.
+				'carousel_dots'          => 1,
 			),
 			self::OPT_ALERTS     => array(
 				'neg_alert_enabled'    => 1,
@@ -126,6 +135,18 @@ class GimmeFive_Options {
 				'google_change_mode'   => 'update_notify',
 				// Also email the alert addresses when Google changes a review.
 				'google_change_email'  => 1,
+				// Weekly summary email: off until the owner turns it on; day and hour are in the site's time zone.
+				'weekly_enabled'       => 0,
+				'weekly_day'           => 'monday',
+				'weekly_hour'          => 9,
+				'weekly_recipients'    => $admin_email,
+				'last_weekly_at'       => '',
+				// Chat alerts to Slack or any webhook address: off until the owner adds an https address.
+				'chat_enabled'         => 0,
+				'chat_url'             => '',
+				'chat_format'          => 'slack',
+				'chat_threshold'       => 3,
+				'chat_five_star'       => 0,
 			),
 			self::OPT_GROWTH     => array(
 				'gateway_enabled'         => 1,
@@ -390,7 +411,7 @@ class GimmeFive_Options {
 	 */
 	public static function sanitize_design( array $input ): array {
 		$layouts        = array( 'grid', 'carousel', 'list', 'badge' );
-		$themes         = array( 'light', 'dark' );
+		$themes         = array( 'light', 'dark', 'auto' );
 		$positions      = array( 'bottom-right', 'bottom-left' );
 		$business_types = array( 'LocalBusiness', 'Restaurant', 'Store', 'MedicalBusiness', 'ProfessionalService', 'Organization' );
 
@@ -433,6 +454,13 @@ class GimmeFive_Options {
 			'date_display'           => in_array( $date_display, $date_modes, true ) ? $date_display : 'google',
 			// Owner CSS is cleaned by its own helper, never by sanitize_text_field (that would break it).
 			'custom_css'             => self::sanitize_custom_css_on_save( (string) ( $input['custom_css'] ?? '' ) ),
+			// Review filters and pinning.
+			'hide_no_text'           => ! empty( $input['hide_no_text'] ) ? 1 : 0,
+			'min_text_length'        => max( 0, min( 500, absint( $input['min_text_length'] ?? 0 ) ) ),
+			'hide_words'             => implode( ', ', GimmeFive_Renderer::split_list( (string) ( $input['hide_words'] ?? '' ) ) ),
+			'hide_reviewers'         => implode( "\n", GimmeFive_Renderer::split_list( (string) ( $input['hide_reviewers'] ?? '' ) ) ),
+			'pinned_first'           => ! empty( $input['pinned_first'] ) ? 1 : 0,
+			'carousel_dots'          => ! empty( $input['carousel_dots'] ) ? 1 : 0,
 		);
 	}
 
@@ -486,7 +514,48 @@ class GimmeFive_Options {
 			'last_audit_at'        => (string) ( $existing['last_audit_at'] ?? '' ),
 			'google_change_mode'   => in_array( (string) ( $input['google_change_mode'] ?? '' ), array( 'update_notify', 'ask_first', 'notify_only' ), true ) ? (string) $input['google_change_mode'] : 'update_notify',
 			'google_change_email'  => ! empty( $input['google_change_email'] ) ? 1 : 0,
+			// Weekly summary email.
+			'weekly_enabled'       => ! empty( $input['weekly_enabled'] ) ? 1 : 0,
+			'weekly_day'           => in_array( (string) ( $input['weekly_day'] ?? '' ), self::week_days(), true ) ? (string) $input['weekly_day'] : 'monday',
+			'weekly_hour'          => max( 0, min( 23, absint( $input['weekly_hour'] ?? 9 ) ) ),
+			'weekly_recipients'    => self::sanitize_email_list( (string) ( $input['weekly_recipients'] ?? '' ) ),
+			'last_weekly_at'       => (string) ( $existing['last_weekly_at'] ?? '' ),
+			// Chat alerts: only an https address is kept.
+			'chat_enabled'         => ! empty( $input['chat_enabled'] ) ? 1 : 0,
+			'chat_url'             => self::sanitize_webhook_url( (string) ( $input['chat_url'] ?? '' ) ),
+			'chat_format'          => in_array( (string) ( $input['chat_format'] ?? '' ), array( 'slack', 'json' ), true ) ? (string) $input['chat_format'] : 'slack',
+			'chat_threshold'       => max( 1, min( 4, absint( $input['chat_threshold'] ?? 3 ) ) ),
+			'chat_five_star'       => ! empty( $input['chat_five_star'] ) ? 1 : 0,
 		);
+	}
+
+	/**
+	 * Days the weekly summary can be sent on, in English as stored.
+	 *
+	 * @return array<int, string>
+	 */
+	public static function week_days(): array {
+		return array( 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday' );
+	}
+
+	/**
+	 * Keep a webhook address only when it is a valid https address with a host; anything else is saved as empty.
+	 */
+	public static function sanitize_webhook_url( string $url ): string {
+		$url = trim( $url );
+		if ( '' === $url || strlen( $url ) > 500 ) {
+			return '';
+		}
+		$clean = esc_url_raw( $url, array( 'https' ) );
+		$parts = wp_parse_url( $clean );
+		if ( '' === $clean || ! is_array( $parts ) || 'https' !== strtolower( (string) ( $parts['scheme'] ?? '' ) ) || empty( $parts['host'] ) ) {
+			return '';
+		}
+		// No user name or password inside the address.
+		if ( isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
+			return '';
+		}
+		return $clean;
 	}
 
 	/**
