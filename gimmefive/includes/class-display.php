@@ -206,6 +206,11 @@ class GimmeFive_Display {
 				'class'         => '',
 				// markup="bare" prints plain HTML with no plugin CSS, for styling in Elementor, the theme or with AI.
 				'markup'        => '',
+				// Review filters, pinning and carousel dots; empty values use the Design tab settings.
+				'hide_empty'    => '',
+				'min_length'    => '',
+				'pinned_first'  => '',
+				'dots'          => '',
 			),
 			is_array( $atts ) ? $atts : array(),
 			'gimmefive_reviews'
@@ -422,6 +427,11 @@ class GimmeFive_Display {
 		$excerpt_limit = max( 0, min( 1000, absint( $signed['excerpt_limit'] ?? 160 ) ) );
 		$date_display  = sanitize_key( (string) ( $signed['date_display'] ?? 'google' ) );
 		$markup        = 'bare' === ( $signed['markup'] ?? '' ) ? 'bare' : 'styled';
+		$hide_empty    = ! empty( $signed['hide_empty'] );
+		$min_length    = max( 0, min( 500, absint( $signed['min_length'] ?? 0 ) ) );
+		// Older pages signed before 1.8.1 have no pinned value; they keep the Design tab setting.
+		$design        = GimmeFive_Options::get_group( GimmeFive_Options::OPT_DESIGN );
+		$pinned_first  = array_key_exists( 'pinned_first', $signed ) ? ! empty( $signed['pinned_first'] ) : ! empty( $design['pinned_first'] );
 
 		// Only the sorts that support paging are allowed.
 		if ( ! in_array( $sort, array( 'newest', 'highest' ), true ) ) {
@@ -441,6 +451,9 @@ class GimmeFive_Display {
 			'excerpt_limit' => $excerpt_limit,
 			'date_display'  => $date_display,
 			'markup'        => $markup,
+			'hide_empty'    => $hide_empty ? '1' : '0',
+			'min_length'    => $min_length,
+			'pinned_first'  => $pinned_first ? '1' : '0',
 		);
 		$cache_key = self::build_load_more_cache_key( $page, $limit, $filters, GimmeFive_Repository::get_cache_version() );
 		$cached    = get_transient( $cache_key );
@@ -448,14 +461,25 @@ class GimmeFive_Display {
 			wp_send_json_success( $cached );
 		}
 
+		// Later pages use the same filters as the first page; hidden words and reviewers come from the Design tab.
 		$result = GimmeFive_Repository::query_reviews(
-			array(
-				'limit'        => $limit,
-				'paged'        => $page,
-				'min_rating'   => $min_rating,
-				'keyword'      => $keyword,
-				'sort'         => $sort,
-				'only_visible' => true,
+			array_merge(
+				array(
+					'limit'        => $limit,
+					'paged'        => $page,
+					'min_rating'   => $min_rating,
+					'keyword'      => $keyword,
+					'sort'         => $sort,
+					'only_visible' => true,
+				),
+				GimmeFive_Renderer::build_query_filters(
+					array(
+						'hide_empty'   => $hide_empty,
+						'min_length'   => $min_length,
+						'pinned_first' => $pinned_first,
+					),
+					$design
+				)
 			)
 		);
 
@@ -580,6 +604,23 @@ class GimmeFive_Display {
 					),
 					// Markup mode for this block: styled (default) or bare (plain HTML, no plugin CSS).
 					'markup'        => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					// Review filters, pinning and carousel dots ('' = Design tab setting, '1' = yes, '0' = no).
+					'hide_empty'    => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'min_length'    => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'pinned_first'  => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'dots'          => array(
 						'type'    => 'string',
 						'default' => '',
 					),

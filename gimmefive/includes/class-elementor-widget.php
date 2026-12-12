@@ -249,6 +249,55 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 			)
 		);
 
+		// Review filters, pinning and carousel dots; "Use Global Design Default" follows the Design tab.
+		$inherit_options = array(
+			''  => __( 'Use Global Design Default', 'gimmefive' ),
+			'1' => __( 'Yes', 'gimmefive' ),
+			'0' => __( 'No', 'gimmefive' ),
+		);
+		$this->add_control(
+			'hide_empty',
+			array(
+				'label'     => __( 'Hide reviews with no text', 'gimmefive' ),
+				'type'      => Controls_Manager::SELECT,
+				'default'   => '',
+				'options'   => $inherit_options,
+				'separator' => 'before',
+			)
+		);
+		$this->add_control(
+			'min_length',
+			array(
+				'label'       => __( 'Hide reviews shorter than (characters)', 'gimmefive' ),
+				'type'        => Controls_Manager::NUMBER,
+				'min'         => 0,
+				'max'         => 500,
+				'default'     => '',
+				'placeholder' => __( 'Global default', 'gimmefive' ),
+			)
+		);
+		$this->add_control(
+			'pinned_first',
+			array(
+				'label'   => __( 'Show pinned reviews first', 'gimmefive' ),
+				'type'    => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => $inherit_options,
+			)
+		);
+		$this->add_control(
+			'dots',
+			array(
+				'label'     => __( 'Carousel dots and counter', 'gimmefive' ),
+				'type'      => Controls_Manager::SELECT,
+				'default'   => '',
+				'options'   => $inherit_options,
+				'condition' => array(
+					'layout' => 'carousel',
+				),
+			)
+		);
+
 		$this->end_controls_section();
 
 		$this->start_controls_section(
@@ -269,6 +318,7 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 					''      => __( 'Use Global Design Default', 'gimmefive' ),
 					'light' => __( 'Light', 'gimmefive' ),
 					'dark'  => __( 'Dark', 'gimmefive' ),
+					'auto'  => __( 'Auto (follows the visitor\'s device)', 'gimmefive' ),
 				),
 			)
 		);
@@ -1124,6 +1174,13 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 
 		if ( isset( $s['dates'] ) && '' !== (string) $s['dates'] ) {
 			$atts['dates'] = (string) $s['dates'];
+		}
+
+		// Filters, pinning and dots: only passed on when set, so empty values follow the Design tab.
+		foreach ( array( 'hide_empty', 'min_length', 'pinned_first', 'dots' ) as $opt_key ) {
+			if ( isset( $s[ $opt_key ] ) && '' !== (string) $s[ $opt_key ] ) {
+				$atts[ $opt_key ] = (string) $s[ $opt_key ];
+			}
 		}
 
 		// Pass the markup mode through; the renderer treats anything but "bare" as styled.

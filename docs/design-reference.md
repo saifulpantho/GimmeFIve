@@ -56,7 +56,7 @@ Grid and list layouts:
   </div>
 
   <div class="gf-items">
-    <article class="gf-card">
+    <article class="gf-card">                        <!-- pinned reviews also get gf-card-pinned -->
       <header class="gf-card-head">
         <div class="gf-author-wrap">
           <img class="gf-avatar" …>                 <!-- or <span class="gf-avatar-fallback">A</span> -->
@@ -67,8 +67,8 @@ Grid and list layouts:
         </div>
         <span class="gf-verified-badge">…Google G…</span>
       </header>
-      <div class="gf-card-rating" aria-label="5 out of 5 stars">
-        <span class="gf-stars" data-rating="5">
+      <div class="gf-card-rating">
+        <span class="gf-stars" role="img" aria-label="5 out of 5 stars" data-rating="5" data-score="5">
           <svg class="gf-star gf-star-on">…</svg> … <svg class="gf-star gf-star-off">…</svg>
         </span>
       </div>
@@ -77,7 +77,7 @@ Grid and list layouts:
         <!-- long text instead prints: -->
         <p class="gf-review-text gf-text-short">Shortened text...</p>
         <p class="gf-review-text gf-text-full" hidden>Full text</p>
-        <button class="gf-read-more">Read more</button>
+        <button class="gf-read-more" aria-expanded="false" aria-controls="…">Read more</button>
       </div>
       <div class="gf-owner-reply">
         <div class="gf-owner-reply-label">Response from the owner</div>
@@ -97,10 +97,28 @@ Carousel layout replaces `.gf-items` with:
 
 ```html
 <div class="gf-carousel-shell">
-  <button class="gf-nav-btn gf-nav-prev">‹</button>
-  <div class="gf-track" tabindex="0"> …article.gf-card… </div>
-  <button class="gf-nav-btn gf-nav-next">›</button>
+  <button class="gf-nav-btn gf-nav-prev" aria-label="Previous reviews"><svg>…</svg></button>
+  <div class="gf-track" tabindex="0" role="region" aria-label="Customer reviews"> …article.gf-card… </div>
+  <button class="gf-nav-btn gf-nav-next" aria-label="Next reviews"><svg>…</svg></button>
 </div>
+<div class="gf-car-foot">                           <!-- only when dots are on (the default) -->
+  <div class="gf-dots" role="group" aria-label="Choose which reviews to show">
+    <!-- the script adds one button per page of cards, because the count depends on the width -->
+    <button class="gf-dot" aria-current="true"><span class="gf-dot-label">Show reviews 1 to 3</span></button>
+  </div>
+  <p class="gf-counter" aria-live="polite">Reviews 1 to 3 of 12</p>
+</div>
+```
+
+The arrows get `disabled` at the first and last cards. In bare mode the dot labels are visible text; in styled mode they are hidden and only screen readers read them.
+
+Part-filled stars (the average, for example 4.6) print one star like this. It needs no CSS to look right:
+
+```html
+<svg class="gf-star gf-star-partial" viewBox="0 0 20 20">
+  <path class="gf-star-bg" d="…"/>                 <!-- the faded full star -->
+  <svg width="12" height="20"><path class="gf-star-fg" d="…"/></svg>   <!-- the filled part, clipped -->
+</svg>
 ```
 
 Badge layout:
@@ -123,7 +141,13 @@ Badge layout:
 </div>
 ```
 
-No matching reviews: `<p class="gf-empty">No Google reviews match the selected criteria yet.</p>` inside the wrapper.
+No matching reviews: visitors see nothing at all. Logged-in editors see a note that only they can see, with the filters in use:
+
+```html
+<div class="gf-wrap gf-layout-grid gf-empty-wrap">
+  <p class="gf-empty gf-empty-admin"><strong>Only editors see this:</strong> …</p>
+</div>
+```
 
 ## Class reference
 
@@ -134,11 +158,13 @@ No matching reviews: `<p class="gf-empty">No Google reviews match the selected c
 | `gf-wrap` | Outer wrapper of every reviews widget. Start every rule here. |
 | `gf-bare` | Added in bare markup mode. Use it to scope your own CSS. |
 | `gf-layout-grid`, `gf-layout-carousel`, `gf-layout-list`, `gf-layout-badge` | The layout chosen for this widget. |
-| `gf-theme-light`, `gf-theme-dark` | Colour theme (styled mode only). |
+| `gf-theme-light`, `gf-theme-dark`, `gf-theme-auto` | Colour theme (styled mode only). Auto follows the visitor's light or dark setting. |
 | `gf-has-shadow`, `gf-no-shadow` | Card shadow on or off (styled mode only). |
 | `gf-custom` | Present when the GimmeFive Custom CSS box has content (styled mode only). |
 | your `extra_class` | Up to three extra classes from the shortcode, block or widget setting. |
-| `gf-empty` | Message shown when no reviews match. |
+| `gf-empty` | Message shown when no reviews match (editors only). |
+| `gf-empty-wrap`, `gf-empty-admin` | The wrapper and note of that editors-only message. |
+| `gf-sr-only` | Text only screen readers read. Keep it hidden visually in your CSS if you use bare mode. |
 
 ### Summary bar (above grid, carousel and list)
 
@@ -156,6 +182,7 @@ No matching reviews: `<p class="gf-empty">No Google reviews match the selected c
 | --- | --- |
 | `gf-items` | Container of the cards in grid and list layouts. Set your grid or flex rules here. |
 | `gf-card` | One review (`<article>`). |
+| `gf-card-pinned` | Added to a pinned review. |
 | `gf-card-head` | Top row of a card: author block and verified badge. |
 | `gf-author-wrap` | Avatar plus name and date. |
 | `gf-avatar` | Reviewer photo (`<img>`). |
@@ -163,11 +190,11 @@ No matching reviews: `<p class="gf-empty">No Google reviews match the selected c
 | `gf-author-name` | Reviewer name. |
 | `gf-review-date` | Date (`<time>`); has `datetime` only for real dates. |
 | `gf-verified-badge` | Small Google logo for reviews that came from Google. |
-| `gf-card-rating` | Holds the stars; carries the readable "5 out of 5 stars" label. |
+| `gf-card-rating` | Holds the stars. |
 | `gf-card-body` | Holds the review text and Read more button. |
 | `gf-review-text` | Review text paragraph. |
 | `gf-text-short`, `gf-text-full` | Short and full versions of a long review; the script swaps them. |
-| `gf-read-more` | Read more / Show less button. |
+| `gf-read-more` | Read more / Show less button. Its `aria-expanded` is true while the full text shows. |
 | `gf-owner-reply` | Owner's reply box. |
 | `gf-owner-reply-label` | "Response from the owner" label. |
 
@@ -175,9 +202,11 @@ No matching reviews: `<p class="gf-empty">No Google reviews match the selected c
 
 | Class | What it is |
 | --- | --- |
-| `gf-stars` | The row of five star icons; `data-rating` holds the number of filled stars. |
+| `gf-stars` | The row of five star icons, with the readable "4.6 out of 5 stars" label. `data-rating` is the rounded number, `data-score` the exact one. |
 | `gf-star` | One star (`<svg>`). Colour it with `fill`. |
 | `gf-star-on`, `gf-star-off` | Filled and empty star. |
+| `gf-star-partial` | A part-filled star (averages only). |
+| `gf-star-bg`, `gf-star-fg` | Inside a part-filled star: the faded star and the filled part. Colour them like `gf-star-off` and `gf-star-on`. |
 
 ### Carousel
 
@@ -185,7 +214,12 @@ No matching reviews: `<p class="gf-empty">No Google reviews match the selected c
 | --- | --- |
 | `gf-carousel-shell` | Holds the arrows and the track. |
 | `gf-track` | The scrolling row of cards. Needs `overflow-x: auto` and `display: flex` in bare mode. |
-| `gf-nav-btn`, `gf-nav-prev`, `gf-nav-next` | Arrow buttons. |
+| `gf-nav-btn`, `gf-nav-prev`, `gf-nav-next` | Arrow buttons. They get `disabled` at the ends. |
+| `gf-car-foot` | Row under the carousel with the dots and the counter. |
+| `gf-dots` | Holds the dots (filled in by the script). |
+| `gf-dot` | One dot (`<button>`); the current one has `aria-current="true"`. |
+| `gf-dot-label` | The dot's text, such as "Show reviews 1 to 3". |
+| `gf-counter` | "Reviews 1 to 3 of 12". |
 
 ### Load More
 
@@ -227,10 +261,26 @@ Set on the `.gf-wrap` element from the widget's settings. Override them in your 
 | `--gf-card-bg` | Card background | Card background colour (dark theme: #1f2937) |
 | `--gf-text` | Text colour | Text colour (dark theme: #f3f4f6) |
 | `--gf-star` | Filled star colour | Star colour |
+| `--gf-star-off` | Empty star colour | #d1d5db (dark theme: #4b5563) |
+| `--gf-bg-dark`, `--gf-card-bg-dark`, `--gf-text-dark`, `--gf-star-off-dark` | Colours the Auto theme uses when the visitor prefers dark | #111827, #1f2937, #f3f4f6, #4b5563 |
 | `--gf-accent` | Buttons and links | Accent colour |
 | `--gf-radius` | Card corner radius | Border radius (px) |
 | `--gf-cols` | Number of grid columns | Columns |
 | `--gf-float-bottom` | Floating widget distance from the bottom | Floating widget settings |
+
+## Options that change which reviews show
+
+These work the same in styled and bare mode. Each one overrides the Design tab default for one widget.
+
+| Shortcode attribute | Block and Elementor setting | What it does |
+| --- | --- | --- |
+| `hide_empty="1"` | Hide reviews with no text | Leaves out star-only reviews. |
+| `min_length="40"` | Minimum text length | Leaves out reviews shorter than this many characters (0 to 500). |
+| `pinned_first="1"` | Pinned reviews first | Pinned reviews come before the chosen sort order. |
+| `dots="1"` | Carousel dots | Shows the dots and counter under a carousel. |
+| `theme="auto"` | Theme > Auto | Light or dark, following the visitor's setting. |
+
+Words and reviewers to hide are set once on the Design tab and apply to every widget.
 
 ## Data attributes
 
@@ -238,12 +288,13 @@ Set on the `.gf-wrap` element from the widget's settings. Override them in your 
 | --- | --- | --- |
 | `data-gf-layout` | `.gf-wrap` | grid, carousel, list or badge |
 | `data-gf-columns` | `.gf-wrap` | Column count chosen for this widget. In bare mode use it in selectors, e.g. `.gf-bare[data-gf-columns="3"] .gf-items { grid-template-columns: repeat(3, 1fr); }` |
-| `data-rating` | `.gf-stars` | Number of filled stars (0 to 5) |
+| `data-rating` | `.gf-stars` | Rounded number of stars (0 to 5) |
+| `data-score` | `.gf-stars` | Exact rating, for example 4.6 |
 | `data-page`, `data-max-pages`, `data-args`, `data-sig` | `.gf-load-more-btn` | Used by the script. Do not change them. |
 
 ## Parts the script relies on
 
-The small front-end script finds elements by these classes, so keep them in any markup you build around the plugin: `gf-wrap`, `gf-items`, `gf-card`, `gf-card-body`, `gf-text-short`, `gf-text-full`, `gf-read-more`, `gf-carousel-shell`, `gf-track`, `gf-nav-btn`, `gf-nav-prev`, `gf-load-more-btn`, `gf-load-more-wrap`, `gf-floating`, `gf-floating-pill`, `gf-floating-drawer`, `gf-floating-close`.
+The small front-end script finds elements by these classes, so keep them in any markup you build around the plugin: `gf-wrap`, `gf-items`, `gf-card`, `gf-card-body`, `gf-text-short`, `gf-text-full`, `gf-read-more`, `gf-carousel-shell`, `gf-track`, `gf-nav-btn`, `gf-nav-prev`, `gf-nav-next`, `gf-dots`, `gf-counter`, `gf-load-more-btn`, `gf-load-more-wrap`, `gf-floating`, `gf-floating-pill`, `gf-floating-drawer`, `gf-floating-close`.
 
 ## Building your own layout in Elementor (Loop Grid)
 
@@ -277,5 +328,12 @@ A neutral starting point you can paste and then change, or give to an AI along w
 .gf-wrap.gf-bare .gf-read-more { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; }
 .gf-wrap.gf-bare .gf-track { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; }
 .gf-wrap.gf-bare .gf-track .gf-card { flex: 0 0 min(320px, 85%); scroll-snap-align: start; }
+.gf-wrap.gf-bare .gf-star-fg { fill: #f5b301; fill-opacity: 1; }
+.gf-wrap.gf-bare .gf-star-bg { fill: #d1d5db; fill-opacity: 1; }
+.gf-wrap.gf-bare .gf-car-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.gf-wrap.gf-bare .gf-dots { display: flex; gap: 6px; }
+.gf-wrap.gf-bare .gf-dot { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: #d1d5db; cursor: pointer; }
+.gf-wrap.gf-bare .gf-dot[aria-current="true"] { background: #111827; }
+.gf-wrap.gf-bare .gf-dot-label, .gf-wrap.gf-bare .gf-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 767px) { .gf-wrap.gf-bare .gf-items { grid-template-columns: 1fr; } }
 ```

@@ -40,6 +40,11 @@ class GimmeFive_Repository {
 	public const SUMMARY_CACHE_TTL = 43200;
 
 	/**
+	 * Post meta key that stores the trimmed length of the review text, used by the short-review filters.
+	 */
+	public const META_TEXT_LEN = 'gf_text_len';
+
+	/**
 	 * Build a deterministic SHA-256 hash so API syncs, CSV/JSON imports, AI agents, and manual entries never duplicate.
 	 * The date is left out when the review has text, because copied reviews often only have an approximate date.
 	 */
@@ -220,6 +225,12 @@ class GimmeFive_Repository {
 		// Remember a trashed review's fingerprints just before WordPress empties the Trash, so a sync cannot bring it back.
 		add_action( 'before_delete_post', array( __CLASS__, 'on_before_review_delete' ), 10, 2 );
 		add_action( 'updated_option', array( __CLASS__, 'on_option_updated' ), 10, 3 );
+
+		// Store each review's text length for the "hide short reviews" filters, and fill it in once for older reviews.
+		add_action( 'added_post_meta', array( __CLASS__, 'on_review_text_changed' ), 10, 4 );
+		add_action( 'updated_post_meta', array( __CLASS__, 'on_review_text_changed' ), 10, 4 );
+		add_action( 'deleted_post_meta', array( __CLASS__, 'on_review_text_changed' ), 10, 4 );
+		add_action( 'init', array( __CLASS__, 'maybe_backfill_text_length' ), 22 );
 	}
 
 	/**
@@ -893,6 +904,11 @@ class GimmeFive_Repository {
 			'search'        => '',
 			'sort'          => 'newest',
 			'attention'     => false,
+			'min_length'      => 0,
+			'exclude_words'   => array(),
+			'exclude_authors' => array(),
+			'pinned_first'    => false,
+			'pinned_only'     => false,
 		);
 		$args     = wp_parse_args( $args, $defaults );
 
@@ -981,6 +997,55 @@ class GimmeFive_Repository {
 			);
 		}
 
+		// Hide reviews whose text is shorter than this many characters (1 hides reviews with no text).
+		$min_length = max( 0, min( 500, absint( $args['min_length'] ) ) );
+		if ( $min_length > 0 ) {
+			$meta_query[] = array(
+				'key'     => self::META_TEXT_LEN,
+				'value'   => $min_length,
+				'type'    => 'NUMERIC',
+				'compare' => '>=',
+			);
+		}
+
+		// Hide reviews that contain any of the owner's hidden words (a review with no text has none of them).
+		$words = array_slice( array_filter( array_map( 'strval', (array) $args['exclude_words'] ) ), 0, 50 );
+		if ( ! empty( $words ) ) {
+			$not_like = array( 'relation' => 'AND' );
+			foreach ( $words as $word ) {
+				$not_like[] = array(
+					'key'     => 'review_text',
+					'value'   => sanitize_text_field( $word ),
+					'compare' => 'NOT LIKE',
+				);
+			}
+			$meta_query[] = array(
+				'relation' => 'OR',
+				array(
+					'key'     => 'review_text',
+					'compare' => 'NOT EXISTS',
+				),
+				$not_like,
+			);
+		}
+
+		// Hide reviews written by the owner's hidden reviewers (names match exactly, ignoring case in most databases).
+		$authors = array_slice( array_filter( array_map( 'strval', (array) $args['exclude_authors'] ) ), 0, 50 );
+		if ( ! empty( $authors ) ) {
+			$meta_query[] = array(
+				'relation' => 'OR',
+				array(
+					'key'     => 'author_name',
+					'compare' => 'NOT EXISTS',
+				),
+				array(
+					'key'     => 'author_name',
+					'value'   => array_map( 'sanitize_text_field', $authors ),
+					'compare' => 'NOT IN',
+				),
+			);
+		}
+
 		$status_filter = sanitize_key( (string) $args['status_filter'] );
 		if ( in_array( $status_filter, array( 'publish', 'draft', 'trash' ), true ) ) {
 			$post_status = $status_filter;
@@ -998,17 +1063,26 @@ class GimmeFive_Repository {
 			'paged'          => max( 1, absint( $args['paged'] ) ),
 		);
 
-		if ( 'highest' === $sort ) {
+		// Pinned reviews have menu_order 1, so ordering by it first puts them on top.
+		$pin_order = ! empty( $args['pinned_first'] ) ? array( 'menu_order' => 'DESC' ) : array();
+		if ( 'highest' === $sort || 'lowest' === $sort ) {
+			$dir                    = 'highest' === $sort ? 'DESC' : 'ASC';
 			$query_args['meta_key'] = 'rating';
-			$query_args['orderby']  = array(
-				'meta_value_num' => 'DESC',
+			$query_args['orderby']  = $pin_order + array(
+				'meta_value_num' => $dir,
 				'date'           => 'DESC',
 			);
 		} elseif ( 'random' === $sort ) {
-			$query_args['orderby'] = 'rand';
+			$query_args['orderby'] = $pin_order + array( 'rand' => 'ASC' );
+		} elseif ( 'oldest' === $sort ) {
+			$query_args['orderby'] = $pin_order + array( 'date' => 'ASC' );
 		} else {
-			$query_args['orderby'] = 'date';
-			$query_args['order']   = 'DESC';
+			$query_args['orderby'] = $pin_order + array( 'date' => 'DESC' );
+		}
+
+		// Admin filter: only pinned reviews.
+		if ( ! empty( $args['pinned_only'] ) ) {
+			$query_args['gimmefive_pinned_only'] = true;
 		}
 
 		if ( count( $meta_query ) > 1 ) {
@@ -1020,7 +1094,20 @@ class GimmeFive_Repository {
 			$query_args['s'] = $search;
 		}
 
+		// The pinned-only filter needs a WHERE on menu_order, which WP_Query has no argument for.
+		$pin_where = null;
+		if ( ! empty( $query_args['gimmefive_pinned_only'] ) ) {
+			unset( $query_args['gimmefive_pinned_only'] );
+			$pin_where = static function ( string $where ): string {
+				global $wpdb;
+				return $where . " AND {$wpdb->posts}.menu_order > 0";
+			};
+			add_filter( 'posts_where', $pin_where );
+		}
 		$query = new WP_Query( $query_args );
+		if ( null !== $pin_where ) {
+			remove_filter( 'posts_where', $pin_where );
+		}
 		$items = array();
 		foreach ( $query->posts as $post ) {
 			$items[] = self::format_review( $post->ID );
@@ -1060,7 +1147,137 @@ class GimmeFive_Repository {
 			'alert_sent'          => '1' === (string) get_post_meta( $post_id, 'alert_sent', true ),
 			'verified_google'     => '1' === (string) get_post_meta( $post_id, 'verified_google', true ),
 			'date_approx'         => '1' === (string) get_post_meta( $post_id, 'date_approx', true ),
+			'pinned'              => (int) get_post_field( 'menu_order', $post_id ) > 0,
 		);
+	}
+
+	/**
+	 * Count visible reviews dated between two UTC times and their average rating (for the stats card and the weekly summary).
+	 *
+	 * @param string $start_gmt Start, inclusive, as Y-m-d H:i:s in UTC.
+	 * @param string $end_gmt   End, exclusive, as Y-m-d H:i:s in UTC.
+	 * @return array{count:int, avg:float}
+	 */
+	public static function period_stats( string $start_gmt, string $end_gmt ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT COUNT(*) AS c, AVG(CAST(m.meta_value AS UNSIGNED)) AS a
+				FROM {$wpdb->posts} p
+				INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = 'rating'
+				WHERE p.post_type = %s AND p.post_status = 'publish' AND p.post_date_gmt >= %s AND p.post_date_gmt < %s",
+				GIMMEFIVE_CPT,
+				$start_gmt,
+				$end_gmt
+			),
+			ARRAY_A
+		);
+		return array(
+			'count' => absint( $row['c'] ?? 0 ),
+			'avg'   => round( (float) ( $row['a'] ?? 0 ), 1 ),
+		);
+	}
+
+	/**
+	 * Numbers for the stats card on the Reviews tab: average and its trend, new reviews, link visits and low ratings without a reply.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function get_dashboard_stats(): array {
+		$now     = time();
+		$fmt     = 'Y-m-d H:i:s';
+		$day30   = gmdate( $fmt, $now - 30 * DAY_IN_SECONDS );
+		$day60   = gmdate( $fmt, $now - 60 * DAY_IN_SECONDS );
+		$now_gmt = gmdate( $fmt, $now + DAY_IN_SECONDS );
+		// Month boundaries follow the site's time zone.
+		$this_month = get_gmt_from_date( wp_date( 'Y-m-01 00:00:00', $now ) );
+		$last_month = get_gmt_from_date( wp_date( 'Y-m-01 00:00:00', (int) strtotime( wp_date( 'Y-m-01 12:00:00', $now ) . ' -1 month' ) ) );
+
+		// Low ratings (1 to 3 stars) on the website that have no reply yet.
+		$low = self::query_reviews(
+			array(
+				'limit'        => 1,
+				'max_rating'   => 3,
+				'has_reply'    => 'no',
+				'only_visible' => true,
+			)
+		);
+
+		return array(
+			'summary'          => self::get_effective_summary(),
+			'recent'           => self::period_stats( $day30, $now_gmt ),
+			'previous'         => self::period_stats( $day60, $day30 ),
+			'this_month'       => self::period_stats( $this_month, $now_gmt ),
+			'last_month'       => self::period_stats( $last_month, $this_month ),
+			'visits_month'     => class_exists( 'GimmeFive_Gateway' ) ? GimmeFive_Gateway::get_month_click_count( 0 ) : 0,
+			'visits_last'      => class_exists( 'GimmeFive_Gateway' ) ? GimmeFive_Gateway::get_month_click_count( 1 ) : 0,
+			'low_without_reply' => (int) $low['total'],
+		);
+	}
+
+	/**
+	 * Pin or unpin one review; pinned reviews show first wherever "pinned first" is on.
+	 */
+	public static function set_pinned( int $post_id, bool $pinned ): bool {
+		if ( GIMMEFIVE_CPT !== get_post_type( $post_id ) ) {
+			return false;
+		}
+		$result = wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'menu_order' => $pinned ? 1 : 0,
+			),
+			true
+		);
+		if ( is_wp_error( $result ) ) {
+			return false;
+		}
+		self::flush_summary_cache();
+		return true;
+	}
+
+	/**
+	 * Keep the stored text length in step with the review text, so length filters can run in the database.
+	 */
+	public static function on_review_text_changed( $meta_id, $object_id, $meta_key, $meta_value = '' ): void {
+		if ( 'review_text' !== (string) $meta_key || GIMMEFIVE_CPT !== get_post_type( (int) $object_id ) ) {
+			return;
+		}
+		// A deleted text counts as no text.
+		$text = 'deleted_post_meta' === current_action() ? '' : (string) maybe_unserialize( $meta_value );
+		update_post_meta( (int) $object_id, self::META_TEXT_LEN, mb_strlen( trim( $text ) ) );
+	}
+
+	/**
+	 * One-time upgrade: store the text length of every existing review in one database query.
+	 */
+	public static function maybe_backfill_text_length(): void {
+		if ( get_option( 'gimmefive_textlen_done' ) ) {
+			return;
+		}
+		global $wpdb;
+		// Reviews that already have a length are left alone; every other review gets the trimmed length of its text, or 0.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$wpdb->postmeta} (post_id, meta_key, meta_value)
+				SELECT p.ID, %s, COALESCE(CHAR_LENGTH(TRIM(t.meta_value)), 0)
+				FROM {$wpdb->posts} p
+				LEFT JOIN {$wpdb->postmeta} t ON t.post_id = p.ID AND t.meta_key = 'review_text'
+				LEFT JOIN {$wpdb->postmeta} l ON l.post_id = p.ID AND l.meta_key = %s
+				WHERE p.post_type = %s AND l.meta_id IS NULL
+				GROUP BY p.ID",
+				self::META_TEXT_LEN,
+				self::META_TEXT_LEN,
+				GIMMEFIVE_CPT
+			)
+		);
+		// Only mark it done when the query worked, so a failed run is tried again.
+		if ( '' === $wpdb->last_error ) {
+			update_option( 'gimmefive_textlen_done', 1, true );
+			self::flush_summary_cache();
+		}
 	}
 
 	/**

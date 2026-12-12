@@ -1,6 +1,7 @@
 /* GimmeFive Frontend Styles — Pure CSS Grid & CSS Scroll-Snap (Zero External Libraries) */
 
 .gf-wrap {
+	width: 100%;
 	background: var(--gf-bg, #ffffff);
 	color: var(--gf-text, #1f2937);
 	padding: 16px;
@@ -135,8 +136,9 @@
 
 .gf-nav-btn {
 	flex: 0 0 auto;
-	width: 34px;
-	height: 34px;
+	width: 44px;
+	height: 44px;
+	padding: 0;
 	border-radius: 50%;
 	border: 1px solid rgba(107, 114, 128, 0.25);
 	background: var(--gf-card-bg, #f9fafb);
@@ -151,6 +153,75 @@
 
 .gf-nav-btn:hover {
 	border-color: var(--gf-accent, #2563eb);
+}
+
+/* Arrows fade out at the first and last card */
+.gf-nav-btn:disabled {
+	opacity: 0.35;
+	cursor: default;
+	border-color: rgba(107, 114, 128, 0.25);
+}
+
+/* Carousel dots and the "Reviews 1 to 3 of 12" counter */
+.gf-car-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 4px 12px;
+	margin-top: 10px;
+}
+
+.gf-dots {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+}
+
+.gf-dot {
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.gf-dot::before {
+	content: "";
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--gf-star-off, #d1d5db);
+	transition: width 0.2s ease;
+}
+
+.gf-dot[aria-current="true"]::before {
+	width: 20px;
+	border-radius: 4px;
+	background: var(--gf-accent, #2563eb);
+}
+
+.gf-counter {
+	margin: 0;
+	font-size: 0.8em;
+	opacity: 0.72;
+}
+
+/* Text that only screen readers read */
+.gf-sr-only {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
 }
 
 /* Review Card */
@@ -229,7 +300,16 @@
 }
 
 .gf-star-off path {
-	fill: #d1d5db;
+	fill: var(--gf-star-off, #d1d5db);
+}
+
+/* Part-filled star for averages such as 4.6: a faded star with a clipped full star on top */
+.gf-star-partial .gf-star-bg {
+	fill: var(--gf-star-off, #d1d5db);
+}
+
+.gf-star-partial .gf-star-fg {
+	fill: var(--gf-star, #f59e0b);
 }
 
 .gf-review-text {
@@ -403,6 +483,95 @@
 	opacity: 0.75;
 }
 
+/* Note shown only to editors when a widget has no reviews to show */
+.gf-empty-admin {
+	padding: 12px 14px;
+	border: 1px dashed rgba(107, 114, 128, 0.5);
+	border-radius: 8px;
+	font-size: 0.88em;
+	opacity: 1;
+}
+
+/* Clear keyboard focus rings on every control */
+.gf-wrap a:focus-visible,
+.gf-wrap button:focus-visible,
+.gf-track:focus-visible,
+.gf-floating a:focus-visible,
+.gf-floating button:focus-visible {
+	outline: 2px solid var(--gf-accent, #2563eb);
+	outline-offset: 2px;
+}
+
+/* Auto theme: switch to dark colours when the visitor's device is set to dark */
+@media (prefers-color-scheme: dark) {
+	.gf-theme-auto {
+		--gf-bg: var(--gf-bg-dark, #111827) !important;
+		--gf-card-bg: var(--gf-card-bg-dark, #1f2937) !important;
+		--gf-text: var(--gf-text-dark, #f3f4f6) !important;
+		--gf-star-off: var(--gf-star-off-dark, #4b5563) !important;
+	}
+}
+
+/* Less movement for visitors who ask for it */
+@media (prefers-reduced-motion: reduce) {
+	.gf-track {
+		scroll-behavior: auto;
+	}
+	.gf-cta-btn,
+	.gf-load-more-btn,
+	.gf-dot::before {
+		transition: none;
+	}
+}
+
+/* Widgets size themselves to their own box (sidebar, column, full width), not to the screen */
+@supports (container-type: inline-size) {
+	.gf-wrap:not(.gf-layout-badge) {
+		container-type: inline-size;
+	}
+
+	@container (max-width: 700px) {
+		.gf-layout-grid .gf-items {
+			grid-template-columns: repeat(min(var(--gf-cols, 3), 2), minmax(0, 1fr));
+		}
+		.gf-track .gf-card {
+			flex-basis: calc((100% - (min(var(--gf-cols, 3), 2) - 1) * 16px) / min(var(--gf-cols, 3), 2));
+		}
+	}
+
+	@container (max-width: 560px) {
+		.gf-track .gf-card {
+			flex-basis: 100%;
+			min-width: 0;
+		}
+	}
+
+	@container (max-width: 480px) {
+		.gf-layout-grid .gf-items {
+			grid-template-columns: 1fr;
+		}
+		.gf-summary-bar {
+			flex-direction: column;
+			align-items: flex-start;
+			padding: 12px 14px;
+		}
+		.gf-card {
+			padding: 14px;
+		}
+	}
+
+	@container (max-width: 340px) {
+		.gf-nav-btn {
+			display: none;
+		}
+		.gf-card-head {
+			flex-wrap: wrap;
+		}
+	}
+}
+
+/* Older browsers without container queries fall back to screen-width rules */
+@supports not (container-type: inline-size) {
 @media (max-width: 900px) {
 	.gf-layout-grid .gf-items {
 		grid-template-columns: repeat(min(var(--gf-cols, 3), 2), minmax(0, 1fr));
@@ -422,6 +591,7 @@
 	.gf-nav-btn {
 		display: none;
 	}
+}
 }
 
 @media (max-width: 599px) {

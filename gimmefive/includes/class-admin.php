@@ -29,6 +29,9 @@ class GimmeFive_Admin {
 		add_action( 'admin_post_gimmefive_dismiss_setup', array( __CLASS__, 'handle_dismiss_setup' ) );
 		add_action( 'admin_post_gimmefive_save_design', array( __CLASS__, 'handle_save_design' ) );
 		add_action( 'admin_post_gimmefive_save_alerts', array( __CLASS__, 'handle_save_alerts' ) );
+		// Alerts tab buttons: send the weekly report now, and send a test Slack or webhook message.
+		add_action( 'admin_post_gimmefive_send_weekly_now', array( __CLASS__, 'handle_send_weekly_now' ) );
+		add_action( 'admin_post_gimmefive_test_chat', array( __CLASS__, 'handle_test_chat' ) );
 		add_action( 'admin_post_gimmefive_save_growth', array( __CLASS__, 'handle_save_growth' ) );
 		// Danger action: reset the gateway click counter on its own, outside the growth settings form.
 		add_action( 'admin_post_gimmefive_reset_clicks', array( __CLASS__, 'handle_reset_clicks' ) );
@@ -42,6 +45,9 @@ class GimmeFive_Admin {
 		add_action( 'admin_post_gimmefive_toggle_review', array( __CLASS__, 'handle_toggle_review' ) );
 		add_action( 'admin_post_gimmefive_toggle_verified', array( __CLASS__, 'handle_toggle_verified' ) );
 		add_action( 'admin_post_gimmefive_delete_review', array( __CLASS__, 'handle_delete_review' ) );
+		// Pin one review to the top, and act on many ticked reviews at once.
+		add_action( 'admin_post_gimmefive_toggle_pin', array( __CLASS__, 'handle_toggle_pin' ) );
+		add_action( 'admin_post_gimmefive_bulk_reviews', array( __CLASS__, 'handle_bulk_reviews' ) );
 		add_action( 'admin_post_gimmefive_restore_review', array( __CLASS__, 'handle_restore_review' ) );
 		add_action( 'admin_post_gimmefive_purge_review', array( __CLASS__, 'handle_purge_review' ) );
 		add_action( 'admin_post_gimmefive_delete_all_reviews', array( __CLASS__, 'handle_delete_all_reviews' ) );
@@ -512,8 +518,30 @@ class GimmeFive_Admin {
 		$raw       = isset( $_POST['alerts'] ) && is_array( $_POST['alerts'] ) ? wp_unslash( $_POST['alerts'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$sanitized = GimmeFive_Options::sanitize_alerts( $raw );
 		GimmeFive_Options::update_group( GimmeFive_Options::OPT_ALERTS, $sanitized );
+		// Move the weekly summary to the new day and hour, or stop it when it was turned off.
+		GimmeFive_Alerts::reschedule_weekly_cron();
+
+		// A chat address that was typed but rejected is saved as empty; say so instead of a plain "saved".
+		$typed_url = trim( (string) ( $raw['chat_url'] ?? '' ) );
+		if ( '' !== $typed_url && '' === $sanitized['chat_url'] ) {
+			self::redirect_with_notice( 'alerts', 'warning', __( 'Settings saved, but the Slack or webhook address was not kept. It must start with https:// and have no user name or password in it.', 'gimmefive' ) );
+		}
 
 		self::redirect_with_notice( 'alerts', 'success', __( 'Alert & Audit settings saved.', 'gimmefive' ) );
+	}
+
+	// Send the weekly report now to the saved weekly addresses (the button on the Alerts tab).
+	public static function handle_send_weekly_now(): void {
+		self::verify_admin_post( 'gimmefive_send_weekly_now' );
+		$res = GimmeFive_Alerts::send_weekly_report();
+		self::redirect_with_notice( 'alerts', $res['success'] ? 'success' : 'error', $res['message'] );
+	}
+
+	// Send a test message to the saved Slack or webhook address (the button on the Alerts tab).
+	public static function handle_test_chat(): void {
+		self::verify_admin_post( 'gimmefive_test_chat' );
+		$res = GimmeFive_Alerts::send_test_chat();
+		self::redirect_with_notice( 'alerts', $res['success'] ? 'success' : 'error', $res['message'] );
 	}
 
 	/**
@@ -757,6 +785,71 @@ class GimmeFive_Admin {
 		// A changed badge needs a fresh check against Google's full list.
 		delete_post_meta( $post_id, GimmeFive_Review_Watch::META_CHECK );
 		self::redirect_with_notice( 'reviews', 'success', $on ? __( 'Review marked as a real Google review (Verified Google badge on).', 'gimmefive' ) : __( 'Verified Google badge removed from this review.', 'gimmefive' ) );
+	}
+
+	/**
+	 * Pin or unpin one review from the row action link.
+	 */
+	public static function handle_toggle_pin(): void {
+		$post_id = absint( $_GET['review_id'] ?? 0 );
+		self::verify_admin_get( 'gimmefive_toggle_pin_' . $post_id );
+
+		$pin = '1' === (string) ( $_GET['pin'] ?? '0' );
+		if ( ! GimmeFive_Repository::set_pinned( $post_id, $pin ) ) {
+			self::redirect_with_notice( 'reviews', 'error', __( 'Could not update review.', 'gimmefive' ) );
+		}
+		self::redirect_with_notice( 'reviews', 'success', $pin ? __( 'Review pinned. It shows first wherever "Show pinned reviews first" is on.', 'gimmefive' ) : __( 'Review unpinned.', 'gimmefive' ) );
+	}
+
+	/**
+	 * Apply one action (show, hide, pin, unpin, badge on or off, remove) to every ticked review.
+	 */
+	public static function handle_bulk_reviews(): void {
+		self::verify_admin_post( 'gimmefive_bulk_reviews' );
+
+		$do  = sanitize_key( wp_unslash( (string) ( $_POST['bulk_do'] ?? '' ) ) );
+		$ids = isset( $_POST['review_ids'] ) && is_array( $_POST['review_ids'] ) ? array_map( 'absint', wp_unslash( $_POST['review_ids'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$ids = array_slice( array_unique( array_filter( $ids ) ), 0, 200 );
+
+		$actions = array( 'show', 'hide', 'pin', 'unpin', 'badge_on', 'badge_off', 'remove' );
+		if ( ! in_array( $do, $actions, true ) || empty( $ids ) ) {
+			self::redirect_with_notice( 'reviews', 'warning', __( 'Tick at least one review and choose an action.', 'gimmefive' ) );
+		}
+
+		$done = 0;
+		foreach ( $ids as $post_id ) {
+			// Only plugin reviews that are not already removed are changed.
+			if ( GIMMEFIVE_CPT !== get_post_type( $post_id ) || 'trash' === get_post_status( $post_id ) ) {
+				continue;
+			}
+			$ok = false;
+			if ( 'show' === $do || 'hide' === $do ) {
+				$ok = GimmeFive_Repository::set_visibility( $post_id, 'show' === $do );
+			} elseif ( 'pin' === $do || 'unpin' === $do ) {
+				$ok = GimmeFive_Repository::set_pinned( $post_id, 'pin' === $do );
+			} elseif ( 'badge_on' === $do || 'badge_off' === $do ) {
+				update_post_meta( $post_id, 'verified_google', 'badge_on' === $do ? '1' : '0' );
+				// A changed badge needs a fresh check against Google's full list.
+				delete_post_meta( $post_id, GimmeFive_Review_Watch::META_CHECK );
+				$ok = true;
+			} elseif ( 'remove' === $do ) {
+				$ok = GimmeFive_Repository::remove_review( $post_id );
+			}
+			if ( $ok ) {
+				++$done;
+			}
+		}
+
+		$message = sprintf(
+			/* translators: %d: number of reviews changed */
+			_n( '%d review updated.', '%d reviews updated.', $done, 'gimmefive' ),
+			$done
+		);
+		// Removed reviews can be brought back, so say where they went.
+		if ( 'remove' === $do && $done > 0 ) {
+			$message .= ' ' . __( 'Removed reviews stay on Google and can be restored from Removed reviews.', 'gimmefive' );
+		}
+		self::redirect_with_notice( 'reviews', $done > 0 ? 'success' : 'warning', $message );
 	}
 
 	/**

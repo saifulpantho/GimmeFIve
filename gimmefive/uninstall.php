@@ -57,6 +57,7 @@ if ( ! function_exists( 'gimmefive_uninstall_site' ) ) {
 		// Clear any scheduled cron hooks and temporary locks.
 		wp_clear_scheduled_hook( 'gimmefive_cron_sync' );
 		wp_clear_scheduled_hook( 'gimmefive_cron_audit' );
+		wp_clear_scheduled_hook( 'gimmefive_cron_weekly' );
 		delete_transient( 'gimmefive_sync_lock' );
 
 		// Delete all gimmefive_review posts (and any leftover legacy gr_review posts) in safe batches.

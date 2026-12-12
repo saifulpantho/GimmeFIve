@@ -1320,6 +1320,10 @@ class GimmeFive_Brownie_Bridge {
 		}
 		if ( 'all' === $section || 'alerts' === $section ) {
 			$data['alerts'] = GimmeFive_Options::get_group( GimmeFive_Options::OPT_ALERTS );
+			// The webhook address works like a password, so the agent only learns whether one is set.
+			if ( array_key_exists( 'chat_url', $data['alerts'] ) ) {
+				$data['alerts']['chat_url'] = '' !== (string) $data['alerts']['chat_url'] ? 'set' : '';
+			}
 		}
 		if ( 'all' === $section || 'growth' === $section ) {
 			$data['growth'] = GimmeFive_Options::get_group( GimmeFive_Options::OPT_GROWTH );
@@ -2125,7 +2129,8 @@ class GimmeFive_Brownie_Bridge {
 		}
 
 		$current = GimmeFive_Options::get_group( $option_map[ $section ] );
-		if ( ! array_key_exists( $field, $current ) || in_array( $field, array( 'last_audit_at', 'gateway_click_count' ), true ) ) {
+		// Timestamps are kept by the plugin, and the chat alert address can only be set by an admin in the Alerts tab.
+		if ( ! array_key_exists( $field, $current ) || in_array( $field, array( 'last_audit_at', 'last_weekly_at', 'chat_url', 'gateway_click_count' ), true ) ) {
 			return null;
 		}
 
@@ -2174,7 +2179,8 @@ class GimmeFive_Brownie_Bridge {
 
 		$key     = $option_map[ $section ];
 		$current = GimmeFive_Options::get_group( $key );
-		if ( ! array_key_exists( $field, $current ) || in_array( $field, array( 'last_audit_at', 'gateway_click_count' ), true ) ) {
+		// Timestamps are kept by the plugin, and the chat alert address can only be set by an admin in the Alerts tab.
+		if ( ! array_key_exists( $field, $current ) || in_array( $field, array( 'last_audit_at', 'last_weekly_at', 'chat_url', 'gateway_click_count' ), true ) ) {
 			return;
 		}
 

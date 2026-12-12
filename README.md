@@ -2,7 +2,7 @@
 
 A lightweight WordPress plugin that shows your Google reviews on your site, emails you about low-star reviews, and helps you invite more reviews with QR codes.
 
-**Version 1.8.0.** Feedback and bug reports are welcome.
+**Version 1.8.1.** Feedback and bug reports are welcome.
 
 ## Features
 
@@ -11,6 +11,9 @@ A lightweight WordPress plugin that shows your Google reviews on your site, emai
 - Display reviews with a shortcode, the block editor, or an Elementor widget (Free and Pro). Layouts include grid, carousel, list, compact badge and a floating corner widget.
 - Bare markup mode: the same HTML and class names with no plugin CSS, so you can style it all in Elementor, your theme or with AI. See `docs/design-reference.md`.
 - Email alerts for low-star reviews, and a missed-review audit against Google's total count.
+- A weekly summary email, and Slack or webhook messages for new reviews.
+- Review filters (hide empty or short reviews, hidden words and reviewers) and pinned favourites, without deleting anything.
+- A Reviews tab with a stats card, bulk actions and filters.
 - QR codes and a branded `/review-us/` page for collecting new reviews, with click counting.
 - Optional JSON-LD LocalBusiness schema for search engines (off by default on every site since 1.8.0; read the note on the Design tab before turning it on).
 - Optional Brownie companion plugin, so an AI assistant can manage reviews with dry-run previews and one-click Undo.
@@ -23,7 +26,7 @@ A lightweight WordPress plugin that shows your Google reviews on your site, emai
 
 ## Installation
 
-1. Download `gimmefive-v1.8.0.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
+1. Download `gimmefive-v1.8.1.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
 2. In WordPress, go to Plugins, then Add New, then Upload Plugin, and choose the zip. Or upload the `gimmefive` folder to `wp-content/plugins/`.
 3. Activate the plugin, then open GimmeFive in the admin menu.
 4. Enter your business (Place ID or Google review link), choose a sync provider, and run the first sync.
@@ -65,6 +68,10 @@ Common changes:
 - **Change the review card HTML:** `render_card()` in `gimmefive/includes/class-renderer.php`. Keep the class names listed under "Parts the script relies on" in the design reference.
 - **Add a shortcode option:** add it to the defaults in `handle_shortcode()` in `class-display.php`, then read it in `merge_attributes()` in `class-renderer.php`.
 - **Change admin screens:** the templates are in `gimmefive/views/`, the admin script is `assets/admin.js`.
+- **Change the weekly summary email:** `send_weekly_report()` in `gimmefive/includes/class-alerts.php`. The numbers come from `get_dashboard_stats()` in `class-repository.php`.
+- **Change the Slack or webhook message:** `chat_payload_one()` and `chat_payload_many()` in `class-alerts.php`.
+- **Change the stats card on the Reviews tab:** the top of the list section in `gimmefive/views/tab-reviews.php`.
+- **Change which reviews the filters hide:** `build_query_filters()` in `class-renderer.php` (the website) and `filter_reason()` (the label on the Reviews tab).
 
 Common settings:
 
@@ -76,6 +83,9 @@ Common settings:
 - The setting "My site is behind Cloudflare" (Growth tab) makes the review-us page read Cloudflare's visitor address, only for requests from Cloudflare's own addresses. The filter `gimmefive_cloudflare_ip_ranges` changes that address list (the built-in list is copied from https://www.cloudflare.com/ips/).
 - The setting "When Google changes a review" (Alerts tab) decides what a sync does when a reviewer edits a review on Google: update and notify (default), ask first, or notify only. Reviews typed in or imported are never changed by a sync.
 - Verified Google badges are checked only by a full SerpApi history import, because the regular SerpApi sync sees only the newest page and the Places API only about 5 reviews.
+- Review filters (Design tab) only change what the website shows. Hidden reviews stay on the Reviews tab with a "Hidden by filter" label, and the average still counts them.
+- The weekly summary email (Alerts tab) goes only to the weekly report addresses, at the chosen day and hour in the site's time zone. WordPress sends it on the first visit after that time, so a quiet site may send it a little later.
+- Slack or webhook alerts (Alerts tab) need an https address. Messages are sent with `wp_safe_remote_post`, which refuses local and private network addresses. When more than 5 matching reviews arrive at once, one summary message is sent instead. The Brownie agent tools cannot set or read this address.
 - The filter `gimmefive_gateway_hourly_ceiling` changes how many new visitors the review-us page records per hour (default 300).
 - The filter `gimmefive_import_outside_webroot` (return `false`) keeps import files in the uploads folder instead of the system temp folder.
 
@@ -87,10 +97,12 @@ Brownie approves companion plugins by file path (`gimmefive/gimmefive.php`), so 
 
 ## External services
 
-GimmeFive contacts external services only when an administrator starts a sync, business search or history import, when scheduled background syncs run, or when WordPress checks for plugin updates. Visitors to your site never trigger external calls.
+GimmeFive contacts external services only when an administrator starts a sync, business search or history import, when scheduled background syncs run, when WordPress checks for plugin updates, or when you turn on Slack or webhook alerts. Visitors to your site never trigger external calls.
 
 - **SerpApi** (`https://serpapi.com/`): used for business search and reviews. Sends your search query, Place ID and your SerpApi key. [Terms](https://serpapi.com/terms) · [Privacy](https://serpapi.com/privacy)
 - **Google Places API (New)** (`https://places.googleapis.com/`): used for business search and details. Sends your search query, Place ID and your Google API key. [Google Terms](https://policies.google.com/terms) · [Google Privacy](https://policies.google.com/privacy)
+
+- **Slack or your own webhook** (the https address you enter on the Alerts tab): only when you turn on Slack or webhook alerts, or press Send a test message. Sends the new review's reviewer name, rating, text, date and source, your site name and the address of your Reviews tab.
 
 - **GitHub** (`https://api.github.com/`): used by the built-in update checker to ask for the latest release of this repository, at most once an hour. It sends no site data, only a User-Agent with the plugin version. Turn it off with `GIMMEFIVE_DISABLE_UPDATER`.
 

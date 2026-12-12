@@ -4,7 +4,7 @@ Tags: google reviews, reviews, schema, qr code, elementor
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,10 @@ With custom attributes (also supports `[gimme_five_reviews]` alias):
 
     [gimmefive_reviews layout="carousel" min_rating="4" limit="6" columns="3" theme="light" sort="newest" load_more="0" keyword="friendly"]
 
+Filters, pinning, carousel dots and the Auto light/dark theme (each one overrides the Design tab default):
+
+    [gimmefive_reviews layout="carousel" theme="auto" hide_empty="1" min_length="40" pinned_first="1" dots="1"]
+
 Bare markup (same gf-* class names, no plugin CSS, for styling it yourself):
 
     [gimmefive_reviews layout="grid" markup="bare"]
@@ -85,7 +89,27 @@ This plugin connects to external APIs solely when initiated by a site administra
      * Google Terms of Service: https://policies.google.com/terms
      * Google Privacy Policy: https://policies.google.com/privacy
 
+3. **Slack or your own webhook** (the https address you enter on the Alerts tab)
+   * **Purpose:** Only when you turn on Slack or webhook alerts, or press Send a test message, to post new reviews to a Slack channel or another app.
+   * **Data Sent:** The new review's reviewer name, rating, text, date and source, your site name, and the address of your Reviews tab.
+   * **Terms & Privacy:** Those of the service you choose, for example Slack: https://slack.com/terms-of-service and https://slack.com/trust/privacy/privacy-policy
+
 == Changelog ==
+
+= 1.8.1 =
+* Security hardening.
+* New: the average rating shows part-filled stars (for example 4.6 fills most of the fifth star).
+* New: review filters on the Design tab: hide reviews with no text, set a minimum length, hide reviews that contain certain words or come from certain reviewers. Filters only change what the website shows; nothing is deleted and the average is not changed.
+* New: pin favourite reviews so they show first (Pin link and bulk action on the Reviews tab).
+* New: carousel dots and a "Reviews 1 to 3 of 12" counter, with arrows that stop at the ends.
+* New: Auto theme that follows the visitor's light or dark setting.
+* New: layouts adapt to the space they are in, so a widget in a narrow sidebar shows one column.
+* New: Reviews tab shows the list first, with a stats card (average and 30-day trend, new this month, share link and QR visits, low ratings without a reply), bulk actions, and rating, reply, pinned and sort filters.
+* New: weekly summary email at a day and hour you choose, sent only to the addresses you set.
+* New: Slack or webhook alerts for new reviews at or under a star rating, with optional 5-star posts.
+* New: shortcode, block and Elementor options hide_empty, min_length, pinned_first and dots, and theme="auto".
+* Change: review text is cut at a whole word, the empty widget message is shown only to editors, and keyboard and screen reader support is better (Read more, carousel, floating widget).
+* Change: share link and QR visits are also counted per month from this version on.
 
 = 1.8.0 =
 * Security hardening.
