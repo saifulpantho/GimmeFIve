@@ -15,6 +15,9 @@ class GimmeFive_Gateway {
 	// Seconds before the same visitor can add another counted hit (30 minutes).
 	private const HIT_WINDOW = 1800;
 
+	// Most new visitors counted in one hour; real QR traffic stays far below this.
+	private const HOURLY_CEILING = 300;
+
 	/**
 	 * Register rewrite rules, query vars, and template interception.
 	 */
@@ -150,24 +153,45 @@ class GimmeFive_Gateway {
 	}
 
 	/**
-	 * Build the transient key that marks one visitor as already counted (IP plus user agent).
+	 * Build the key that marks one visitor as already counted (IP only, so changing the browser string does not add a count).
 	 */
-	public static function visitor_key( string $ip, string $user_agent ): string {
-		return 'gimmefive_gw_' . md5( $ip . '|' . $user_agent );
+	public static function visitor_key( string $ip ): string {
+		return 'gimmefive_gw_' . md5( $ip );
 	}
 
 	/**
-	 * Mark this visitor as counted for the window; return false if they were already counted.
+	 * Mark this visitor as counted for the window; return false if they were already counted or the hourly ceiling is reached.
 	 */
 	private static function claim_visitor_slot(): bool {
+		// A request with no browser string is a script, not a customer.
+		$ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
+		if ( '' === trim( $ua ) ) {
+			return false;
+		}
+
+		// Sites behind a proxy can pass the real visitor IP through this filter (for example from CF-Connecting-IP).
 		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
-		$ua  = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['HTTP_USER_AGENT'] ) ) : '';
-		$key = self::visitor_key( $ip, $ua );
+		$ip  = (string) apply_filters( 'gimmefive_gateway_visitor_ip', $ip );
+		$key = self::visitor_key( $ip );
+
+		// With a persistent object cache, nothing is written to wp_options at all.
+		if ( wp_using_ext_object_cache() ) {
+			return (bool) wp_cache_add( $key, 1, 'gimmefive', self::HIT_WINDOW );
+		}
 
 		// Already counted in the last window.
 		if ( false !== get_transient( $key ) ) {
 			return false;
 		}
+
+		// Stop storing new visitor rows once the hourly ceiling is reached, so a flood cannot grow the table.
+		$hour_key = 'gimmefive_gw_hour_' . gmdate( 'YmdH' );
+		$in_hour  = absint( get_transient( $hour_key ) );
+		$ceiling  = max( 1, absint( apply_filters( 'gimmefive_gateway_hourly_ceiling', self::HOURLY_CEILING ) ) );
+		if ( $in_hour >= $ceiling ) {
+			return false;
+		}
+		set_transient( $hour_key, $in_hour + 1, HOUR_IN_SECONDS );
 		set_transient( $key, 1, self::HIT_WINDOW );
 		return true;
 	}
@@ -206,7 +230,7 @@ class GimmeFive_Gateway {
 		}
 		$ua = sanitize_text_field( wp_unslash( (string) $_SERVER['HTTP_USER_AGENT'] ) );
 		return 1 === preg_match(
-			'/bot|crawl|spider|WhatsApp|facebookexternalhit|Slackbot|Twitterbot|LinkedInBot|Discordbot|TelegramBot/i',
+			'/bot|crawl|spider|preview|curl|wget|python-requests|WhatsApp|facebookexternalhit|Slackbot|Twitterbot|LinkedInBot|Discordbot|TelegramBot/i',
 			$ua
 		);
 	}

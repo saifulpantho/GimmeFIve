@@ -234,6 +234,21 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 			)
 		);
 
+		// Bare markup prints plain HTML with the gf-* classes and no plugin CSS, so it can be styled in Elementor or with AI.
+		$this->add_control(
+			'markup',
+			array(
+				'label'       => __( 'Markup', 'gimmefive' ),
+				'type'        => Controls_Manager::SELECT,
+				'default'     => '',
+				'options'     => array(
+					''     => __( 'Styled (plugin CSS)', 'gimmefive' ),
+					'bare' => __( 'Bare HTML (no plugin CSS)', 'gimmefive' ),
+				),
+				'description' => __( 'Bare HTML keeps the gf-* class names but loads no plugin styles. The Style tab controls do not apply in this mode.', 'gimmefive' ),
+			)
+		);
+
 		$this->end_controls_section();
 
 		$this->start_controls_section(
@@ -1109,6 +1124,11 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 
 		if ( isset( $s['dates'] ) && '' !== (string) $s['dates'] ) {
 			$atts['dates'] = (string) $s['dates'];
+		}
+
+		// Pass the markup mode through; the renderer treats anything but "bare" as styled.
+		if ( 'bare' === (string) ( $s['markup'] ?? '' ) ) {
+			$atts['markup'] = 'bare';
 		}
 
 		echo GimmeFive_Renderer::render( $atts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

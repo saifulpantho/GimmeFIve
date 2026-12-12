@@ -2,16 +2,17 @@
 
 A lightweight WordPress plugin that shows your Google reviews on your site, emails you about low-star reviews, and helps you invite more reviews with QR codes.
 
-**Version 1.7.0.** Feedback and bug reports are welcome.
+**Version 1.8.0.** Feedback and bug reports are welcome.
 
 ## Features
 
 - Sync Google reviews through SerpApi or the Google Places API (New), with optional full history import.
 - Import reviews from CSV or JSON, export a CSV backup, or add reviews by hand.
 - Display reviews with a shortcode, the block editor, or an Elementor widget (Free and Pro). Layouts include grid, carousel, list, compact badge and a floating corner widget.
+- Bare markup mode: the same HTML and class names with no plugin CSS, so you can style it all in Elementor, your theme or with AI. See `docs/design-reference.md`.
 - Email alerts for low-star reviews, and a missed-review audit against Google's total count.
 - QR codes and a branded `/review-us/` page for collecting new reviews, with click counting.
-- JSON-LD LocalBusiness schema for search engines.
+- Optional JSON-LD LocalBusiness schema for search engines (off by default on new sites; read the note on the Design tab first).
 - Optional Brownie companion plugin, so an AI assistant can manage reviews with dry-run previews and one-click Undo.
 
 ## Requirements
@@ -22,7 +23,7 @@ A lightweight WordPress plugin that shows your Google reviews on your site, emai
 
 ## Installation
 
-1. Download `gimmefive-v1.7.0.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
+1. Download `gimmefive-v1.8.0.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
 2. In WordPress, go to Plugins, then Add New, then Upload Plugin, and choose the zip. Or upload the `gimmefive` folder to `wp-content/plugins/`.
 3. Activate the plugin, then open GimmeFive in the admin menu.
 4. Enter your business (Place ID or Google review link), choose a sync provider, and run the first sync.
@@ -34,12 +35,14 @@ Pre-releases (betas) and drafts are never offered. To switch updates off, add `d
 
 ## Folder layout
 
-- `gimmefive/`: the plugin itself. WordPress needs only this folder.
+- `gimmefive/`: the plugin itself. This is the folder you upload; WordPress needs only this folder.
+- `docs/design-reference.md`: every class name, CSS variable and data attribute the front end prints, with starter CSS. Paste it into an AI chat to get CSS for your design. Not part of the plugin.
+- `README.md` and `LICENSE`: this file and the licence. Not uploaded.
 
 Main files inside `gimmefive/`:
 
 - `gimmefive.php`: the main file. It holds the plugin version.
-- `readme.txt`: the WordPress readme and the changelog.
+- `readme.txt`: the WordPress readme and the changelog. It stays inside `gimmefive/` because the WordPress.org plugin directory reads it from there.
 - `uninstall.php`: runs when the plugin is deleted.
 - `includes/`: PHP classes, one per job: sync, alerts, repository, importer, gateway, options, admin, display, renderer, Brownie bridge, QR and schema.
 - `views/`: templates for the admin tabs.
@@ -56,11 +59,22 @@ You can change the plugin without any special tools. Follow these steps.
 5. Build the zip by hand. Copy the `gimmefive` folder, zip it, and name the zip `gimmefive-vX.Y.Z.zip`.
 6. Open the zip and check that the first folder inside it is `gimmefive`.
 
+Common changes:
+
+- **Change how the reviews look:** set the widget or shortcode to bare markup and write your own CSS using `docs/design-reference.md`, or override the `--gf-*` variables on `.gf-wrap`. The plugin's own styles are in `gimmefive/assets/frontend.css`.
+- **Change the review card HTML:** `render_card()` in `gimmefive/includes/class-renderer.php`. Keep the class names listed under "Parts the script relies on" in the design reference.
+- **Add a shortcode option:** add it to the defaults in `handle_shortcode()` in `class-display.php`, then read it in `merge_attributes()` in `class-renderer.php`.
+- **Change admin screens:** the templates are in `gimmefive/views/`, the admin script is `assets/admin.js`.
+
 Common settings:
 
-- API keys can be set in `wp-config.php`: `define( 'GIMMEFIVE_SERPAPI_KEY', '...' );` or `define( 'GIMMEFIVE_PLACES_API_KEY', '...' );`.
+- API keys can be set in `wp-config.php` (recommended, so they are not stored in the database): `define( 'GIMMEFIVE_SERPAPI_KEY', '...' );` or `define( 'GIMMEFIVE_PLACES_API_KEY', '...' );`.
 - The filter `gimmefive_bridge_sync_cooldown` changes the Brownie sync cooldown.
 - The filter `gimmefive_avatar_hosts` changes the allowed reviewer photo hosts.
+- The filter `gimmefive_reviews_in_rest` (return `true`) shows reviews in the WordPress REST API again. Off by default, because the API is public.
+- The filter `gimmefive_gateway_visitor_ip` lets you give the real visitor IP when the site is behind a proxy or CDN, so the review-us page counts visitors correctly.
+- The filter `gimmefive_gateway_hourly_ceiling` changes how many new visitors the review-us page records per hour (default 300).
+- The filter `gimmefive_import_outside_webroot` (return `false`) keeps import files in the uploads folder instead of the system temp folder.
 
 ## Optional: Brownie integration
 

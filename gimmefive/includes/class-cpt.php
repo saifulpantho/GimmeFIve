@@ -25,6 +25,28 @@ class GimmeFive_CPT {
 		add_filter( 'elementor/utils/get_public_post_types', array( __CLASS__, 'allow_elementor_loop_cpt' ) );
 		add_action( 'elementor/query/gimmefive_reviews', array( __CLASS__, 'filter_elementor_query' ) );
 		add_action( 'elementor/query/gr_reviews', array( __CLASS__, 'filter_elementor_query' ) );
+
+		// Keep the is_visible flag in step when a review is published or hidden outside the plugin screens.
+		add_action( 'transition_post_status', array( __CLASS__, 'sync_visibility_meta' ), 10, 3 );
+	}
+
+	/**
+	 * Match the is_visible flag to the post status whenever a review moves between published and not published.
+	 *
+	 * @param string  $new_status New post status.
+	 * @param string  $old_status Old post status.
+	 * @param WP_Post $post       The review post.
+	 */
+	public static function sync_visibility_meta( $new_status, $old_status, $post ): void {
+		// Only our own reviews, and only real status changes.
+		if ( ! $post instanceof WP_Post || GIMMEFIVE_CPT !== $post->post_type || $new_status === $old_status ) {
+			return;
+		}
+		// Auto-drafts and trashing are handled elsewhere.
+		if ( in_array( $new_status, array( 'auto-draft', 'inherit' ), true ) ) {
+			return;
+		}
+		update_post_meta( $post->ID, 'is_visible', 'publish' === $new_status ? '1' : '0' );
 	}
 
 	/**
@@ -62,7 +84,7 @@ class GimmeFive_CPT {
 	}
 
 	/**
-	 * Register the non-public gimmefive_review Custom Post Type with REST support.
+	 * Register the non-public gimmefive_review Custom Post Type (REST only when the gimmefive_reviews_in_rest filter allows it).
 	 */
 	public static function register_post_type(): void {
 		$labels = array(
@@ -84,7 +106,8 @@ class GimmeFive_CPT {
 				'exclude_from_search' => true,
 				'show_ui'             => true,
 				'show_in_menu'        => false,
-				'show_in_rest'        => true,
+				// Reviews stay out of the public REST API unless a site turns it on with this filter (review content is Google's).
+				'show_in_rest'        => (bool) apply_filters( 'gimmefive_reviews_in_rest', false ),
 				'rest_base'           => 'gimmefive-reviews',
 				'supports'            => array( 'title', 'editor', 'custom-fields' ),
 				// Own capability names for reviews, so they are separate from normal posts.

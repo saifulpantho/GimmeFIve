@@ -30,7 +30,8 @@
 			load_more: { type: 'boolean', default: false },
 			show_avatars: { type: 'string', default: '' },
 			show_header: { type: 'string', default: '' },
-			excerpt_limit: { type: 'string', default: '' }
+			excerpt_limit: { type: 'string', default: '' },
+			markup: { type: 'string', default: '' }
 		},
 
 		edit: function (props) {
@@ -159,6 +160,17 @@
 								{ label: __('Hide dates', 'gimmefive'), value: 'hide' }
 							],
 							onChange: function (v) { setAttributes({ dates: v }); }
+						}),
+						// Styled output or bare HTML with no plugin CSS.
+						el(SelectControl, {
+							label: __('Markup', 'gimmefive'),
+							value: attrs.markup || '',
+							options: [
+								{ label: __('Styled (plugin CSS)', 'gimmefive'), value: '' },
+								{ label: __('Bare HTML (no plugin CSS)', 'gimmefive'), value: 'bare' }
+							],
+							help: __('Bare HTML keeps the gf-* class names but loads no plugin styles.', 'gimmefive'),
+							onChange: function (v) { setAttributes({ markup: v }); }
 						}),
 						// Extra CSS class names so this block can be styled from the Custom CSS box.
 						el(TextControl, {

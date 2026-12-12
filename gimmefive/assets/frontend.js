@@ -70,6 +70,7 @@
 		}
 	});
 
+	// Ask the server for the next page of review cards and add them under the current ones.
 	function handleLoadMore(btn) {
 		var cfg = window.gimmeFiveFrontend;
 		if (!cfg || !cfg.ajaxUrl) {
@@ -94,12 +95,9 @@
 		var body = new URLSearchParams();
 		body.append('action', 'gimmefive_load_more_reviews');
 		body.append('page', String(nextPage));
-		body.append('limit', btn.getAttribute('data-limit') || '9');
-		body.append('min_rating', btn.getAttribute('data-min-rating') || '1');
-		body.append('keyword', btn.getAttribute('data-keyword') || '');
-		body.append('sort', btn.getAttribute('data-sort') || 'newest');
-		body.append('show_avatars', btn.getAttribute('data-show-avatars') || '1');
-		body.append('excerpt_limit', btn.getAttribute('data-excerpt-limit') || '160');
+		// Send the signed widget settings exactly as the page printed them; the server rejects anything else.
+		body.append('args', btn.getAttribute('data-args') || '');
+		body.append('sig', btn.getAttribute('data-sig') || '');
 
 		fetch(cfg.ajaxUrl, {
 			method: 'POST',

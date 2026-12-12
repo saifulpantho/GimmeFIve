@@ -135,6 +135,10 @@ class GimmeFive_Repository {
 		if ( (int) get_option( self::OPT_HASH_VERSION, 0 ) >= self::HASH_VERSION ) {
 			return;
 		}
+		// Run only in the admin, cron or WP-CLI (where syncs and imports happen), never on visitor page loads.
+		if ( ! self::is_back_office_request() ) {
+			return;
+		}
 		// Prevent two requests from running the upgrade at the same time.
 		if ( false === get_transient( 'gimmefive_hash_migrating' ) ) {
 			set_transient( 'gimmefive_hash_migrating', 1, 5 * MINUTE_IN_SECONDS );
@@ -192,6 +196,13 @@ class GimmeFive_Repository {
 			update_option( 'gimmefive_hash_cursor', $cursor, false );
 		}
 		delete_transient( 'gimmefive_hash_migrating' );
+	}
+
+	/**
+	 * Tell whether this request is an admin screen, a cron run or WP-CLI, where slow one-time upgrades may run.
+	 */
+	private static function is_back_office_request(): bool {
+		return is_admin() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI );
 	}
 
 	/**
@@ -299,6 +310,10 @@ class GimmeFive_Repository {
 		if ( get_option( 'gimmefive_verified_migrated' ) ) {
 			return;
 		}
+		// Run only in the admin, cron or WP-CLI, never on visitor page loads.
+		if ( ! self::is_back_office_request() ) {
+			return;
+		}
 
 		$started = time();
 		$ids     = get_posts(
@@ -319,9 +334,11 @@ class GimmeFive_Repository {
 				$done = false;
 				break;
 			}
-			// Only reviews with no verified flag yet are set to '1'; reviews already flagged are left as they are.
+			// Only reviews with no verified flag yet are touched; reviews already flagged are left as they are.
 			if ( ! metadata_exists( 'post', $id, 'verified_google' ) ) {
-				update_post_meta( $id, 'verified_google', '1' );
+				// Only reviews that came from a Google sync are marked verified; CSV, manual and AI reviews are marked not verified.
+				$from_google = in_array( (string) get_post_meta( $id, 'source', true ), array( 'serpapi', 'places_api' ), true );
+				update_post_meta( $id, 'verified_google', $from_google ? '1' : '0' );
 			}
 		}
 
@@ -613,13 +630,21 @@ class GimmeFive_Repository {
 		$author_name    = sanitize_text_field( (string) ( $data['author_name'] ?? get_post_meta( $post_id, 'author_name', true ) ) );
 		$rating         = max( 1, min( 5, absint( $data['rating'] ?? get_post_meta( $post_id, 'rating', true ) ) ) );
 		$review_text    = sanitize_textarea_field( (string) ( $data['review_text'] ?? get_post_meta( $post_id, 'review_text', true ) ) );
-		$review_date    = self::normalize_datetime( (string) ( $data['review_date'] ?? get_post_meta( $post_id, 'review_date', true ) ) );
-		$owner_reply    = sanitize_textarea_field( (string) ( $data['owner_reply'] ?? '' ) );
+		// An empty or missing date keeps the stored date, so clearing the field never resets it to now.
+		$review_date    = '' === trim( (string) ( $data['review_date'] ?? '' ) )
+			? (string) get_post_meta( $post_id, 'review_date', true )
+			: self::normalize_datetime( (string) $data['review_date'] );
+		// A review that never had a date gets today's date once.
+		if ( '' === $review_date ) {
+			$review_date = self::normalize_datetime( '' );
+		}
+		// Fields the caller leaves out keep their stored values instead of being wiped.
+		$owner_reply    = sanitize_textarea_field( (string) ( $data['owner_reply'] ?? get_post_meta( $post_id, 'owner_reply', true ) ) );
 		$existing_reply = (string) get_post_meta( $post_id, 'owner_reply', true );
 		$existing_rdate = (string) get_post_meta( $post_id, 'reply_date', true );
 		$provided_rdate = trim( (string) ( $data['reply_date'] ?? '' ) );
-		$keyword_tags   = sanitize_text_field( (string) ( $data['keyword_tags'] ?? '' ) );
-		$is_visible     = ! empty( $data['is_visible'] );
+		$keyword_tags   = sanitize_text_field( (string) ( $data['keyword_tags'] ?? get_post_meta( $post_id, 'keyword_tags', true ) ) );
+		$is_visible     = array_key_exists( 'is_visible', $data ) ? ! empty( $data['is_visible'] ) : 'publish' === $post->post_status;
 
 		// Note whether the owner changed a content field, so the review can be marked as hand-edited.
 		$content_changed = (string) get_post_meta( $post_id, 'author_name', true ) !== $author_name
@@ -1018,10 +1043,15 @@ class GimmeFive_Repository {
 		$total_count  = absint( $summary['google_total_count'] ?? 0 );
 		$avg_rating   = (float) ( $summary['google_avg_rating'] ?? 0.0 );
 
-		// Fall back to local ratings (published, visible, verified reviews only) if Google summary has not been synced yet.
-		if ( 0 === $total_count && $stored_count > 0 ) {
+		// Fall back to local ratings (published, visible, verified reviews only) if Google summary has not been synced yet,
+		// but only when at least one such review exists, so the site never shows a made-up 5.0 with 0 reviews.
+		if ( 0 === $total_count && (int) $local['count'] > 0 ) {
 			$total_count = (int) $local['count'];
-			$avg_rating  = $local['avg'] > 0 ? (float) $local['avg'] : 5.0;
+			$avg_rating  = (float) $local['avg'];
+		}
+		// With no count at all, the average is 0 and the templates hide the stars.
+		if ( 0 === $total_count ) {
+			$avg_rating = 0.0;
 		}
 
 		return array(

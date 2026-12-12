@@ -4,7 +4,7 @@ Tags: google reviews, reviews, schema, qr code, elementor
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.7.0
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,10 @@ With custom attributes (also supports `[gimme_five_reviews]` alias):
 
     [gimmefive_reviews layout="carousel" min_rating="4" limit="6" columns="3" theme="light" sort="newest" load_more="0" keyword="friendly"]
 
+Bare markup (same gf-* class names, no plugin CSS, for styling it yourself):
+
+    [gimmefive_reviews layout="grid" markup="bare"]
+
 Loop helper shortcodes (for custom Elementor Pro Loop Grids and Gutenberg Query Loops):
 
     [gimmefive_review_stars]
@@ -82,6 +86,21 @@ This plugin connects to external APIs solely when initiated by a site administra
      * Google Privacy Policy: https://policies.google.com/privacy
 
 == Changelog ==
+
+= 1.8.0 =
+* Security: Load More now only serves the settings the widget on the page asked for, so visitors can no longer make the site store a new copy of the reviews for every keyword they try.
+* Security: the review-us page counts each visitor once and caps how many new visitor records it adds in an hour, so a script cannot fill the database or inflate the click count.
+* Security: the Brownie summary-update tool now needs an administrator, and review text sent to an AI is marked as public text that is not instructions.
+* Security: review content is no longer exposed through the WordPress REST API (a filter turns it back on if you need it).
+* Fix: the built-in updater now matches this repository's real name, so updates download again.
+* Fix: with no reviews yet, the badge, summary bar and floating button no longer show a 5.0 score.
+* Fix: Load More pages now use the same date style as the first page.
+* Fix: editing a review without a reply, tags, visibility or date keeps the stored values instead of clearing them.
+* Fix: changing the business resets the saved Google Maps link, and unused reviewer photos are cleaned up weekly.
+* Fix: Maps links on country Google domains (for example google.co.uk) are accepted, and an invalid Place ID gives a clear error.
+* New: Bare markup mode for the shortcode (markup="bare"), block and Elementor widget. It prints the same gf-* classes with no plugin CSS, so you can style everything yourself.
+* New sites start with review schema switched off, with a note about Google's rules for self-hosted review stars. Existing sites keep their setting.
+* Imports use a temporary folder outside the website folder where the server allows it.
 
 = 1.7.0 =
 * New look for the admin screens: soft Google blue, green, yellow and red, rounder cards, gentle shadows and light animation (switched off for people who prefer reduced motion).

@@ -18,8 +18,13 @@ class GimmeFive_Renderer {
 		$design = GimmeFive_Options::get_group( GimmeFive_Options::OPT_DESIGN );
 		$args   = self::merge_attributes( $atts, $design );
 
-		// Ensure frontend stylesheet & script load only on pages that render reviews.
-		GimmeFive_Display::enqueue_frontend_assets();
+		// Bare markup loads only the script; styled output loads the stylesheet too (only on pages that render reviews).
+		$is_bare = 'bare' === $args['markup'];
+		if ( $is_bare ) {
+			GimmeFive_Display::enqueue_frontend_script();
+		} else {
+			GimmeFive_Display::enqueue_frontend_assets();
+		}
 
 		$summary = GimmeFive_Repository::get_effective_summary();
 
@@ -45,29 +50,33 @@ class GimmeFive_Renderer {
 			&& $result['max_pages'] > 1;
 
 		if ( $show_load_more ) {
-			GimmeFive_Display::localize_load_more_script();
+			GimmeFive_Display::localize_load_more_script( ! $is_bare );
 		}
 
-		$classes = array(
-			'gf-wrap',
-			'gf-theme-' . $args['theme'],
-			'gf-layout-' . $args['layout'],
-			$args['card_shadow'] ? 'gf-has-shadow' : 'gf-no-shadow',
-		);
+		// Bare markup keeps the layout class as a hook but drops the theme and shadow classes.
+		$classes = $is_bare
+			? array( 'gf-wrap', 'gf-bare', 'gf-layout-' . $args['layout'] )
+			: array(
+				'gf-wrap',
+				'gf-theme-' . $args['theme'],
+				'gf-layout-' . $args['layout'],
+				$args['card_shadow'] ? 'gf-has-shadow' : 'gf-no-shadow',
+			);
 		// Owner class(es) let one page style this widget differently; they are already cleaned.
 		if ( '' !== (string) ( $args['extra_class'] ?? '' ) ) {
 			$classes[] = (string) $args['extra_class'];
 		}
 		// The gf-custom hook only appears when owner CSS exists, so it is a reliable target.
-		if ( ! empty( $design['custom_css'] ) ) {
+		if ( ! empty( $design['custom_css'] ) && ! $is_bare ) {
 			$classes[] = 'gf-custom';
 		}
 
-		$style_vars = self::build_css_vars( $args );
+		// Bare markup prints no inline CSS variables; the column count is kept as a data attribute for custom CSS.
+		$style_attr = $is_bare ? '' : ' style="' . esc_attr( self::build_css_vars( $args ) ) . '"';
 
 		ob_start();
 		?>
-		<div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>" style="<?php echo esc_attr( $style_vars ); ?>" data-gf-layout="<?php echo esc_attr( $args['layout'] ); ?>">
+		<div class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>"<?php echo $style_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> data-gf-layout="<?php echo esc_attr( $args['layout'] ); ?>" data-gf-columns="<?php echo esc_attr( (string) $args['columns'] ); ?>">
 			<?php if ( ! empty( $args['show_header'] ) ) : ?>
 				<?php echo self::render_summary_bar( $summary, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<?php endif; ?>
@@ -88,17 +97,28 @@ class GimmeFive_Renderer {
 				</div>
 				<?php if ( $show_load_more ) : ?>
 					<div class="gf-load-more-wrap">
+						<?php
+						// The Load More settings are signed here, so the public endpoint only serves what this widget asked for.
+						$lm_signed = GimmeFive_Display::sign_load_more_args(
+							array(
+								'limit'         => (int) $args['limit'],
+								'min_rating'    => (int) $args['min_rating'],
+								'keyword'       => (string) $args['keyword'],
+								'sort'          => (string) $args['sort'],
+								'show_avatars'  => $args['show_avatars'] ? 1 : 0,
+								'excerpt_limit' => (int) $args['excerpt_limit'],
+								'date_display'  => (string) $args['date_display'],
+								'markup'        => (string) ( $args['markup'] ?? 'styled' ),
+							)
+						);
+						?>
 						<button
 							type="button"
 							class="gf-load-more-btn"
 							data-page="1"
 							data-max-pages="<?php echo esc_attr( (string) $result['max_pages'] ); ?>"
-							data-limit="<?php echo esc_attr( (string) $args['limit'] ); ?>"
-							data-min-rating="<?php echo esc_attr( (string) $args['min_rating'] ); ?>"
-							data-keyword="<?php echo esc_attr( (string) $args['keyword'] ); ?>"
-							data-sort="<?php echo esc_attr( (string) $args['sort'] ); ?>"
-							data-show-avatars="<?php echo $args['show_avatars'] ? '1' : '0'; ?>"
-							data-excerpt-limit="<?php echo esc_attr( (string) $args['excerpt_limit'] ); ?>"
+							data-args="<?php echo esc_attr( $lm_signed['args'] ); ?>"
+							data-sig="<?php echo esc_attr( $lm_signed['sig'] ); ?>"
 						>
 							<?php esc_html_e( 'Load More Reviews', 'gimmefive' ); ?>
 						</button>
@@ -184,9 +204,14 @@ class GimmeFive_Renderer {
 		<div class="<?php echo esc_attr( implode( ' ', $float_classes ) ); ?>" style="<?php echo esc_attr( $vars ); ?>">
 			<button type="button" class="gf-floating-pill" aria-expanded="false" aria-controls="gf-floating-drawer">
 				<span class="gf-google-g" aria-hidden="true"><?php echo self::google_g_svg( 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-				<span class="gf-floating-score"><?php echo esc_html( number_format( (float) $summary['avg_rating'], 1 ) ); ?></span>
-				<span class="gf-stars-inline"><?php echo self::render_stars( (int) round( (float) $summary['avg_rating'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-				<span class="gf-floating-count">(<?php echo esc_html( number_format_i18n( (int) $summary['total_count'] ) ); ?>)</span>
+				<?php // With no reviews counted yet, show a plain label instead of a score and stars. ?>
+				<?php if ( (int) $summary['total_count'] > 0 ) : ?>
+					<span class="gf-floating-score"><?php echo esc_html( number_format( (float) $summary['avg_rating'], 1 ) ); ?></span>
+					<span class="gf-stars-inline"><?php echo self::render_stars( (int) round( (float) $summary['avg_rating'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+					<span class="gf-floating-count">(<?php echo esc_html( number_format_i18n( (int) $summary['total_count'] ) ); ?>)</span>
+				<?php else : ?>
+					<span class="gf-floating-score"><?php esc_html_e( 'Reviews', 'gimmefive' ); ?></span>
+				<?php endif; ?>
 			</button>
 			<div id="gf-floating-drawer" class="gf-floating-drawer" hidden>
 				<div class="gf-floating-drawer-head">
@@ -223,36 +248,45 @@ class GimmeFive_Renderer {
 	 * @param array<string, mixed> $summary Place summary stats.
 	 */
 	private static function render_badge( array $args, array $summary ): string {
+		$is_bare   = 'bare' === ( $args['markup'] ?? '' );
 		$vars      = self::build_css_vars( $args );
 		$write_url = GimmeFive_Options::get_google_write_review_url();
 		$maps_url  = ! empty( $summary['google_maps_uri'] ) ? (string) $summary['google_maps_uri'] : $write_url;
 		$design    = GimmeFive_Options::get_group( GimmeFive_Options::OPT_DESIGN );
 
 		// Owner class(es) and the gf-custom hook follow the same rules as the main wrapper.
-		$badge_classes = array(
-			'gf-wrap',
-			'gf-layout-badge',
-			'gf-theme-' . $args['theme'],
-			$args['card_shadow'] ? 'gf-has-shadow' : 'gf-no-shadow',
-		);
+		$badge_classes = $is_bare
+			? array( 'gf-wrap', 'gf-bare', 'gf-layout-badge' )
+			: array(
+				'gf-wrap',
+				'gf-layout-badge',
+				'gf-theme-' . $args['theme'],
+				$args['card_shadow'] ? 'gf-has-shadow' : 'gf-no-shadow',
+			);
 		if ( '' !== (string) ( $args['extra_class'] ?? '' ) ) {
 			$badge_classes[] = (string) $args['extra_class'];
 		}
-		if ( ! empty( $design['custom_css'] ) ) {
+		if ( ! empty( $design['custom_css'] ) && ! $is_bare ) {
 			$badge_classes[] = 'gf-custom';
 		}
+		// Bare markup prints no inline CSS variables.
+		$style_attr = $is_bare ? '' : ' style="' . esc_attr( $vars ) . '"';
 
 		ob_start();
 		?>
-		<div class="<?php echo esc_attr( implode( ' ', $badge_classes ) ); ?>" style="<?php echo esc_attr( $vars ); ?>">
+		<div class="<?php echo esc_attr( implode( ' ', $badge_classes ) ); ?>"<?php echo $style_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 			<div class="gf-badge-card">
 				<div class="gf-badge-brand">
 					<?php echo self::google_g_svg( 26 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<div>
 						<div class="gf-badge-title"><?php esc_html_e( 'Google Rating', 'gimmefive' ); ?></div>
 						<div class="gf-badge-metrics">
+							<?php // With no reviews counted yet, say so instead of showing a score. ?>
+							<?php if ( (int) $summary['total_count'] <= 0 ) : ?>
+							<span class="gf-badge-count"><?php esc_html_e( 'No reviews yet', 'gimmefive' ); ?></span>
+							<?php else : ?>
 							<strong><?php echo esc_html( number_format( (float) $summary['avg_rating'], 1 ) ); ?></strong>
-							<?php echo self::render_stars( (int) round( (float) $summary['avg_rating'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							<?php echo self::render_stars( (int) round( (float) $summary['avg_rating'] ), $is_bare ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<span class="gf-badge-count">
 								<?php
 								printf(
@@ -262,6 +296,7 @@ class GimmeFive_Renderer {
 								);
 								?>
 							</span>
+							<?php endif; ?>
 						</div>
 					</div>
 				</div>
@@ -289,8 +324,10 @@ class GimmeFive_Renderer {
 		<div class="gf-summary-bar">
 			<div class="gf-summary-left">
 				<?php echo self::google_g_svg( 22 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<?php // The score and stars show only when at least one review is counted. ?>
+				<?php if ( (int) $summary['total_count'] > 0 ) : ?>
 				<span class="gf-summary-score"><?php echo esc_html( number_format( (float) $summary['avg_rating'], 1 ) ); ?></span>
-				<?php echo self::render_stars( (int) round( (float) $summary['avg_rating'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<?php echo self::render_stars( (int) round( (float) $summary['avg_rating'] ), 'bare' === ( $args['markup'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<span class="gf-summary-total">
 					<?php
 					printf(
@@ -300,6 +337,7 @@ class GimmeFive_Renderer {
 					);
 					?>
 				</span>
+				<?php endif; ?>
 			</div>
 			<?php if ( '' !== $write_url ) : ?>
 				<a class="gf-cta-btn" href="<?php echo esc_url( $write_url ); ?>" target="_blank" rel="noopener noreferrer">
@@ -400,6 +438,7 @@ class GimmeFive_Renderer {
 		$date   = (string) ( $review['review_date'] ?? '' );
 		$reply  = trim( (string) ( $review['owner_reply'] ?? '' ) );
 		$limit  = (int) $args['excerpt_limit'];
+		$bare   = 'bare' === ( $args['markup'] ?? '' );
 
 		$is_long = $limit > 0 && mb_strlen( $text ) > $limit;
 		$short   = $is_long ? rtrim( mb_substr( $text, 0, $limit ) ) . '...' : $text;
@@ -420,7 +459,7 @@ class GimmeFive_Renderer {
 			<header class="gf-card-head">
 				<div class="gf-author-wrap">
 					<?php if ( ! empty( $args['show_avatars'] ) ) : ?>
-						<?php echo self::render_single_avatar( $review, 40 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<?php echo self::render_single_avatar( $review, 40, $bare ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php endif; ?>
 					<div>
 						<div class="gf-author-name"><?php echo esc_html( $author ); ?></div>
@@ -442,7 +481,7 @@ class GimmeFive_Renderer {
 			</header>
 
 			<div class="gf-card-rating" aria-label="<?php echo esc_attr( $rating_label ); ?>">
-				<?php echo self::render_stars( $rating ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<?php echo self::render_stars( $rating, $bare ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</div>
 
 			<?php if ( '' !== $text ) : ?>
@@ -475,12 +514,27 @@ class GimmeFive_Renderer {
 	 *
 	 * @param array<string, mixed> $review Review DTO.
 	 * @param int                  $size   Width/height in px.
+	 * @param bool                 $bare   True for bare markup: no inline style, only width and height attributes.
 	 */
-	public static function render_single_avatar( array $review, int $size = 40 ): string {
+	public static function render_single_avatar( array $review, int $size = 40, bool $bare = false ): string {
 		$author  = (string) ( $review['author_name'] ?? __( 'Google User', 'gimmefive' ) );
 		$avatar  = (string) ( $review['author_avatar_local'] ?? '' );
 		$initial = strtoupper( mb_substr( $author, 0, 1 ) ?: 'G' );
 		$size    = max( 16, min( 128, $size ) );
+
+		// Bare markup: same elements and classes, but no inline style.
+		if ( $bare ) {
+			if ( '' !== $avatar ) {
+				return sprintf(
+					'<img class="gf-avatar" src="%s" alt="%s" width="%d" height="%d" loading="lazy" />',
+					esc_url( $avatar ),
+					esc_attr( $author ),
+					$size,
+					$size
+				);
+			}
+			return sprintf( '<span class="gf-avatar-fallback" aria-hidden="true">%s</span>', esc_html( $initial ) );
+		}
 
 		if ( '' !== $avatar ) {
 			return sprintf(
@@ -503,14 +557,17 @@ class GimmeFive_Renderer {
 	}
 
 	/**
-	 * Render 5 crisp inline SVG stars for a given integer rating.
+	 * Render 5 crisp inline SVG stars for a given integer rating (bare markup adds plain SVG colours that any CSS overrides).
 	 */
-	public static function render_stars( int $rating ): string {
+	public static function render_stars( int $rating, bool $bare = false ): string {
 		$rating = max( 0, min( 5, $rating ) );
-		$out    = '<span class="gf-stars">';
+		$out    = '<span class="gf-stars" data-rating="' . (int) $rating . '">';
 		for ( $i = 1; $i <= 5; $i++ ) {
-			$cls  = $i <= $rating ? 'gf-star gf-star-on' : 'gf-star gf-star-off';
-			$out .= '<svg class="' . $cls . '" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z"/></svg>';
+			$on  = $i <= $rating;
+			$cls = $on ? 'gf-star gf-star-on' : 'gf-star gf-star-off';
+			// Without the plugin stylesheet, filled stars use the text colour and empty stars are faded, so the rating still reads.
+			$paint = $bare ? ( $on ? ' fill="currentColor"' : ' fill="currentColor" fill-opacity="0.25"' ) : '';
+			$out  .= '<svg class="' . $cls . '" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"' . $paint . '><path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z"/></svg>';
 		}
 		$out .= '</span>';
 		return $out;
@@ -600,6 +657,9 @@ class GimmeFive_Renderer {
 		}
 		$extra_class = implode( ' ', array_slice( $extra_parts, 0, 3 ) );
 
+		// Markup mode: "bare" prints plain HTML with no plugin CSS; anything else is the normal styled output.
+		$markup = 'bare' === strtolower( trim( (string) ( $atts['markup'] ?? '' ) ) ) ? 'bare' : 'styled';
+
 		return array(
 			'layout'        => $layout,
 			'columns'       => max( 1, min( 4, $columns ) ),
@@ -614,6 +674,7 @@ class GimmeFive_Renderer {
 			'excerpt_limit' => $excerpt_limit,
 			'date_display'  => $date_display,
 			'extra_class'   => $extra_class,
+			'markup'        => $markup,
 			'bg_color'      => sanitize_hex_color( (string) ( $atts['bg_color'] ?? $design['bg_color'] ?? '#ffffff' ) ) ?: '#ffffff',
 			'card_bg_color' => sanitize_hex_color( (string) ( $atts['card_bg_color'] ?? $design['card_bg_color'] ?? '#f9fafb' ) ) ?: '#f9fafb',
 			'text_color'    => sanitize_hex_color( (string) ( $atts['text_color'] ?? $design['text_color'] ?? '#1f2937' ) ) ?: '#1f2937',

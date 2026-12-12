@@ -76,6 +76,54 @@ class GimmeFive_Google_Sync {
 	 */
 	public static function handle_cron_sync(): void {
 		self::run_sync( false );
+		// Once a week, remove reviewer photos that no stored review uses any more.
+		if ( false === get_transient( 'gimmefive_avatar_prune' ) ) {
+			set_transient( 'gimmefive_avatar_prune', 1, WEEK_IN_SECONDS );
+			self::prune_orphan_avatars();
+		}
+	}
+
+	/**
+	 * Delete cached reviewer photos in uploads/gimmefive-avatars that no review points to; returns how many were removed.
+	 */
+	public static function prune_orphan_avatars(): int {
+		global $wpdb;
+		$upload = wp_upload_dir();
+		if ( ! empty( $upload['error'] ) || empty( $upload['basedir'] ) ) {
+			return 0;
+		}
+		$dir = trailingslashit( $upload['basedir'] ) . 'gimmefive-avatars';
+		if ( ! is_dir( $dir ) ) {
+			return 0;
+		}
+
+		// Collect the file names that reviews still use (any status, trash included, so Undo keeps working).
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$urls = (array) $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT pm.meta_value FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE p.post_type = %s AND pm.meta_key = 'author_avatar_local' AND pm.meta_value <> ''",
+				GIMMEFIVE_CPT
+			)
+		);
+		// A failed query must never look like "no photos in use", so stop on any database error.
+		if ( '' !== (string) $wpdb->last_error ) {
+			return 0;
+		}
+		$used = array();
+		foreach ( $urls as $url ) {
+			$used[ basename( (string) wp_parse_url( (string) $url, PHP_URL_PATH ) ) ] = true;
+		}
+
+		// Remove only image files with our hash-style names that nothing uses.
+		$removed = 0;
+		foreach ( (array) glob( $dir . '/*.{jpg,png,webp}', GLOB_BRACE ) as $file ) {
+			$name = basename( (string) $file );
+			if ( 1 === preg_match( '/^[a-f0-9]+\.(jpg|png|webp)$/', $name ) && ! isset( $used[ $name ] ) ) {
+				wp_delete_file( (string) $file );
+				++$removed;
+			}
+		}
+		return $removed;
 	}
 
 	/**
@@ -819,9 +867,11 @@ class GimmeFive_Google_Sync {
 		$summary['google_total_count'] = absint( $place_info['reviews'] ?? $summary['google_total_count'] ?? 0 );
 		$summary['google_avg_rating']  = isset( $place_info['rating'] ) ? round( (float) $place_info['rating'], 2 ) : (float) ( $summary['google_avg_rating'] ?? 0.0 );
 		$summary['place_name']         = $place_name;
-		if ( empty( $summary['google_maps_uri'] ) ) {
+		// Reset the listing link when it is empty or was saved for a different Place ID, so it never points at the old business.
+		if ( empty( $summary['google_maps_uri'] ) || (string) ( $summary['synced_place_id'] ?? '' ) !== $place_id ) {
 			$summary['google_maps_uri'] = 'https://search.google.com/local/reviews?placeid=' . rawurlencode( $place_id );
 		}
+		$summary['synced_place_id'] = $place_id;
 		$summary['last_sync_at']     = current_time( 'mysql', true );
 		$summary['last_sync_status'] = 'success';
 
@@ -984,7 +1034,11 @@ class GimmeFive_Google_Sync {
 		$maps_uri = esc_url_raw( (string) ( $body['googleMapsUri'] ?? '' ) );
 		if ( '' !== $maps_uri ) {
 			$summary['google_maps_uri'] = $maps_uri;
+		} elseif ( (string) ( $summary['synced_place_id'] ?? '' ) !== $place_id ) {
+			// No link from Google and the Place ID changed: use the reviews page of the new place instead of the old link.
+			$summary['google_maps_uri'] = 'https://search.google.com/local/reviews?placeid=' . rawurlencode( $place_id );
 		}
+		$summary['synced_place_id'] = $place_id;
 		$summary['last_sync_at']     = current_time( 'mysql', true );
 		$summary['last_sync_status'] = 'success';
 

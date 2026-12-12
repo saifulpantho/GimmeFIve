@@ -569,7 +569,8 @@ class GimmeFive_Admin {
 		$after_copy            = isset( $_POST['ai_after_copy'] ) ? sanitize_key( wp_unslash( (string) $_POST['ai_after_copy'] ) ) : 'drafts';
 		$conn['ai_after_copy'] = in_array( $after_copy, array( 'drafts', 'ai_publish' ), true ) ? $after_copy : 'drafts';
 
-		update_option( GimmeFive_Options::OPT_CONNECTION, $conn, false );
+		// Save through the options helper so defaults are merged and this request's cache is refreshed.
+		GimmeFive_Options::update_group( GimmeFive_Options::OPT_CONNECTION, $conn );
 
 		self::redirect_with_notice( 'connection', 'success', __( 'AI copy settings saved.', 'gimmefive' ) );
 	}
@@ -1078,10 +1079,12 @@ class GimmeFive_Admin {
 		}
 		check_ajax_referer( 'gimmefive_select_place', 'nonce' );
 
-		$place_id = sanitize_text_field( trim( wp_unslash( (string) ( $_POST['place_id'] ?? '' ) ) ) );
-		if ( '' === $place_id ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid Place ID selected.', 'gimmefive' ) ) );
+		// Check the chosen Place ID with the same rules as the typed form, so junk or a 0x... Maps number is never saved.
+		$check = self::validate_place_id_input( wp_unslash( (string) ( $_POST['place_id'] ?? '' ) ) );
+		if ( empty( $check['ok'] ) ) {
+			wp_send_json_error( array( 'message' => '' !== $check['message'] ? $check['message'] : __( 'Invalid Place ID selected.', 'gimmefive' ) ), 400 );
 		}
+		$place_id = $check['value'];
 
 		$conn      = GimmeFive_Options::get_group( GimmeFive_Options::OPT_CONNECTION );
 		$providers = GimmeFive_Google_Sync::get_providers();
