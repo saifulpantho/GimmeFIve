@@ -53,9 +53,25 @@ class GimmeFive_Display {
 			GIMMEFIVE_VERSION,
 			true
 		);
+		// Words the script uses to fix "3 days ago" style dates on pages a cache kept for more than a day.
+		wp_add_inline_script(
+			'gimmefive-frontend',
+			'window.gimmeFiveDates = ' . wp_json_encode(
+				array(
+					'today' => __( 'today', 'gimmefive' ),
+					'day'   => __( 'a day ago', 'gimmefive' ),
+					'week'  => __( 'a week ago', 'gimmefive' ),
+					'month' => __( 'a month ago', 'gimmefive' ),
+					'year'  => __( 'a year ago', 'gimmefive' ),
+					'lang'  => str_replace( '_', '-', determine_locale() ),
+				)
+			) . ';',
+			'before'
+		);
 
 		$design = GimmeFive_Options::get_group( GimmeFive_Options::OPT_DESIGN );
-		if ( ! empty( $design['floating_enabled'] ) ) {
+		// The floating badge needs the styles on every page where its page rules let it show.
+		if ( ! empty( $design['floating_enabled'] ) && self::floating_shows_here( $design ) ) {
 			self::enqueue_frontend_assets();
 			return;
 		}
@@ -176,6 +192,10 @@ class GimmeFive_Display {
 					'loadMore' => __( 'Load More Reviews', 'gimmefive' ),
 					'loading'  => __( 'Loading...', 'gimmefive' ),
 					'error'    => __( 'Could not load more reviews.', 'gimmefive' ),
+					/* translators: %d: number of review cards just added. */
+					'loadedOne'  => __( '%d more review loaded.', 'gimmefive' ),
+					/* translators: %d: number of review cards just added. */
+					'loadedMany' => __( '%d more reviews loaded.', 'gimmefive' ),
 				),
 			)
 		);
@@ -211,6 +231,9 @@ class GimmeFive_Display {
 				'min_length'    => '',
 				'pinned_first'  => '',
 				'dots'          => '',
+				// Rating breakdown bars under the summary bar, and marking the keyword in review text.
+				'breakdown'     => '',
+				'highlight'     => '',
 			),
 			is_array( $atts ) ? $atts : array(),
 			'gimmefive_reviews'
@@ -232,7 +255,7 @@ class GimmeFive_Display {
 	 *
 	 * @param int $post_id Review post ID.
 	 */
-	private static function can_show_review( int $post_id ): bool {
+	public static function can_show_review( int $post_id ): bool {
 		// Stop early when the ID is not a positive number.
 		if ( $post_id <= 0 ) {
 			return false;
@@ -432,6 +455,8 @@ class GimmeFive_Display {
 		// Older pages signed before 1.8.1 have no pinned value; they keep the Design tab setting.
 		$design        = GimmeFive_Options::get_group( GimmeFive_Options::OPT_DESIGN );
 		$pinned_first  = array_key_exists( 'pinned_first', $signed ) ? ! empty( $signed['pinned_first'] ) : ! empty( $design['pinned_first'] );
+		// Pages signed before 1.8.2 have no highlight value, so nothing is marked on them.
+		$highlight     = ! empty( $signed['highlight'] );
 
 		// Only the sorts that support paging are allowed.
 		if ( ! in_array( $sort, array( 'newest', 'highest' ), true ) ) {
@@ -454,6 +479,7 @@ class GimmeFive_Display {
 			'hide_empty'    => $hide_empty ? '1' : '0',
 			'min_length'    => $min_length,
 			'pinned_first'  => $pinned_first ? '1' : '0',
+			'highlight'     => $highlight ? '1' : '0',
 		);
 		$cache_key = self::build_load_more_cache_key( $page, $limit, $filters, GimmeFive_Repository::get_cache_version() );
 		$cached    = get_transient( $cache_key );
@@ -499,6 +525,8 @@ class GimmeFive_Display {
 				'excerpt_limit' => (string) $excerpt_limit,
 				'date_display'  => $date_display,
 				'markup'        => $markup,
+				'keyword'       => $keyword,
+				'highlight'     => $highlight ? '1' : '0',
 			)
 		);
 
@@ -532,6 +560,11 @@ class GimmeFive_Display {
 			GIMMEFIVE_VERSION,
 			true
 		);
+
+		// Let translation files (languages/gimmefive-{locale}-{hash}.json) translate the block's labels.
+		if ( function_exists( 'wp_set_script_translations' ) ) {
+			wp_set_script_translations( 'gimmefive-block-editor', 'gimmefive', GIMMEFIVE_PLUGIN_DIR . 'languages' );
+		}
 
 		wp_register_style(
 			'gimmefive-frontend',
@@ -624,6 +657,15 @@ class GimmeFive_Display {
 						'type'    => 'string',
 						'default' => '',
 					),
+					// Rating breakdown bars and keyword marking ('' = default, '1' = yes, '0' = no).
+					'breakdown'     => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'highlight'     => array(
+						'type'    => 'string',
+						'default' => '',
+					),
 				),
 			)
 		);
@@ -659,6 +701,88 @@ class GimmeFive_Display {
 		if ( is_admin() ) {
 			return;
 		}
+		// Page rules on the Design tab can keep the badge off this page.
+		if ( ! self::floating_shows_here( GimmeFive_Options::get_group( GimmeFive_Options::OPT_DESIGN ) ) ) {
+			return;
+		}
 		echo GimmeFive_Renderer::render_floating_widget(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+
+	/**
+	 * Decide whether the floating badge may show on the page being viewed, from the Design tab page rules and the shop-page setting.
+	 *
+	 * @param array<string, mixed> $design Saved design settings.
+	 */
+	public static function floating_shows_here( array $design ): bool {
+		$show = true;
+
+		// WooCommerce cart, checkout and account pages are kept clear when the owner asks for it.
+		if ( ! empty( $design['floating_hide_shop'] ) ) {
+			foreach ( array( 'is_cart', 'is_checkout', 'is_account_page' ) as $shop_check ) {
+				if ( function_exists( $shop_check ) && call_user_func( $shop_check ) ) {
+					$show = false;
+				}
+			}
+		}
+
+		// "Only" and "except" lists compare the page ID and the path of the address.
+		$mode  = (string) ( $design['floating_pages_mode'] ?? 'all' );
+		$rules = GimmeFive_Options::sanitize_page_rules( (string) ( $design['floating_pages'] ?? '' ) );
+		if ( $show && 'all' !== $mode && ! empty( $rules ) ) {
+			$matches = self::page_matches_rules( $rules );
+			$show    = 'only' === $mode ? $matches : ! $matches;
+		}
+
+		/**
+		 * Last word on whether the floating badge shows on this page.
+		 *
+		 * @param bool                 $show   True when it will show.
+		 * @param array<string, mixed> $design Saved design settings.
+		 */
+		return (bool) apply_filters( 'gimmefive_show_floating', $show, $design );
+	}
+
+	/**
+	 * Tell whether the page being viewed matches any page rule (an ID, an exact path, or a path ending in * that matches everything under it).
+	 *
+	 * @param array<int, string> $rules Cleaned rules from sanitize_page_rules().
+	 */
+	public static function page_matches_rules( array $rules ): bool {
+		$page_id = is_singular() || is_front_page() || is_home() ? (int) get_queried_object_id() : 0;
+		$uri     = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '/'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$path    = '/' . trim( (string) wp_parse_url( $uri, PHP_URL_PATH ), '/' );
+		$path    = '/' === $path ? '/' : $path . '/';
+		return self::path_matches_rules( $rules, $page_id, $path );
+	}
+
+	/**
+	 * Compare one page ID and path with the rules; kept separate so it can be tested without a request.
+	 *
+	 * @param array<int, string> $rules   Cleaned rules.
+	 * @param int                $page_id Page or post ID being viewed (0 when none).
+	 * @param string             $path    Path being viewed, like /contact/ or / for the home page.
+	 */
+	public static function path_matches_rules( array $rules, int $page_id, string $path ): bool {
+		foreach ( $rules as $rule ) {
+			// A number matches the page or post with that ID.
+			if ( ctype_digit( $rule ) ) {
+				if ( $page_id > 0 && (int) $rule === $page_id ) {
+					return true;
+				}
+				continue;
+			}
+			// A path ending in * matches that path and everything under it.
+			if ( '*' === substr( $rule, -1 ) ) {
+				$prefix = substr( $rule, 0, -1 );
+				if ( 0 === strpos( $path, $prefix ) ) {
+					return true;
+				}
+				continue;
+			}
+			if ( $rule === $path ) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

@@ -885,32 +885,28 @@ class GimmeFive_Repository {
 	}
 
 	/**
-	 * Query stored reviews with star, reply, keyword, source, visibility, status, sort, and pagination filters.
+	 * Build the meta query for the review filters (rating, reply, keyword, source, attention, length, hidden words and reviewers).
 	 *
-	 * @param array<string, mixed> $args Query arguments.
-	 * @return array{items:array<int, array<string, mixed>>, total:int, max_pages:int}
+	 * Also used by the Elementor Loop Grid Query IDs, so the Design tab filters apply there too.
+	 *
+	 * @param array<string, mixed> $args Same filter keys as query_reviews().
+	 * @return array<int|string, mixed>
 	 */
-	public static function query_reviews( array $args = array() ): array {
-		$defaults = array(
-			'limit'         => 9,
-			'paged'         => 1,
-			'min_rating'    => 1,
-			'max_rating'    => 5,
-			'has_reply'     => '',
-			'keyword'       => '',
-			'source'        => '',
-			'only_visible'  => true,
-			'status_filter' => '',
-			'search'        => '',
-			'sort'          => 'newest',
-			'attention'     => false,
-			'min_length'      => 0,
-			'exclude_words'   => array(),
-			'exclude_authors' => array(),
-			'pinned_first'    => false,
-			'pinned_only'     => false,
+	public static function build_meta_query( array $args ): array {
+		$args = wp_parse_args(
+			$args,
+			array(
+				'min_rating'      => 1,
+				'max_rating'      => 5,
+				'has_reply'       => '',
+				'keyword'         => '',
+				'source'          => '',
+				'attention'       => false,
+				'min_length'      => 0,
+				'exclude_words'   => array(),
+				'exclude_authors' => array(),
+			)
 		);
-		$args     = wp_parse_args( $args, $defaults );
 
 		$meta_query = array( 'relation' => 'AND' );
 
@@ -1046,6 +1042,39 @@ class GimmeFive_Repository {
 			);
 		}
 
+		return $meta_query;
+	}
+
+	/**
+	 * Query stored reviews with star, reply, keyword, source, visibility, status, sort, and pagination filters.
+	 *
+	 * @param array<string, mixed> $args Query arguments.
+	 * @return array{items:array<int, array<string, mixed>>, total:int, max_pages:int}
+	 */
+	public static function query_reviews( array $args = array() ): array {
+		$defaults = array(
+			'limit'         => 9,
+			'paged'         => 1,
+			'min_rating'    => 1,
+			'max_rating'    => 5,
+			'has_reply'     => '',
+			'keyword'       => '',
+			'source'        => '',
+			'only_visible'  => true,
+			'status_filter' => '',
+			'search'        => '',
+			'sort'          => 'newest',
+			'attention'     => false,
+			'min_length'      => 0,
+			'exclude_words'   => array(),
+			'exclude_authors' => array(),
+			'pinned_first'    => false,
+			'pinned_only'     => false,
+		);
+		$args     = wp_parse_args( $args, $defaults );
+
+		$meta_query = self::build_meta_query( $args );
+
 		$status_filter = sanitize_key( (string) $args['status_filter'] );
 		if ( in_array( $status_filter, array( 'publish', 'draft', 'trash' ), true ) ) {
 			$post_status = $status_filter;
@@ -1073,7 +1102,8 @@ class GimmeFive_Repository {
 				'date'           => 'DESC',
 			);
 		} elseif ( 'random' === $sort ) {
-			$query_args['orderby'] = $pin_order + array( 'rand' => 'ASC' );
+			// Random order is picked in PHP from the newest reviews (below), so the database never sorts the whole table at random.
+			$query_args['orderby'] = $pin_order + array( 'date' => 'DESC' );
 		} elseif ( 'oldest' === $sort ) {
 			$query_args['orderby'] = $pin_order + array( 'date' => 'ASC' );
 		} else {
@@ -1104,6 +1134,24 @@ class GimmeFive_Repository {
 			};
 			add_filter( 'posts_where', $pin_where );
 		}
+		// Random order: take the newest reviews that match (at most 50), shuffle them, and keep pinned ones in front when asked.
+		if ( 'random' === $sort && (int) $args['limit'] > 0 ) {
+			$limit                        = (int) $args['limit'];
+			$query_args['posts_per_page'] = max( $limit, (int) apply_filters( 'gimmefive_random_pool_size', 50 ) );
+			$query_args['paged']          = 1;
+			$query_args['fields']         = 'ids';
+			$pool_query                   = new WP_Query( $query_args );
+			if ( null !== $pin_where ) {
+				remove_filter( 'posts_where', $pin_where );
+			}
+			$ids = self::pick_random_ids( array_map( 'intval', (array) $pool_query->posts ), $limit, ! empty( $args['pinned_first'] ) );
+			return array(
+				'items'     => array_map( array( __CLASS__, 'format_review' ), $ids ),
+				'total'     => (int) $pool_query->found_posts,
+				'max_pages' => 1,
+			);
+		}
+
 		$query = new WP_Query( $query_args );
 		if ( null !== $pin_where ) {
 			remove_filter( 'posts_where', $pin_where );
@@ -1118,6 +1166,30 @@ class GimmeFive_Repository {
 			'total'     => (int) $query->found_posts,
 			'max_pages' => (int) $query->max_num_pages,
 		);
+	}
+
+	/**
+	 * Shuffle a pool of review IDs and keep the first $limit; with pinned first, pinned reviews are shuffled among themselves and lead.
+	 *
+	 * @param array<int, int> $pool         Review IDs, newest first.
+	 * @param int             $limit        How many to keep.
+	 * @param bool            $pinned_first Keep pinned reviews in front.
+	 * @return array<int, int>
+	 */
+	public static function pick_random_ids( array $pool, int $limit, bool $pinned_first ): array {
+		$pinned = array();
+		$rest   = array();
+		foreach ( $pool as $id ) {
+			// Pinned reviews have a menu_order above 0.
+			if ( $pinned_first && (int) get_post_field( 'menu_order', $id ) > 0 ) {
+				$pinned[] = $id;
+			} else {
+				$rest[] = $id;
+			}
+		}
+		shuffle( $pinned );
+		shuffle( $rest );
+		return array_slice( array_merge( $pinned, $rest ), 0, max( 1, $limit ) );
 	}
 
 	/**
