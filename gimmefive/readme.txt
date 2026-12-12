@@ -99,7 +99,10 @@ This plugin connects to external APIs solely when initiated by a site administra
 * Fix: changing the business resets the saved Google Maps link, and unused reviewer photos are cleaned up weekly.
 * Fix: Maps links on country Google domains (for example google.co.uk) are accepted, and an invalid Place ID gives a clear error.
 * New: Bare markup mode for the shortcode (markup="bare"), block and Elementor widget. It prints the same gf-* classes with no plugin CSS, so you can style everything yourself.
-* New sites start with review schema switched off, with a note about Google's rules for self-hosted review stars. Existing sites keep their setting.
+* Change: review schema is now switched off on every site, existing ones too, with a one-time notice that explains why (Google ignores review stars a business shows about itself and can treat them as spam). The stars on your pages look the same, and you can turn schema back on in Frontend Design.
+* New: "When Google changes a review" setting on the Alerts tab. Update and notify me (default) puts the new wording live and saves the old wording so you can compare or restore it in one click; Ask me first waits for your approval; Notify me only never changes the text. An optional email lists the changes. Reviews you typed in or imported are never changed by a sync, and nothing is ever deleted.
+* New: "My site is behind Cloudflare" setting on the Growth tab (off by default). When it is on, the review-us page reads the real visitor address from Cloudflare, but only when the request really comes from Cloudflare's published addresses.
+* New: Verified Google badge check. Badges stay as they are; a full SerpApi history import tags any badged review it does not find on Google with "Not found on Google", shows one summary notice, and offers a "Link to Google review" button to fix the match. Reviews that a full import has not checked show "Couldn't check".
 * Imports use a temporary folder outside the website folder where the server allows it.
 
 = 1.7.0 =

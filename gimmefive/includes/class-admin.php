@@ -754,6 +754,8 @@ class GimmeFive_Admin {
 
 		$on = '1' === (string) ( $_GET['verified'] ?? '0' );
 		update_post_meta( $post_id, 'verified_google', $on ? '1' : '0' );
+		// A changed badge needs a fresh check against Google's full list.
+		delete_post_meta( $post_id, GimmeFive_Review_Watch::META_CHECK );
 		self::redirect_with_notice( 'reviews', 'success', $on ? __( 'Review marked as a real Google review (Verified Google badge on).', 'gimmefive' ) : __( 'Verified Google badge removed from this review.', 'gimmefive' ) );
 	}
 

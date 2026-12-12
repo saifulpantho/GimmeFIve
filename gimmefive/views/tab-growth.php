@@ -119,6 +119,17 @@ include __DIR__ . '/brownie-box.php';
 					<th scope="row"><label for="gf-gw-sub"><?php esc_html_e( 'Card Subtext', 'gimmefive' ); ?></label></th>
 					<td><textarea id="gf-gw-sub" rows="2" class="large-text" name="growth[gateway_subtext]"><?php echo esc_textarea( (string) $growth['gateway_subtext'] ); ?></textarea></td>
 				</tr>
+				<?php // Cloudflare setting: lets the visit counter see each visitor's real address instead of Cloudflare's. ?>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Cloudflare', 'gimmefive' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="growth[behind_cloudflare]" value="1" <?php checked( ! empty( $growth['behind_cloudflare'] ) ); ?> />
+							<?php esc_html_e( 'My site is behind Cloudflare', 'gimmefive' ); ?>
+						</label>
+						<p class="description"><?php esc_html_e( 'Turn this on only if your site uses Cloudflare. Visits then reach your site through Cloudflare, so the review-us page reads the real visitor address that Cloudflare passes on. It is only trusted when the visit really comes from Cloudflare.', 'gimmefive' ); ?></p>
+					</td>
+				</tr>
 			</table>
 		</div>
 	</details>

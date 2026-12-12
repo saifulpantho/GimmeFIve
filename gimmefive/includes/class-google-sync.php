@@ -515,6 +515,12 @@ class GimmeFive_Google_Sync {
 			$next_token   = (string) ( $resume['next_page_token'] ?? '' );
 			$pages_before = (int) ( $resume['pages_done'] ?? 0 );
 
+			// An import from the first page walks Google's full review list, so it can check the Verified Google badges when it ends.
+			if ( '' === $next_token ) {
+				GimmeFive_Review_Watch::start_full_pass();
+			}
+			$natural_end = false;
+
 			$pages_fetched  = 0;
 			$total_inserted = 0;
 			$total_updated  = 0;
@@ -586,6 +592,7 @@ class GimmeFive_Google_Sync {
 				if ( empty( $reviews ) ) {
 					$stopped_reason = __( 'Reached the end of available Google reviews.', 'gimmefive' );
 					$reached_end    = true;
+					$natural_end    = true;
 					break;
 				}
 
@@ -593,6 +600,7 @@ class GimmeFive_Google_Sync {
 				if ( '' === $next_token ) {
 					$stopped_reason = __( 'Reached the end of available Google reviews.', 'gimmefive' );
 					$reached_end    = true;
+					$natural_end    = true;
 					break;
 				}
 
@@ -609,6 +617,11 @@ class GimmeFive_Google_Sync {
 				if ( $page >= $max_pages ) {
 					$stopped_reason = __( 'Stopped at the page limit; run the import again to continue.', 'gimmefive' );
 				}
+			}
+
+			// Only a real end of Google's list (not the safety stop) proves which badged reviews Google does not list.
+			if ( $natural_end ) {
+				GimmeFive_Review_Watch::finish_full_pass( $place_id );
 			}
 
 			// Save where to continue when pages remain; otherwise forget the saved position.

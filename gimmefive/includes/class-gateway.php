@@ -160,6 +160,89 @@ class GimmeFive_Gateway {
 	}
 
 	/**
+	 * Cloudflare's published IP ranges, from https://www.cloudflare.com/ips/ (checked December 2026).
+	 * Cloudflare rarely changes them; the gimmefive_cloudflare_ip_ranges filter can add new ones without a plugin update.
+	 *
+	 * @return array<int, string>
+	 */
+	public static function cloudflare_ranges(): array {
+		$ranges = array(
+			// IPv4.
+			'173.245.48.0/20',
+			'103.21.244.0/22',
+			'103.22.200.0/22',
+			'103.31.4.0/22',
+			'141.101.64.0/18',
+			'108.162.192.0/18',
+			'190.93.240.0/20',
+			'188.114.96.0/20',
+			'197.234.240.0/22',
+			'198.41.128.0/17',
+			'162.158.0.0/15',
+			'104.16.0.0/13',
+			'104.24.0.0/14',
+			'172.64.0.0/13',
+			'131.0.72.0/22',
+			// IPv6.
+			'2400:cb00::/32',
+			'2606:4700::/32',
+			'2803:f800::/32',
+			'2405:b500::/32',
+			'2405:8100::/32',
+			'2a06:98c0::/29',
+			'2c0f:f248::/32',
+		);
+		return array_values( array_filter( array_map( 'strval', (array) apply_filters( 'gimmefive_cloudflare_ip_ranges', $ranges ) ) ) );
+	}
+
+	/**
+	 * Tell whether an IP address (IPv4 or IPv6) is inside a CIDR range such as 104.16.0.0/13.
+	 */
+	public static function ip_in_range( string $ip, string $cidr ): bool {
+		$parts = explode( '/', $cidr, 2 );
+		$net   = @inet_pton( $parts[0] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		$addr  = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		// Bad input, or an IPv4 address checked against an IPv6 range (or the other way round).
+		if ( false === $net || false === $addr || strlen( $net ) !== strlen( $addr ) ) {
+			return false;
+		}
+		$bits = isset( $parts[1] ) ? (int) $parts[1] : strlen( $net ) * 8;
+		$bits = max( 0, min( strlen( $net ) * 8, $bits ) );
+		// Compare whole bytes first, then the leftover bits of the next byte.
+		$whole = intdiv( $bits, 8 );
+		if ( substr( $net, 0, $whole ) !== substr( $addr, 0, $whole ) ) {
+			return false;
+		}
+		$rest = $bits % 8;
+		if ( 0 === $rest ) {
+			return true;
+		}
+		$mask = ( 0xFF << ( 8 - $rest ) ) & 0xFF;
+		return ( ord( $net[ $whole ] ) & $mask ) === ( ord( $addr[ $whole ] ) & $mask );
+	}
+
+	/**
+	 * Return the visitor's IP: the address Cloudflare passes on when "My site is behind Cloudflare" is on and the request really came from Cloudflare, otherwise REMOTE_ADDR.
+	 */
+	public static function visitor_ip(): string {
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+		$growth = GimmeFive_Options::get_group( GimmeFive_Options::OPT_GROWTH );
+		if ( empty( $growth['behind_cloudflare'] ) || empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
+			return $remote;
+		}
+		// The CF-Connecting-IP header is trusted only when the request came from a Cloudflare address, because anyone can send that header.
+		$from_cloudflare = false;
+		foreach ( self::cloudflare_ranges() as $range ) {
+			if ( self::ip_in_range( $remote, $range ) ) {
+				$from_cloudflare = true;
+				break;
+			}
+		}
+		$real = trim( (string) wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		return $from_cloudflare && false !== filter_var( $real, FILTER_VALIDATE_IP ) ? $real : $remote;
+	}
+
+	/**
 	 * Mark this visitor as counted for the window; return false if they were already counted or the hourly ceiling is reached.
 	 */
 	private static function claim_visitor_slot(): bool {
@@ -169,8 +252,8 @@ class GimmeFive_Gateway {
 			return false;
 		}
 
-		// Sites behind a proxy can pass the real visitor IP through this filter (for example from CF-Connecting-IP).
-		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+		// Use the real visitor IP (the Cloudflare setting is read here); other proxies can pass it through the filter.
+		$ip  = self::visitor_ip();
 		$ip  = (string) apply_filters( 'gimmefive_gateway_visitor_ip', $ip );
 		$key = self::visitor_key( $ip );
 

@@ -12,7 +12,7 @@ A lightweight WordPress plugin that shows your Google reviews on your site, emai
 - Bare markup mode: the same HTML and class names with no plugin CSS, so you can style it all in Elementor, your theme or with AI. See `docs/design-reference.md`.
 - Email alerts for low-star reviews, and a missed-review audit against Google's total count.
 - QR codes and a branded `/review-us/` page for collecting new reviews, with click counting.
-- Optional JSON-LD LocalBusiness schema for search engines (off by default on new sites; read the note on the Design tab first).
+- Optional JSON-LD LocalBusiness schema for search engines (off by default on every site since 1.8.0; read the note on the Design tab before turning it on).
 - Optional Brownie companion plugin, so an AI assistant can manage reviews with dry-run previews and one-click Undo.
 
 ## Requirements
@@ -44,7 +44,7 @@ Main files inside `gimmefive/`:
 - `gimmefive.php`: the main file. It holds the plugin version.
 - `readme.txt`: the WordPress readme and the changelog. It stays inside `gimmefive/` because the WordPress.org plugin directory reads it from there.
 - `uninstall.php`: runs when the plugin is deleted.
-- `includes/`: PHP classes, one per job: sync, alerts, repository, importer, gateway, options, admin, display, renderer, Brownie bridge, QR and schema.
+- `includes/`: PHP classes, one per job: sync, alerts, repository, importer, gateway, options, admin, display, renderer, review watch (Google changes and badge check), Brownie bridge, QR and schema.
 - `views/`: templates for the admin tabs.
 - `assets/`: CSS, JavaScript and the logo.
 
@@ -73,6 +73,9 @@ Common settings:
 - The filter `gimmefive_avatar_hosts` changes the allowed reviewer photo hosts.
 - The filter `gimmefive_reviews_in_rest` (return `true`) shows reviews in the WordPress REST API again. Off by default, because the API is public.
 - The filter `gimmefive_gateway_visitor_ip` lets you give the real visitor IP when the site is behind a proxy or CDN, so the review-us page counts visitors correctly.
+- The setting "My site is behind Cloudflare" (Growth tab) makes the review-us page read Cloudflare's visitor address, only for requests from Cloudflare's own addresses. The filter `gimmefive_cloudflare_ip_ranges` changes that address list (the built-in list is copied from https://www.cloudflare.com/ips/).
+- The setting "When Google changes a review" (Alerts tab) decides what a sync does when a reviewer edits a review on Google: update and notify (default), ask first, or notify only. Reviews typed in or imported are never changed by a sync.
+- Verified Google badges are checked only by a full SerpApi history import, because the regular SerpApi sync sees only the newest page and the Places API only about 5 reviews.
 - The filter `gimmefive_gateway_hourly_ceiling` changes how many new visitors the review-us page records per hour (default 300).
 - The filter `gimmefive_import_outside_webroot` (return `false`) keeps import files in the uploads folder instead of the system temp folder.
 

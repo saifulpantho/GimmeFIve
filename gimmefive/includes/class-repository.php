@@ -334,11 +334,9 @@ class GimmeFive_Repository {
 				$done = false;
 				break;
 			}
-			// Only reviews with no verified flag yet are touched; reviews already flagged are left as they are.
+			// Only reviews with no verified flag yet are set to '1', so every badge stays as it showed before; the sync check tags any that Google does not list.
 			if ( ! metadata_exists( 'post', $id, 'verified_google' ) ) {
-				// Only reviews that came from a Google sync are marked verified; CSV, manual and AI reviews are marked not verified.
-				$from_google = in_array( (string) get_post_meta( $id, 'source', true ), array( 'serpapi', 'places_api' ), true );
-				update_post_meta( $id, 'verified_google', $from_google ? '1' : '0' );
+				update_post_meta( $id, 'verified_google', '1' );
 			}
 		}
 
@@ -492,12 +490,35 @@ class GimmeFive_Repository {
 				$cur_avatar = (string) get_post_meta( $existing_id, 'author_avatar_local', true );
 				$cur_reply  = (string) get_post_meta( $existing_id, 'owner_reply', true );
 
-				// A hand-edited review keeps its own author, rating, text and date; Google may only refresh the other fields.
-				if ( '1' === (string) get_post_meta( $existing_id, 'locally_edited', true ) ) {
+				$cur_source = (string) get_post_meta( $existing_id, 'source', true );
+				// A hand-edited review, or one the owner typed in or imported, keeps its own author, rating, text and date; Google may only refresh the other fields.
+				if ( '1' === (string) get_post_meta( $existing_id, 'locally_edited', true ) || ( $is_synced && ! in_array( $cur_source, array( 'places_api', 'serpapi' ), true ) ) ) {
 					$author_name = $cur_author;
 					$rating      = $cur_rating;
 					$review_text = $cur_text;
 					$review_date = $cur_date;
+				} elseif ( $is_synced && ( $cur_author !== $author_name || $cur_rating !== $rating || $cur_text !== $review_text ) ) {
+					// Google changed the name, stars or wording: the owner's "When Google changes a review" setting decides what happens.
+					$incoming = array(
+						'author_name' => $author_name,
+						'rating'      => $rating,
+						'review_text' => $review_text,
+					);
+					$current  = array(
+						'author_name' => $cur_author,
+						'rating'      => $cur_rating,
+						'review_text' => $cur_text,
+					);
+					// When the change is held, keep the stored wording and rebuild the hash from it; the date may still refresh.
+					if ( ! GimmeFive_Review_Watch::on_google_change( $existing_id, $current, $incoming ) ) {
+						$author_name = $cur_author;
+						$rating      = $cur_rating;
+						$review_text = $cur_text;
+						$hash        = self::build_hash( $author_name, $review_date, $review_text, $rating );
+					}
+				} elseif ( $is_synced ) {
+					// Google's wording matches the site again, so a waiting change is no longer needed.
+					GimmeFive_Review_Watch::on_google_matches( $existing_id );
 				}
 
 				if ( $cur_author !== $author_name || $cur_rating !== $rating || $cur_text !== $review_text || $cur_date !== $review_date ) {
@@ -545,6 +566,11 @@ class GimmeFive_Repository {
 					}
 					$updated = true;
 				}
+			}
+
+			// Record that Google still lists this review, for the Verified Google badge check.
+			if ( $is_synced ) {
+				GimmeFive_Review_Watch::mark_seen( $existing_id );
 			}
 
 			// An upsert can only raise the verified flag (explicit true, or a Google sync); lowering it is done by the owner with the toggle or the edit form.
@@ -601,6 +627,10 @@ class GimmeFive_Repository {
 		// Store the verified-Google flag (always) and the approximate-date flag on every new review.
 		update_post_meta( $post_id, 'verified_google', $verified_value ? '1' : '0' );
 		update_post_meta( $post_id, 'date_approx', $date_approx ? '1' : '0' );
+		// A review that came from a Google sync was just seen on Google.
+		if ( $is_synced ) {
+			GimmeFive_Review_Watch::mark_seen( (int) $post_id );
+		}
 		// Mark AI-added reviews that wait for the owner's approval, so "Approve all" only touches those.
 		if ( ! empty( $data['ai_pending'] ) && ! $is_visible ) {
 			update_post_meta( $post_id, 'ai_pending', '1' );
@@ -862,6 +892,7 @@ class GimmeFive_Repository {
 			'status_filter' => '',
 			'search'        => '',
 			'sort'          => 'newest',
+			'attention'     => false,
 		);
 		$args     = wp_parse_args( $args, $defaults );
 
@@ -931,6 +962,22 @@ class GimmeFive_Repository {
 			$meta_query[] = array(
 				'key'   => 'source',
 				'value' => $source,
+			);
+		}
+
+		// Admin filter: only reviews Google changed, or badged reviews that were not found on Google.
+		if ( ! empty( $args['attention'] ) ) {
+			$meta_query[] = array(
+				'relation' => 'OR',
+				array(
+					'key'     => 'gf_change_state',
+					'value'   => array( 'changed', 'pending', 'notice' ),
+					'compare' => 'IN',
+				),
+				array(
+					'key'   => 'gf_google_check',
+					'value' => 'not_found',
+				),
 			);
 		}
 

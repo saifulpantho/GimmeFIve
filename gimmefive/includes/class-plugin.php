@@ -38,6 +38,8 @@ final class GimmeFive_Plugin {
 		GimmeFive_CPT::init();
 		GimmeFive_Google_Sync::init();
 		GimmeFive_Alerts::init();
+		// Google change notices, the Verified Google badge check and the one-time schema switch-off.
+		GimmeFive_Review_Watch::init();
 		GimmeFive_Schema::init();
 		GimmeFive_Gateway::init();
 		GimmeFive_Display::init();
