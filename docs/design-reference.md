@@ -1,0 +1,281 @@
+# GimmeFive design reference
+
+This file lists every class name, CSS variable and data attribute that GimmeFive prints on the front end, and what each one controls. It is written so you can paste the whole file into an AI chat (or hand it to a designer) together with a short description of the look you want, and get CSS back that targets the plugin's markup correctly.
+
+This file is not part of the plugin and is not uploaded to WordPress.
+
+## How to use this with an AI
+
+1. Decide which output you are styling: the styled default (plugin CSS loaded) or bare markup (no plugin CSS, see below).
+2. Paste this whole file into the chat, then add something like:
+
+   > Write CSS for the GimmeFive reviews markup described above. The widget uses bare markup, so nothing is styled yet. I want a 3-column grid of white cards with 12px rounded corners, a soft shadow, gold stars and the author's name in bold. Scope every rule under `.gf-wrap.gf-bare` so it does not touch anything else on the page. On screens under 768px use one column.
+
+3. Put the CSS the AI gives you in one of these places:
+   - Elementor: the widget's Advanced > Custom CSS box (Elementor Pro), or the page or site Custom CSS.
+   - WordPress: Appearance > Customize > Additional CSS, or your child theme's style.css.
+   - GimmeFive's own Custom CSS box (Frontend Design tab). Note that this box only prints when the plugin stylesheet loads, so it does nothing for a page that uses bare markup only.
+
+## Two ways to output the reviews
+
+| Mode | How to pick it | What loads |
+| --- | --- | --- |
+| Styled (default) | Nothing to set | `frontend.css`, the small `frontend.js`, inline CSS variables on the wrapper, your GimmeFive Custom CSS |
+| Bare markup | Shortcode `markup="bare"`, block setting Markup > Bare HTML, or Elementor widget Content > Markup > Bare HTML | Only `frontend.js` (Read more, carousel arrows, Load More keep working). No plugin CSS, no inline style attributes |
+
+Bare markup keeps exactly the same elements and class names as the styled output, so the class list below is the same for both. What changes in bare mode:
+
+- The wrapper gets `gf-bare` and loses `gf-theme-*`, `gf-has-shadow` / `gf-no-shadow` and `gf-custom`.
+- The wrapper has no `style="--gf-..."` attribute, so the CSS variables below are not set. Use your own values.
+- Avatars print as `<img class="gf-avatar" width="40" height="40">` with no inline style.
+- Star icons print with `fill="currentColor"`; empty stars also get `fill-opacity="0.25"`, so the rating is readable before you add any CSS. Any CSS `fill` you set overrides this.
+- The Elementor Style tab controls for the widget do not apply, because they write to the plugin's classes through the plugin stylesheet's variables.
+
+Known limit: the plugin stylesheet is not scoped to styled widgets only. If the same page also has a styled GimmeFive widget, or the floating reviews widget is turned on (it loads on every page), the plugin CSS loads and also styles the bare widget. Scope your rules under `.gf-wrap.gf-bare` and use enough specificity to win, or turn the floating widget off on that site.
+
+Example shortcode:
+
+```
+[gimmefive_reviews layout="grid" columns="3" limit="6" markup="bare" extra_class="my-reviews"]
+```
+
+## Markup structure
+
+Grid and list layouts:
+
+```html
+<div class="gf-wrap gf-bare gf-layout-grid my-reviews" data-gf-layout="grid" data-gf-columns="3">
+  <div class="gf-summary-bar">                     <!-- only when "show header" is on -->
+    <div class="gf-summary-left">
+      <svg>…Google G…</svg>
+      <span class="gf-summary-score">4.8</span>     <!-- score, stars and total only when at least one review exists -->
+      <span class="gf-stars" data-rating="5">…5 × svg.gf-star…</span>
+      <span class="gf-summary-total">(120 Google reviews)</span>
+    </div>
+    <a class="gf-cta-btn" href="…">Leave a Review</a>
+  </div>
+
+  <div class="gf-items">
+    <article class="gf-card">
+      <header class="gf-card-head">
+        <div class="gf-author-wrap">
+          <img class="gf-avatar" …>                 <!-- or <span class="gf-avatar-fallback">A</span> -->
+          <div>
+            <div class="gf-author-name">Alex Smith</div>
+            <time class="gf-review-date" datetime="2026-10-02">2 months ago</time>
+          </div>
+        </div>
+        <span class="gf-verified-badge">…Google G…</span>
+      </header>
+      <div class="gf-card-rating" aria-label="5 out of 5 stars">
+        <span class="gf-stars" data-rating="5">
+          <svg class="gf-star gf-star-on">…</svg> … <svg class="gf-star gf-star-off">…</svg>
+        </span>
+      </div>
+      <div class="gf-card-body">
+        <p class="gf-review-text">Full text when it is short.</p>
+        <!-- long text instead prints: -->
+        <p class="gf-review-text gf-text-short">Shortened text...</p>
+        <p class="gf-review-text gf-text-full" hidden>Full text</p>
+        <button class="gf-read-more">Read more</button>
+      </div>
+      <div class="gf-owner-reply">
+        <div class="gf-owner-reply-label">Response from the owner</div>
+        <p>Thank you!</p>
+      </div>
+    </article>
+    …
+  </div>
+
+  <div class="gf-load-more-wrap">                    <!-- only when Load More is on and there are more pages -->
+    <button class="gf-load-more-btn" data-page="1" data-max-pages="3" data-args="…" data-sig="…">Load More Reviews</button>
+  </div>
+</div>
+```
+
+Carousel layout replaces `.gf-items` with:
+
+```html
+<div class="gf-carousel-shell">
+  <button class="gf-nav-btn gf-nav-prev">‹</button>
+  <div class="gf-track" tabindex="0"> …article.gf-card… </div>
+  <button class="gf-nav-btn gf-nav-next">›</button>
+</div>
+```
+
+Badge layout:
+
+```html
+<div class="gf-wrap gf-bare gf-layout-badge">
+  <div class="gf-badge-card">
+    <div class="gf-badge-brand">
+      <svg>…Google G…</svg>
+      <div>
+        <div class="gf-badge-title">Google Rating</div>
+        <div class="gf-badge-metrics">
+          <strong>4.8</strong> <span class="gf-stars">…</span>
+          <span class="gf-badge-count">Based on 120 reviews</span>   <!-- "No reviews yet" when there are none -->
+        </div>
+      </div>
+    </div>
+    <a class="gf-cta-btn" href="…">Review Us</a>
+  </div>
+</div>
+```
+
+No matching reviews: `<p class="gf-empty">No Google reviews match the selected criteria yet.</p>` inside the wrapper.
+
+## Class reference
+
+### Wrapper and state
+
+| Class | What it is |
+| --- | --- |
+| `gf-wrap` | Outer wrapper of every reviews widget. Start every rule here. |
+| `gf-bare` | Added in bare markup mode. Use it to scope your own CSS. |
+| `gf-layout-grid`, `gf-layout-carousel`, `gf-layout-list`, `gf-layout-badge` | The layout chosen for this widget. |
+| `gf-theme-light`, `gf-theme-dark` | Colour theme (styled mode only). |
+| `gf-has-shadow`, `gf-no-shadow` | Card shadow on or off (styled mode only). |
+| `gf-custom` | Present when the GimmeFive Custom CSS box has content (styled mode only). |
+| your `extra_class` | Up to three extra classes from the shortcode, block or widget setting. |
+| `gf-empty` | Message shown when no reviews match. |
+
+### Summary bar (above grid, carousel and list)
+
+| Class | What it is |
+| --- | --- |
+| `gf-summary-bar` | The whole bar. |
+| `gf-summary-left` | Google logo, score, stars and count. |
+| `gf-summary-score` | The average score, e.g. 4.8. |
+| `gf-summary-total` | "(120 Google reviews)". |
+| `gf-cta-btn` | "Leave a Review" link (also the "Review Us" link in the badge). |
+
+### Cards
+
+| Class | What it is |
+| --- | --- |
+| `gf-items` | Container of the cards in grid and list layouts. Set your grid or flex rules here. |
+| `gf-card` | One review (`<article>`). |
+| `gf-card-head` | Top row of a card: author block and verified badge. |
+| `gf-author-wrap` | Avatar plus name and date. |
+| `gf-avatar` | Reviewer photo (`<img>`). |
+| `gf-avatar-fallback` | Initial letter shown when there is no photo (`<span>`). |
+| `gf-author-name` | Reviewer name. |
+| `gf-review-date` | Date (`<time>`); has `datetime` only for real dates. |
+| `gf-verified-badge` | Small Google logo for reviews that came from Google. |
+| `gf-card-rating` | Holds the stars; carries the readable "5 out of 5 stars" label. |
+| `gf-card-body` | Holds the review text and Read more button. |
+| `gf-review-text` | Review text paragraph. |
+| `gf-text-short`, `gf-text-full` | Short and full versions of a long review; the script swaps them. |
+| `gf-read-more` | Read more / Show less button. |
+| `gf-owner-reply` | Owner's reply box. |
+| `gf-owner-reply-label` | "Response from the owner" label. |
+
+### Stars
+
+| Class | What it is |
+| --- | --- |
+| `gf-stars` | The row of five star icons; `data-rating` holds the number of filled stars. |
+| `gf-star` | One star (`<svg>`). Colour it with `fill`. |
+| `gf-star-on`, `gf-star-off` | Filled and empty star. |
+
+### Carousel
+
+| Class | What it is |
+| --- | --- |
+| `gf-carousel-shell` | Holds the arrows and the track. |
+| `gf-track` | The scrolling row of cards. Needs `overflow-x: auto` and `display: flex` in bare mode. |
+| `gf-nav-btn`, `gf-nav-prev`, `gf-nav-next` | Arrow buttons. |
+
+### Load More
+
+| Class | What it is |
+| --- | --- |
+| `gf-load-more-wrap` | Holds the button. |
+| `gf-load-more-btn` | The button. Its `data-args` and `data-sig` must stay as printed. |
+
+### Badge
+
+| Class | What it is |
+| --- | --- |
+| `gf-badge-card` | Badge box. |
+| `gf-badge-brand` | Logo plus title and metrics. |
+| `gf-badge-title` | "Google Rating". |
+| `gf-badge-metrics` | Score (`<strong>`), stars and count. |
+| `gf-badge-count` | "Based on 120 reviews" or "No reviews yet". |
+
+### Floating widget (always styled, no bare mode)
+
+| Class | What it is |
+| --- | --- |
+| `gf-floating` | The fixed-position widget. |
+| `gf-floating-bottom-left`, `gf-floating-bottom-right` | Corner it sits in. |
+| `gf-floating-hide-mobile` | Hidden on small screens. |
+| `gf-floating-pill` | The small button with score and stars. |
+| `gf-floating-score`, `gf-floating-count`, `gf-stars-inline` | Parts of the pill. |
+| `gf-floating-drawer` | The panel that opens. |
+| `gf-floating-drawer-head`, `gf-floating-drawer-body`, `gf-floating-drawer-foot` | Its sections. |
+| `gf-floating-close` | Close button. |
+
+## CSS variables (styled mode only)
+
+Set on the `.gf-wrap` element from the widget's settings. Override them in your own CSS on `.gf-wrap` (or `.gf-wrap.your-class`) to restyle without touching individual rules.
+
+| Variable | Controls | Default comes from |
+| --- | --- | --- |
+| `--gf-bg` | Wrapper background | Design tab background colour (dark theme: #111827) |
+| `--gf-card-bg` | Card background | Card background colour (dark theme: #1f2937) |
+| `--gf-text` | Text colour | Text colour (dark theme: #f3f4f6) |
+| `--gf-star` | Filled star colour | Star colour |
+| `--gf-accent` | Buttons and links | Accent colour |
+| `--gf-radius` | Card corner radius | Border radius (px) |
+| `--gf-cols` | Number of grid columns | Columns |
+| `--gf-float-bottom` | Floating widget distance from the bottom | Floating widget settings |
+
+## Data attributes
+
+| Attribute | On | Holds |
+| --- | --- | --- |
+| `data-gf-layout` | `.gf-wrap` | grid, carousel, list or badge |
+| `data-gf-columns` | `.gf-wrap` | Column count chosen for this widget. In bare mode use it in selectors, e.g. `.gf-bare[data-gf-columns="3"] .gf-items { grid-template-columns: repeat(3, 1fr); }` |
+| `data-rating` | `.gf-stars` | Number of filled stars (0 to 5) |
+| `data-page`, `data-max-pages`, `data-args`, `data-sig` | `.gf-load-more-btn` | Used by the script. Do not change them. |
+
+## Parts the script relies on
+
+The small front-end script finds elements by these classes, so keep them in any markup you build around the plugin: `gf-wrap`, `gf-items`, `gf-card`, `gf-card-body`, `gf-text-short`, `gf-text-full`, `gf-read-more`, `gf-carousel-shell`, `gf-track`, `gf-nav-btn`, `gf-nav-prev`, `gf-load-more-btn`, `gf-load-more-wrap`, `gf-floating`, `gf-floating-pill`, `gf-floating-drawer`, `gf-floating-close`.
+
+## Building your own layout in Elementor (Loop Grid)
+
+For full control over the card layout, skip the GimmeFive widget and use an Elementor Pro Loop Grid:
+
+1. Make a Loop Item template. Inside it, use these shortcodes in Shortcode widgets:
+   - `[gimmefive_review_stars]` prints the star row for the current review.
+   - `[gimmefive_review_avatar size="48"]` prints the photo or initial.
+   - `[gimmefive_review_meta key="author_name"]`; other keys: `review_date`, `review_text`, `owner_reply`, `rating`, `keyword_tags`. Add `raw="1"` to `review_date` for the stored date instead of the formatted one.
+2. Add a Loop Grid widget, choose that template, and under Query set the Query ID to `gimmefive_reviews`. GimmeFive then fills the loop with visible reviews in your chosen order.
+3. Style the stars and avatar with the classes above (`gf-stars`, `gf-star-on`, `gf-star-off`, `gf-avatar`, `gf-avatar-fallback`). These shortcodes load the plugin stylesheet.
+
+## Starter CSS for bare markup
+
+A neutral starting point you can paste and then change, or give to an AI along with this file:
+
+```css
+.gf-wrap.gf-bare { font: inherit; color: inherit; }
+.gf-wrap.gf-bare .gf-items { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gf-wrap.gf-bare.gf-layout-list .gf-items { grid-template-columns: 1fr; }
+.gf-wrap.gf-bare .gf-card { padding: 20px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; }
+.gf-wrap.gf-bare .gf-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.gf-wrap.gf-bare .gf-author-wrap { display: flex; align-items: center; gap: 10px; }
+.gf-wrap.gf-bare .gf-avatar, .gf-wrap.gf-bare .gf-avatar-fallback { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.gf-wrap.gf-bare .gf-avatar-fallback { display: inline-flex; align-items: center; justify-content: center; background: #e5e7eb; font-weight: 600; }
+.gf-wrap.gf-bare .gf-author-name { font-weight: 600; }
+.gf-wrap.gf-bare .gf-review-date { font-size: 0.85em; opacity: 0.7; }
+.gf-wrap.gf-bare .gf-stars { display: inline-flex; gap: 2px; }
+.gf-wrap.gf-bare .gf-star-on { fill: #f5b301; fill-opacity: 1; }
+.gf-wrap.gf-bare .gf-star-off { fill: #d1d5db; fill-opacity: 1; }
+.gf-wrap.gf-bare .gf-read-more { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; }
+.gf-wrap.gf-bare .gf-track { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.gf-wrap.gf-bare .gf-track .gf-card { flex: 0 0 min(320px, 85%); scroll-snap-align: start; }
+@media (max-width: 767px) { .gf-wrap.gf-bare .gf-items { grid-template-columns: 1fr; } }
+```

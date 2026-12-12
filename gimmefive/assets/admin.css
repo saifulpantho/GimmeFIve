@@ -1360,3 +1360,30 @@ form.gf-form-inline {
 	.gf-admin-wrap *, .gf-admin-wrap *::before, .gf-admin-wrap *::after { animation: none !important; transition: none !important; }
 	.gf-admin-wrap .gf-spinner { animation: gf-spin 1.6s linear infinite !important; }
 }
+
+/* Google change compare panel and Link to Google review form in the Reviews table. */
+.gf-change-compare,
+.gf-link-google {
+	margin-top: 6px;
+}
+.gf-change-compare summary,
+.gf-link-google summary {
+	cursor: pointer;
+	color: #2271b1;
+}
+.gf-change-compare p {
+	margin: 4px 0;
+}
+.gf-inline-form {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+	margin-top: 6px;
+}
+.gf-inline-form select {
+	max-width: 320px;
+}
+.gf-filter-attention {
+	white-space: nowrap;
+}

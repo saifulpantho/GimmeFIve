@@ -538,7 +538,7 @@ class GimmeFive_Alerts {
 	 *
 	 * @return array<int, string>
 	 */
-	private static function parse_recipients( string $raw ): array {
+	public static function parse_recipients( string $raw ): array {
 		$items = array_filter( array_map( 'trim', explode( ',', $raw ) ) );
 		$valid = array();
 		foreach ( $items as $item ) {

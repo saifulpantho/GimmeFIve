@@ -15,6 +15,9 @@ class GimmeFive_Gateway {
 	// Seconds before the same visitor can add another counted hit (30 minutes).
 	private const HIT_WINDOW = 1800;
 
+	// Most new visitors counted in one hour; real QR traffic stays far below this.
+	private const HOURLY_CEILING = 300;
+
 	/**
 	 * Register rewrite rules, query vars, and template interception.
 	 */
@@ -150,24 +153,128 @@ class GimmeFive_Gateway {
 	}
 
 	/**
-	 * Build the transient key that marks one visitor as already counted (IP plus user agent).
+	 * Build the key that marks one visitor as already counted (IP only, so changing the browser string does not add a count).
 	 */
-	public static function visitor_key( string $ip, string $user_agent ): string {
-		return 'gimmefive_gw_' . md5( $ip . '|' . $user_agent );
+	public static function visitor_key( string $ip ): string {
+		return 'gimmefive_gw_' . md5( $ip );
 	}
 
 	/**
-	 * Mark this visitor as counted for the window; return false if they were already counted.
+	 * Cloudflare's published IP ranges, from https://www.cloudflare.com/ips/ (checked December 2026).
+	 * Cloudflare rarely changes them; the gimmefive_cloudflare_ip_ranges filter can add new ones without a plugin update.
+	 *
+	 * @return array<int, string>
+	 */
+	public static function cloudflare_ranges(): array {
+		$ranges = array(
+			// IPv4.
+			'173.245.48.0/20',
+			'103.21.244.0/22',
+			'103.22.200.0/22',
+			'103.31.4.0/22',
+			'141.101.64.0/18',
+			'108.162.192.0/18',
+			'190.93.240.0/20',
+			'188.114.96.0/20',
+			'197.234.240.0/22',
+			'198.41.128.0/17',
+			'162.158.0.0/15',
+			'104.16.0.0/13',
+			'104.24.0.0/14',
+			'172.64.0.0/13',
+			'131.0.72.0/22',
+			// IPv6.
+			'2400:cb00::/32',
+			'2606:4700::/32',
+			'2803:f800::/32',
+			'2405:b500::/32',
+			'2405:8100::/32',
+			'2a06:98c0::/29',
+			'2c0f:f248::/32',
+		);
+		return array_values( array_filter( array_map( 'strval', (array) apply_filters( 'gimmefive_cloudflare_ip_ranges', $ranges ) ) ) );
+	}
+
+	/**
+	 * Tell whether an IP address (IPv4 or IPv6) is inside a CIDR range such as 104.16.0.0/13.
+	 */
+	public static function ip_in_range( string $ip, string $cidr ): bool {
+		$parts = explode( '/', $cidr, 2 );
+		$net   = @inet_pton( $parts[0] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		$addr  = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		// Bad input, or an IPv4 address checked against an IPv6 range (or the other way round).
+		if ( false === $net || false === $addr || strlen( $net ) !== strlen( $addr ) ) {
+			return false;
+		}
+		$bits = isset( $parts[1] ) ? (int) $parts[1] : strlen( $net ) * 8;
+		$bits = max( 0, min( strlen( $net ) * 8, $bits ) );
+		// Compare whole bytes first, then the leftover bits of the next byte.
+		$whole = intdiv( $bits, 8 );
+		if ( substr( $net, 0, $whole ) !== substr( $addr, 0, $whole ) ) {
+			return false;
+		}
+		$rest = $bits % 8;
+		if ( 0 === $rest ) {
+			return true;
+		}
+		$mask = ( 0xFF << ( 8 - $rest ) ) & 0xFF;
+		return ( ord( $net[ $whole ] ) & $mask ) === ( ord( $addr[ $whole ] ) & $mask );
+	}
+
+	/**
+	 * Return the visitor's IP: the address Cloudflare passes on when "My site is behind Cloudflare" is on and the request really came from Cloudflare, otherwise REMOTE_ADDR.
+	 */
+	public static function visitor_ip(): string {
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+		$growth = GimmeFive_Options::get_group( GimmeFive_Options::OPT_GROWTH );
+		if ( empty( $growth['behind_cloudflare'] ) || empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
+			return $remote;
+		}
+		// The CF-Connecting-IP header is trusted only when the request came from a Cloudflare address, because anyone can send that header.
+		$from_cloudflare = false;
+		foreach ( self::cloudflare_ranges() as $range ) {
+			if ( self::ip_in_range( $remote, $range ) ) {
+				$from_cloudflare = true;
+				break;
+			}
+		}
+		$real = trim( (string) wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		return $from_cloudflare && false !== filter_var( $real, FILTER_VALIDATE_IP ) ? $real : $remote;
+	}
+
+	/**
+	 * Mark this visitor as counted for the window; return false if they were already counted or the hourly ceiling is reached.
 	 */
 	private static function claim_visitor_slot(): bool {
-		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
-		$ua  = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['HTTP_USER_AGENT'] ) ) : '';
-		$key = self::visitor_key( $ip, $ua );
+		// A request with no browser string is a script, not a customer.
+		$ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
+		if ( '' === trim( $ua ) ) {
+			return false;
+		}
+
+		// Use the real visitor IP (the Cloudflare setting is read here); other proxies can pass it through the filter.
+		$ip  = self::visitor_ip();
+		$ip  = (string) apply_filters( 'gimmefive_gateway_visitor_ip', $ip );
+		$key = self::visitor_key( $ip );
+
+		// With a persistent object cache, nothing is written to wp_options at all.
+		if ( wp_using_ext_object_cache() ) {
+			return (bool) wp_cache_add( $key, 1, 'gimmefive', self::HIT_WINDOW );
+		}
 
 		// Already counted in the last window.
 		if ( false !== get_transient( $key ) ) {
 			return false;
 		}
+
+		// Stop storing new visitor rows once the hourly ceiling is reached, so a flood cannot grow the table.
+		$hour_key = 'gimmefive_gw_hour_' . gmdate( 'YmdH' );
+		$in_hour  = absint( get_transient( $hour_key ) );
+		$ceiling  = max( 1, absint( apply_filters( 'gimmefive_gateway_hourly_ceiling', self::HOURLY_CEILING ) ) );
+		if ( $in_hour >= $ceiling ) {
+			return false;
+		}
+		set_transient( $hour_key, $in_hour + 1, HOUR_IN_SECONDS );
 		set_transient( $key, 1, self::HIT_WINDOW );
 		return true;
 	}
@@ -206,7 +313,7 @@ class GimmeFive_Gateway {
 		}
 		$ua = sanitize_text_field( wp_unslash( (string) $_SERVER['HTTP_USER_AGENT'] ) );
 		return 1 === preg_match(
-			'/bot|crawl|spider|WhatsApp|facebookexternalhit|Slackbot|Twitterbot|LinkedInBot|Discordbot|TelegramBot/i',
+			'/bot|crawl|spider|preview|curl|wget|python-requests|WhatsApp|facebookexternalhit|Slackbot|Twitterbot|LinkedInBot|Discordbot|TelegramBot/i',
 			$ua
 		);
 	}

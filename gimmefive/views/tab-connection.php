@@ -335,6 +335,8 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 							</p>
 						<?php endif; ?>
 						<p class="description"><?php echo esc_html( $key_field_help ); ?></p>
+						<?php // Safer key storage: a key in wp-config.php is not kept in the database. ?>
+						<p class="description"><?php echo esc_html( sprintf( /* translators: %s: PHP constant line */ __( 'Safer: put the key in wp-config.php instead, as %s, so it is not stored in the database.', 'gimmefive' ), "define( 'GIMMEFIVE_SERPAPI_KEY', '...' );" ) ); ?></p>
 					</td>
 				</tr>
 
@@ -352,6 +354,8 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 							</p>
 						<?php endif; ?>
 						<p class="description"><?php echo esc_html( $key_field_help ); ?></p>
+						<?php // Safer key storage and a key restriction tip for Google Cloud. ?>
+						<p class="description"><?php echo esc_html( sprintf( /* translators: %s: PHP constant line */ __( 'Safer: put the key in wp-config.php instead, as %s, and in Google Cloud restrict the key to the Places API (New) only.', 'gimmefive' ), "define( 'GIMMEFIVE_PLACES_API_KEY', '...' );" ) ); ?></p>
 					</td>
 				</tr>
 

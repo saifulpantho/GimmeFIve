@@ -12,6 +12,7 @@
 	var openGuideBtn = document.getElementById('gf-open-guide-btn');
 	var closeGuideBtn = document.getElementById('gf-close-guide-btn');
 
+	// Show the help text and key field that match the chosen review provider.
 	function syncProviderUI() {
 		if (!providerSelect) {
 			return;
@@ -36,6 +37,7 @@
 		syncProviderUI();
 	}
 
+	// Show one panel of the setup guide dialog and highlight its tab.
 	function setGuidePanel(target) {
 		if (!guideDialog) {
 			return;
@@ -82,6 +84,7 @@
 		});
 	}
 
+	// Read the API key typed on the page for the chosen provider, so a search works before saving.
 	function getTypedApiKeyForProvider(prov) {
 		var el = document.getElementById(prov === 'places' ? 'gf-places-key' : 'gf-serpapi-key');
 		return el ? el.value.trim() : '';
@@ -93,6 +96,7 @@
 	var searchFeedback = document.getElementById('gf-search-feedback');
 	var searchResults = document.getElementById('gf-search-results');
 
+	// Search Google for the business name typed in the box and show the matches.
 	function runPlaceSearch() {
 		if (!searchInput || !searchBtn) {
 			return;
@@ -146,6 +150,7 @@
 			});
 	}
 
+	// Draw the list of matching businesses, each with a Select & Sync button.
 	function renderSearchResults(items) {
 		if (!searchResults) {
 			return;
@@ -193,6 +198,7 @@
 		});
 	}
 
+	// Save the chosen business and start the first review sync for it.
 	function selectAndSyncPlace(placeId, btn) {
 		var prov = providerSelect ? providerSelect.value : 'serpapi';
 		var apiKey = getTypedApiKeyForProvider(prov);
@@ -346,6 +352,7 @@
 		});
 	}
 
+	// Fill the stats boxes on the Connection tab with the numbers from the last sync.
 	function applySyncStats(data) {
 		setText('gf-stat-rating', (data.avg_rating || '0.0') + ' ★');
 		setText('gf-stat-google-total', String(data.total_count || 0));
@@ -593,6 +600,7 @@
 		designForm.addEventListener('change', updateLivePreview);
 	}
 
+	// Copy the Design tab's current settings onto the live preview widget.
 	function updateLivePreview() {
 		var wrap = liveBox ? liveBox.querySelector('.gf-wrap') : null;
 		if (!wrap || !designForm) {
@@ -767,6 +775,7 @@
 		buildShortcode();
 	}
 
+	// Build the shortcode from the generator fields and show it ready to copy.
 	function buildShortcode() {
 		var layout = val('gf-sc-layout', 'grid');
 		var rating = val('gf-sc-rating', '4');
@@ -980,6 +989,7 @@
 		updateShareTemplates();
 	}
 
+	// Fill the customer's name, business name and review link into the share message templates.
 	function updateShareTemplates() {
 		if (!nameInput) {
 			return;
@@ -1021,8 +1031,10 @@
 		}
 	}
 
+	// Copy text to the clipboard and show Copied or Copy failed on the button.
 	function copyText(text, btn) {
 		var orig = btn.textContent;
+		// Show Copied on the button for a moment, then put its label back.
 		var done = function () {
 			btn.textContent = i18n.copied || 'Copied!';
 			setTimeout(function () { btn.textContent = orig; }, 1600);
@@ -1054,6 +1066,7 @@
 		}
 	}
 
+	// Escape text so it can go safely into HTML.
 	function escapeHtml(str) {
 		return String(str)
 			.replace(/&/g, '&amp;')
@@ -1063,6 +1076,7 @@
 			.replace(/'/g, '&#039;');
 	}
 
+	// Set the text of the element with this id, if it exists.
 	function setText(id, txt) {
 		var el = document.getElementById(id);
 		if (el) {
@@ -1070,6 +1084,7 @@
 		}
 	}
 
+	// Read the value of the field with this id, or the fallback when it is missing.
 	function val(id, fallback) {
 		var el = document.getElementById(id);
 		return el ? el.value : fallback;

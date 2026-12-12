@@ -11,8 +11,8 @@ defined( 'ABSPATH' ) || exit;
 
 final class GimmeFive_Updater {
 
-	// GitHub repository that publishes the release zips.
-	const REPO = 'saifulpantho/gimmefive';
+	// GitHub repository that publishes the release zips (exact casing, as GitHub returns it in download links).
+	const REPO = 'saifulpantho/GimmeFIve';
 
 	// Plugin file path as WordPress knows it.
 	const PLUGIN = 'gimmefive/gimmefive.php';
@@ -47,13 +47,13 @@ final class GimmeFive_Updater {
 		if ( '' === $version || ! preg_match( '/^\d+(\.\d+)*([-.][0-9A-Za-z.]+)?$/', $version ) ) {
 			return null;
 		}
-		// Only accept our own release zip, hosted in our own repository.
+		// Only accept our own release zip, hosted in our own repository (GitHub paths ignore case, so compare without case).
 		$prefix  = 'https://github.com/' . self::REPO . '/releases/download/';
 		$package = '';
 		foreach ( (array) ( $release['assets'] ?? array() ) as $asset ) {
 			$name = isset( $asset['name'] ) ? (string) $asset['name'] : '';
 			$url  = isset( $asset['browser_download_url'] ) ? (string) $asset['browser_download_url'] : '';
-			if ( preg_match( '/^gimmefive-v[0-9A-Za-z.\-]+\.zip$/', $name ) && 0 === strpos( $url, $prefix ) ) {
+			if ( preg_match( '/^gimmefive-v[0-9A-Za-z.\-]+\.zip$/', $name ) && 0 === stripos( $url, $prefix ) ) {
 				$package = $url;
 				break;
 			}

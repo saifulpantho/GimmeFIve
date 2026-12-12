@@ -779,9 +779,24 @@ class GimmeFive_Importer {
 	}
 
 	/**
-	 * Return the path to /wp-content/uploads/gimmefive-tmp.
+	 * Return the import staging folder: a per-site folder in the server temp directory when it sits outside the web root, otherwise uploads/gimmefive-tmp.
 	 */
 	private static function get_tmp_dir_path(): string {
+		// Outside the web root, staged review files cannot be fetched by URL on any web server (Apache, Nginx, LiteSpeed).
+		if ( apply_filters( 'gimmefive_import_outside_webroot', true ) ) {
+			$sys_tmp  = (string) get_temp_dir();
+			$real_tmp = $sys_tmp ? realpath( $sys_tmp ) : false;
+			$real_web = realpath( ABSPATH );
+			if ( $real_tmp && $real_web && 0 !== strpos( trailingslashit( $real_tmp ), trailingslashit( $real_web ) ) ) {
+				// A per-site name keeps two sites on one server apart.
+				$dir = trailingslashit( $real_tmp ) . 'gimmefive-import-' . substr( wp_hash( 'gimmefive-import-dir' ), 0, 12 );
+				if ( ( is_dir( $dir ) || wp_mkdir_p( $dir ) ) && wp_is_writable( $dir ) ) {
+					return $dir;
+				}
+			}
+		}
+
+		// Fallback: the uploads folder, protected by index.php and .htaccess (Apache only).
 		$upload = wp_upload_dir();
 		if ( ! empty( $upload['error'] ) || empty( $upload['basedir'] ) ) {
 			return '';

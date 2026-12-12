@@ -69,10 +69,70 @@ class GimmeFive_Display {
 					|| has_shortcode( $post->post_content, 'gimmefive_review_avatar' );
 				$has_bl = function_exists( 'has_block' ) && has_block( 'gimmefive/google-reviews', $post );
 				if ( $has_sc || $has_bl ) {
-					self::enqueue_frontend_assets();
+					// Pages that use only bare markup get the script but never the plugin stylesheet.
+					if ( self::content_needs_styles( $post->post_content ) ) {
+						self::enqueue_frontend_assets();
+					} else {
+						self::enqueue_frontend_script();
+					}
 				}
 			}
 		}
+	}
+
+	/**
+	 * Tell whether post content has any GimmeFive output that uses the plugin styles (anything not set to markup="bare").
+	 */
+	public static function content_needs_styles( string $content ): bool {
+		// Loop helper shortcodes are always styled.
+		if ( has_shortcode( $content, 'gimmefive_review_stars' ) || has_shortcode( $content, 'gimmefive_review_avatar' ) ) {
+			return true;
+		}
+		// Each reviews shortcode is styled unless it says markup="bare".
+		if ( preg_match_all( '/' . get_shortcode_regex( array( 'gimmefive_reviews', 'gimme_five_reviews' ) ) . '/', $content, $found, PREG_SET_ORDER ) ) {
+			foreach ( $found as $sc ) {
+				$sc_atts = shortcode_parse_atts( $sc[3] );
+				if ( ! is_array( $sc_atts ) || 'bare' !== strtolower( (string) ( $sc_atts['markup'] ?? '' ) ) ) {
+					return true;
+				}
+			}
+		}
+		// Each block is styled unless its Markup setting is bare.
+		if ( function_exists( 'parse_blocks' ) && false !== strpos( $content, 'wp:gimmefive/google-reviews' ) ) {
+			foreach ( self::find_review_blocks( parse_blocks( $content ) ) as $block ) {
+				if ( 'bare' !== (string) ( $block['attrs']['markup'] ?? '' ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Collect every GimmeFive reviews block in a parsed block tree, including nested ones.
+	 *
+	 * @param array<int, array<string, mixed>> $blocks Parsed blocks.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function find_review_blocks( array $blocks ): array {
+		$out = array();
+		foreach ( $blocks as $block ) {
+			if ( 'gimmefive/google-reviews' === ( $block['blockName'] ?? '' ) ) {
+				$out[] = $block;
+			}
+			// Look inside columns, groups and other container blocks too.
+			if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
+				$out = array_merge( $out, self::find_review_blocks( $block['innerBlocks'] ) );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Enqueue only the small frontend script (Read more, carousel arrows, Load More), with no stylesheet; used by bare markup.
+	 */
+	public static function enqueue_frontend_script(): void {
+		wp_enqueue_script( 'gimmefive-frontend' );
 	}
 
 	/**
@@ -96,8 +156,13 @@ class GimmeFive_Display {
 	/**
 	 * Localize AJAX Load More config only when a Load More button is actually rendered.
 	 */
-	public static function localize_load_more_script(): void {
-		self::enqueue_frontend_assets();
+	public static function localize_load_more_script( bool $with_styles = true ): void {
+		// Bare markup needs only the script; styled output needs the stylesheet too.
+		if ( $with_styles ) {
+			self::enqueue_frontend_assets();
+		} else {
+			self::enqueue_frontend_script();
+		}
 		if ( self::$localized ) {
 			return;
 		}
@@ -139,6 +204,8 @@ class GimmeFive_Display {
 				// Per-shortcode date style and wrapper classes, both optional.
 				'dates'         => '',
 				'class'         => '',
+				// markup="bare" prints plain HTML with no plugin CSS, for styling in Elementor, the theme or with AI.
+				'markup'        => '',
 			),
 			is_array( $atts ) ? $atts : array(),
 			'gimmefive_reviews'
@@ -299,30 +366,81 @@ class GimmeFive_Display {
 	}
 
 	/**
-	 * Handle public AJAX Load More pagination for Grid & List layouts (no nonce: the data is public and cached pages would expire).
+	 * Sign one widget's Load More settings so the public endpoint can trust them without a nonce.
+	 *
+	 * @param array<string, mixed> $args Widget settings that decide what later pages show.
+	 * @return array{args:string, sig:string}
+	 */
+	public static function sign_load_more_args( array $args ): array {
+		// Keep the keyword short so a signed blob stays small.
+		$args['keyword'] = mb_substr( (string) ( $args['keyword'] ?? '' ), 0, 60 );
+		$blob            = base64_encode( (string) wp_json_encode( $args ) );
+		return array(
+			'args' => $blob,
+			'sig'  => hash_hmac( 'sha256', $blob, wp_salt( 'nonce' ) ),
+		);
+	}
+
+	/**
+	 * Check a signed Load More blob and return its settings, or null when the signature does not match.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	public static function verify_load_more_args( string $blob, string $sig ): ?array {
+		// Refuse empty or oversized input before any work is done.
+		if ( '' === $blob || '' === $sig || strlen( $blob ) > 2048 ) {
+			return null;
+		}
+		// The signature must match the blob exactly, compared in constant time.
+		if ( ! hash_equals( hash_hmac( 'sha256', $blob, wp_salt( 'nonce' ) ), $sig ) ) {
+			return null;
+		}
+		$args = json_decode( (string) base64_decode( $blob, true ), true );
+		return is_array( $args ) ? $args : null;
+	}
+
+	/**
+	 * Handle public AJAX Load More pagination for Grid & List layouts (no nonce: the data is public, so the widget settings are signed instead).
 	 */
 	public static function ajax_load_more_reviews(): void {
+		// Only settings that this site signed are accepted; a visitor cannot invent keywords or filters.
+		$blob   = isset( $_POST['args'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['args'] ) ) : '';
+		$sig    = isset( $_POST['sig'] ) ? sanitize_key( wp_unslash( (string) $_POST['sig'] ) ) : '';
+		$signed = self::verify_load_more_args( $blob, $sig );
+		if ( null === $signed ) {
+			wp_send_json_error( array( 'message' => 'invalid_request' ), 400 );
+		}
+
 		// Clamp the page and per-page values before they are used in a query or cache key.
-		$clamped       = self::clamp_load_more_args( absint( $_POST['page'] ?? 2 ), absint( $_POST['limit'] ?? 9 ) );
+		$clamped       = self::clamp_load_more_args( absint( $_POST['page'] ?? 2 ), absint( $signed['limit'] ?? 9 ) );
 		$page          = $clamped['page'];
 		$limit         = $clamped['per_page'];
-		$min_rating    = max( 1, min( 5, absint( $_POST['min_rating'] ?? 1 ) ) );
-		$keyword       = sanitize_text_field( wp_unslash( (string) ( $_POST['keyword'] ?? '' ) ) );
-		$sort          = sanitize_key( (string) ( $_POST['sort'] ?? 'newest' ) );
-		$show_avatars  = '0' !== (string) ( $_POST['show_avatars'] ?? '1' );
-		$excerpt_limit = max( 0, min( 1000, absint( $_POST['excerpt_limit'] ?? 160 ) ) );
+		$min_rating    = max( 1, min( 5, absint( $signed['min_rating'] ?? 1 ) ) );
+		$keyword       = mb_substr( sanitize_text_field( (string) ( $signed['keyword'] ?? '' ) ), 0, 60 );
+		$sort          = sanitize_key( (string) ( $signed['sort'] ?? 'newest' ) );
+		$show_avatars  = ! empty( $signed['show_avatars'] );
+		$excerpt_limit = max( 0, min( 1000, absint( $signed['excerpt_limit'] ?? 160 ) ) );
+		$date_display  = sanitize_key( (string) ( $signed['date_display'] ?? 'google' ) );
+		$markup        = 'bare' === ( $signed['markup'] ?? '' ) ? 'bare' : 'styled';
 
+		// Only the sorts that support paging are allowed.
 		if ( ! in_array( $sort, array( 'newest', 'highest' ), true ) ) {
 			$sort = 'newest';
 		}
+		// Unknown date styles fall back to Google style.
+		if ( ! in_array( $date_display, array( 'google', 'exact', 'hide' ), true ) ) {
+			$date_display = 'google';
+		}
 
-		// Serve the saved page when it is still fresh for this cache version.
+		// Serve the saved page when it is still fresh for this cache version (keys are limited to settings the site signed).
 		$filters   = array(
 			'min_rating'    => $min_rating,
 			'keyword'       => $keyword,
 			'sort'          => $sort,
 			'show_avatars'  => $show_avatars ? '1' : '0',
 			'excerpt_limit' => $excerpt_limit,
+			'date_display'  => $date_display,
+			'markup'        => $markup,
 		);
 		$cache_key = self::build_load_more_cache_key( $page, $limit, $filters, GimmeFive_Repository::get_cache_version() );
 		$cached    = get_transient( $cache_key );
@@ -349,14 +467,14 @@ class GimmeFive_Display {
 			}
 		}
 
-		// The date style has no request field; it follows the saved design option like the first page does.
-		$date_design = GimmeFive_Options::get_group( GimmeFive_Options::OPT_DESIGN );
-		$html        = GimmeFive_Renderer::render_cards_html(
+		// Later pages use the same date style and markup mode as the first page of this widget.
+		$html = GimmeFive_Renderer::render_cards_html(
 			$items,
 			array(
 				'show_avatars'  => $show_avatars ? '1' : '0',
 				'excerpt_limit' => (string) $excerpt_limit,
-				'date_display'  => (string) ( $date_design['date_display'] ?? 'google' ),
+				'date_display'  => $date_display,
+				'markup'        => $markup,
 			)
 		);
 
@@ -366,8 +484,11 @@ class GimmeFive_Display {
 			'has_more' => $page < $result['max_pages'],
 		);
 
-		// Keep the rendered page for 10 minutes; a review change bumps the cache version and makes it stale sooner.
-		set_transient( $cache_key, $payload, 10 * MINUTE_IN_SECONDS );
+		// Pages past the last one are not saved, so a script cannot fill the cache with empty pages.
+		if ( $page <= max( 1, (int) $result['max_pages'] ) ) {
+			// Keep the rendered page for 10 minutes; a review change bumps the cache version and makes it stale sooner.
+			set_transient( $cache_key, $payload, 10 * MINUTE_IN_SECONDS );
+		}
 
 		wp_send_json_success( $payload );
 	}
@@ -454,6 +575,11 @@ class GimmeFive_Display {
 					),
 					// Extra CSS class names for this block only (cleaned again by the renderer).
 					'extra_class'   => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					// Markup mode for this block: styled (default) or bare (plain HTML, no plugin CSS).
+					'markup'        => array(
 						'type'    => 'string',
 						'default' => '',
 					),

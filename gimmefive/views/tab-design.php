@@ -214,8 +214,10 @@ $color_defaults = array(
 							<td>
 								<label class="gf-block-check">
 									<input type="checkbox" name="design[schema_enabled]" value="1" <?php checked( ! empty( $design['schema_enabled'] ) ); ?> />
-									<?php esc_html_e( 'Add star rating data for Google search results (JSON-LD schema, recommended)', 'gimmefive' ); ?>
+									<?php esc_html_e( 'Add star rating data for Google search results (JSON-LD schema)', 'gimmefive' ); ?>
 								</label>
+								<?php // Short warning: Google's review snippet rules do not allow self-serving stars built from Google reviews. ?>
+								<p class="description"><?php esc_html_e( 'Off by default. Google says a business may not show review stars on its own site from reviews collected on other sites (including Google), so these stars are usually ignored and can lead to a manual action. Turn this on only if you understand that risk.', 'gimmefive' ); ?></p>
 								<label class="gf-block-check">
 									<input type="checkbox" name="design[schema_seo_compat]" value="1" <?php checked( ! empty( $design['schema_seo_compat'] ) ); ?> />
 									<?php esc_html_e( 'I use Yoast SEO or Rank Math (avoids a duplicate business entry)', 'gimmefive' ); ?>

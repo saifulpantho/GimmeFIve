@@ -70,6 +70,38 @@ include __DIR__ . '/brownie-box.php';
 		</div>
 	</details>
 
+	<?php // Section for reviews that Google changes after they were synced; nothing is ever deleted in any mode. ?>
+	<details class="gf-section" id="gf-section-google-changes">
+		<summary class="gf-section-title">
+			<span class="gf-section-name"><?php esc_html_e( 'When Google changes a review', 'gimmefive' ); ?></span>
+			<span class="gf-section-hint"><?php esc_html_e( 'What happens when a reviewer edits a synced review on Google.', 'gimmefive' ); ?></span>
+		</summary>
+		<div class="gf-section-body">
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="gf-change-mode"><?php esc_html_e( 'When Google changes a review', 'gimmefive' ); ?></label></th>
+					<td>
+						<select id="gf-change-mode" name="alerts[google_change_mode]">
+							<option value="update_notify" <?php selected( (string) $alerts['google_change_mode'], 'update_notify' ); ?>><?php esc_html_e( 'Update and notify me (recommended)', 'gimmefive' ); ?></option>
+							<option value="ask_first" <?php selected( (string) $alerts['google_change_mode'], 'ask_first' ); ?>><?php esc_html_e( 'Ask me first', 'gimmefive' ); ?></option>
+							<option value="notify_only" <?php selected( (string) $alerts['google_change_mode'], 'notify_only' ); ?>><?php esc_html_e( 'Notify me only, never change the text', 'gimmefive' ); ?></option>
+						</select>
+						<p class="description"><?php esc_html_e( 'Update and notify: the new wording goes live and the old wording is kept, so you can compare or restore it on the Reviews tab. Ask me first: the change waits on the Reviews tab until you approve it. Notify only: you are told about the change, and the text stays as it is. Nothing is deleted in any mode, and reviews you typed in or imported are never changed by a sync.', 'gimmefive' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Email', 'gimmefive' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="alerts[google_change_email]" value="1" <?php checked( ! empty( $alerts['google_change_email'] ) ); ?> />
+							<?php esc_html_e( 'Also email the alert addresses above when Google changes a review.', 'gimmefive' ); ?>
+						</label>
+					</td>
+				</tr>
+			</table>
+		</div>
+	</details>
+
 	<?php // Second section: the missed-review reminder emails; the check frequency lives on the Business tab. ?>
 	<details class="gf-section" id="gf-section-audit-emails">
 		<summary class="gf-section-title">

@@ -80,6 +80,8 @@ class GimmeFive_Options {
 				'google_maps_uri'    => '',
 				'place_address'      => '',
 				'review_link'        => '',
+				// Place ID the summary was last synced for; a change resets the Maps link.
+				'synced_place_id'    => '',
 			),
 			self::OPT_DESIGN     => array(
 				'default_layout'         => 'grid',
@@ -104,7 +106,8 @@ class GimmeFive_Options {
 				'floating_min_rating'    => 4,
 				'floating_hide_mobile'   => 0,
 				'floating_bottom_offset' => 20,
-				'schema_enabled'         => 1,
+				// Off by default: Google does not show stars from reviews collected elsewhere on a business's own pages.
+				'schema_enabled'         => 0,
 				'schema_seo_compat'      => 1,
 				'schema_business_type'   => 'LocalBusiness',
 				'schema_phone'           => '',
@@ -119,6 +122,10 @@ class GimmeFive_Options {
 				'audit_enabled'        => 1,
 				'audit_recipients'     => $admin_email,
 				'last_audit_at'        => '',
+				// What a sync does when Google changes the wording, stars or name of a synced review: update_notify, ask_first or notify_only.
+				'google_change_mode'   => 'update_notify',
+				// Also email the alert addresses when Google changes a review.
+				'google_change_email'  => 1,
 			),
 			self::OPT_GROWTH     => array(
 				'gateway_enabled'         => 1,
@@ -132,6 +139,8 @@ class GimmeFive_Options {
 				'share_sms_template'      => __( 'Thanks for visiting {business}! Please share your feedback on Google: {link}', 'gimmefive' ),
 				'share_email_subject'     => __( 'Quick favor — how did we do at {business}?', 'gimmefive' ),
 				'share_email_body'        => __( "Hi {name},\n\nThank you for supporting {business}! If you had a great experience, we would love a quick Google review:\n\n{link}\n\nThank you!", 'gimmefive' ),
+				// On only for sites behind Cloudflare: the review-us page then reads the real visitor IP that Cloudflare passes on.
+				'behind_cloudflare'       => 0,
 			),
 		);
 	}
@@ -423,8 +432,20 @@ class GimmeFive_Options {
 			'verified_badge_mode'    => in_array( $badge_mode, $badge_modes, true ) ? $badge_mode : 'flagged',
 			'date_display'           => in_array( $date_display, $date_modes, true ) ? $date_display : 'google',
 			// Owner CSS is cleaned by its own helper, never by sanitize_text_field (that would break it).
-			'custom_css'             => self::sanitize_custom_css( (string) ( $input['custom_css'] ?? '' ) ),
+			'custom_css'             => self::sanitize_custom_css_on_save( (string) ( $input['custom_css'] ?? '' ) ),
 		);
+	}
+
+	/**
+	 * Clean custom CSS at save time; users without unfiltered_html (for example multisite site admins) also lose url(), so they cannot load outside files.
+	 */
+	public static function sanitize_custom_css_on_save( string $css ): string {
+		$css = self::sanitize_custom_css( $css );
+		// Only Super Admins (or single-site admins) may load outside images and fonts from custom CSS.
+		if ( ! current_user_can( 'unfiltered_html' ) ) {
+			$css = (string) preg_replace( '/url\s*\(/i', '/* url removed */(', $css );
+		}
+		return $css;
 	}
 
 	/**
@@ -463,6 +484,8 @@ class GimmeFive_Options {
 			'audit_enabled'        => ! empty( $input['audit_enabled'] ) ? 1 : 0,
 			'audit_recipients'     => self::sanitize_email_list( (string) ( $input['audit_recipients'] ?? '' ) ),
 			'last_audit_at'        => (string) ( $existing['last_audit_at'] ?? '' ),
+			'google_change_mode'   => in_array( (string) ( $input['google_change_mode'] ?? '' ), array( 'update_notify', 'ask_first', 'notify_only' ), true ) ? (string) $input['google_change_mode'] : 'update_notify',
+			'google_change_email'  => ! empty( $input['google_change_email'] ) ? 1 : 0,
 		);
 	}
 
@@ -493,6 +516,7 @@ class GimmeFive_Options {
 			'share_sms_template'      => sanitize_textarea_field( (string) ( $input['share_sms_template'] ?? '' ) ),
 			'share_email_subject'     => sanitize_text_field( (string) ( $input['share_email_subject'] ?? '' ) ),
 			'share_email_body'        => sanitize_textarea_field( (string) ( $input['share_email_body'] ?? '' ) ),
+			'behind_cloudflare'       => ! empty( $input['behind_cloudflare'] ) ? 1 : 0,
 		);
 	}
 
