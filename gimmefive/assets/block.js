@@ -112,7 +112,7 @@
 							label: __('Max Reviews', 'gimmefive'),
 							value: attrs.limit,
 							min: 1,
-							max: 30,
+							max: 50,
 							onChange: function (v) { setAttributes({ limit: v }); }
 						}),
 						showLoadMore && el(ToggleControl, {

@@ -33,7 +33,7 @@
 				return;
 			}
 			var firstCard = track.querySelector('.gf-card');
-			var step = firstCard ? (firstCard.getBoundingClientRect().width + 16) : 300;
+			var step = firstCard ? (firstCard.getBoundingClientRect().width + trackGap(track)) : 300;
 			var dir = navBtn.classList.contains('gf-nav-prev') ? -1 : 1;
 			track.scrollBy({ left: dir * step, behavior: scrollBehavior() });
 			return;
@@ -134,8 +134,13 @@
 		if (!total) {
 			return;
 		}
-		var cardWidth = cards[0].getBoundingClientRect().width + 16;
-		var perView = Math.max(1, Math.round((track.clientWidth + 16) / cardWidth));
+		var gap = trackGap(track);
+		var cardWidth = cards[0].getBoundingClientRect().width + gap;
+		// Hidden carousels have no width yet; the resize observer runs this again once they are shown.
+		if (!(cardWidth > 0)) {
+			return;
+		}
+		var perView = Math.max(1, Math.round((track.clientWidth + gap) / cardWidth));
 		var first = Math.min(total - 1, Math.max(0, Math.round(track.scrollLeft / cardWidth)));
 		var atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
 		if (atEnd) {
@@ -413,6 +418,12 @@
 		}
 		var tpl = count === 1 ? (i18n.loadedOne || '%d more review loaded.') : (i18n.loadedMany || '%d more reviews loaded.');
 		live.textContent = tpl.replace('%d', String(count));
+	}
+
+	// The real gap between carousel cards (Elementor can change it); 16px when the browser cannot tell.
+	function trackGap(track) {
+		var gap = parseFloat(window.getComputedStyle(track).columnGap);
+		return isNaN(gap) ? 16 : gap;
 	}
 
 	// Show the localized error text on the Load More button and make it clickable again.

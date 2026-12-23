@@ -543,6 +543,11 @@ class GimmeFive_Review_Watch {
 		if ( '' === (string) get_post_meta( $post_id, 'place_id', true ) ) {
 			update_post_meta( $post_id, 'place_id', wp_slash( (string) get_post_meta( $target_id, 'place_id', true ) ) );
 		}
+		// Take the synced copy's link to the review on Google, so the card's Google icon works at once.
+		$review_url = GimmeFive_Repository::sanitize_review_url( (string) get_post_meta( $target_id, 'review_url', true ) );
+		if ( '' !== $review_url && '' === (string) get_post_meta( $post_id, 'review_url', true ) ) {
+			update_post_meta( $post_id, 'review_url', wp_slash( $review_url ) );
+		}
 
 		// The synced copy is a duplicate now: hide it, never delete it, and note where it went.
 		update_post_meta( $target_id, 'google_review_id', '' );

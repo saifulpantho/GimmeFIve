@@ -97,9 +97,15 @@ class GimmeFive_Repository {
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
 				'no_found_rows'  => true,
+				// The current fingerprint or the first one kept from before an edit.
 				'meta_query'     => array(
+					'relation' => 'OR',
 					array(
 						'key'   => 'review_hash',
+						'value' => $hash,
+					),
+					array(
+						'key'   => 'review_hash_orig',
 						'value' => $hash,
 					),
 				),
@@ -122,9 +128,15 @@ class GimmeFive_Repository {
 				'posts_per_page' => 1,
 				'fields'         => 'ids',
 				'no_found_rows'  => true,
+				// The current fingerprint or the first one kept from before an edit.
 				'meta_query'     => array(
+					'relation' => 'OR',
 					array(
 						'key'   => 'review_hash',
+						'value' => $hash,
+					),
+					array(
+						'key'   => 'review_hash_orig',
 						'value' => $hash,
 					),
 				),
@@ -414,6 +426,29 @@ class GimmeFive_Repository {
 	}
 
 	/**
+	 * Keep a review's own Google link only when it is an https link on one of Google's own hosts; anything else becomes empty.
+	 *
+	 * @param string $url Link as Google sent it.
+	 */
+	public static function sanitize_review_url( string $url ): string {
+		$url = trim( $url );
+		if ( '' === $url || strlen( $url ) > 2000 ) {
+			return '';
+		}
+		$parts  = wp_parse_url( $url );
+		$scheme = strtolower( (string) ( $parts['scheme'] ?? '' ) );
+		$host   = strtolower( (string) ( $parts['host'] ?? '' ) );
+		if ( 'https' !== $scheme || '' === $host || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
+			return '';
+		}
+		// google.com and its subdomains, Google country domains such as google.ca, and Google's own short-link hosts.
+		$is_google = 'google.com' === $host || str_ends_with( $host, '.google.com' )
+			|| 1 === preg_match( '/^((www|maps)\.)?google\.(com?\.)?[a-z]{2}$/', $host )
+			|| in_array( $host, array( 'maps.app.goo.gl', 'g.page' ), true );
+		return $is_google ? esc_url_raw( $url ) : '';
+	}
+
+	/**
 	 * Insert a new review or update an existing duplicate (matching by google_review_id first, then review_hash).
 	 *
 	 * @param array<string, mixed> $data Normalized review fields.
@@ -429,12 +464,16 @@ class GimmeFive_Repository {
 		$avatar_local     = esc_url_raw( (string) ( $data['author_avatar_local'] ?? '' ) );
 		$google_review_id = sanitize_text_field( (string) ( $data['google_review_id'] ?? '' ) );
 		$place_id         = sanitize_text_field( (string) ( $data['place_id'] ?? '' ) );
+		// The review's own page on Google, when the sync source gave one; the Google icon on the card links to it.
+		$review_url       = self::sanitize_review_url( (string) ( $data['review_url'] ?? '' ) );
 		$source           = sanitize_key( (string) ( $data['source'] ?? 'manual' ) );
 		if ( ! in_array( $source, array( 'places_api', 'serpapi', 'csv_import', 'manual', 'ai_agent' ), true ) ) {
 			$source = 'manual';
 		}
 
 		$keyword_tags = sanitize_text_field( (string) ( $data['keyword_tags'] ?? '' ) );
+		// True when the caller sent its own tags; auto-detected tags are only a fallback.
+		$tags_given = '' !== $keyword_tags;
 		if ( '' === $keyword_tags && '' !== $review_text ) {
 			$keyword_tags = self::auto_detect_keywords( $review_text );
 		}
@@ -489,6 +528,12 @@ class GimmeFive_Repository {
 			}
 			if ( '' !== $place_id && '' === (string) get_post_meta( $existing_id, 'place_id', true ) ) {
 				update_post_meta( $existing_id, 'place_id', wp_slash( $place_id ) );
+				$updated = true;
+			}
+
+			// Save or refresh the review's own Google link, so older reviews get their link on the next sync.
+			if ( '' !== $review_url && $review_url !== (string) get_post_meta( $existing_id, 'review_url', true ) ) {
+				update_post_meta( $existing_id, 'review_url', wp_slash( $review_url ) );
 				$updated = true;
 			}
 
@@ -549,8 +594,13 @@ class GimmeFive_Repository {
 					update_post_meta( $existing_id, 'review_text', wp_slash( $review_text ) );
 					update_post_meta( $existing_id, 'review_date', wp_slash( $review_date ) );
 					update_post_meta( $existing_id, 'review_hash', wp_slash( $hash ) );
-					if ( '' !== $keyword_tags ) {
-						update_post_meta( $existing_id, 'keyword_tags', wp_slash( $keyword_tags ) );
+					// Tags the caller sent are saved; auto-detected tags only fill an empty field, from the text actually kept.
+					$new_tags = $tags_given ? $keyword_tags : '';
+					if ( ! $tags_given && '' === (string) get_post_meta( $existing_id, 'keyword_tags', true ) && '' !== $review_text ) {
+						$new_tags = self::auto_detect_keywords( $review_text );
+					}
+					if ( '' !== $new_tags ) {
+						update_post_meta( $existing_id, 'keyword_tags', wp_slash( $new_tags ) );
 					}
 					$updated = true;
 				}
@@ -624,6 +674,10 @@ class GimmeFive_Repository {
 		update_post_meta( $post_id, 'review_hash', wp_slash( $hash ) );
 		update_post_meta( $post_id, 'google_review_id', wp_slash( $google_review_id ) );
 		update_post_meta( $post_id, 'place_id', wp_slash( $place_id ) );
+		// Only reviews that came with a Google link store one.
+		if ( '' !== $review_url ) {
+			update_post_meta( $post_id, 'review_url', wp_slash( $review_url ) );
+		}
 		update_post_meta( $post_id, 'author_name', wp_slash( $author_name ) );
 		update_post_meta( $post_id, 'author_avatar_local', wp_slash( $avatar_local ) );
 		update_post_meta( $post_id, 'rating', $rating );
@@ -635,6 +689,10 @@ class GimmeFive_Repository {
 		update_post_meta( $post_id, 'is_visible', $is_visible ? '1' : '0' );
 		update_post_meta( $post_id, 'source', wp_slash( $source ) );
 		update_post_meta( $post_id, 'alert_sent', $alert_sent ? '1' : '0' );
+		// A review saved with alerts switched off (first sync, old review) is also skipped by the Slack or webhook alert.
+		if ( $alert_sent ) {
+			update_post_meta( $post_id, GimmeFive_Alerts::META_CHAT_SENT, 'skipped' );
+		}
 		// Store the verified-Google flag (always) and the approximate-date flag on every new review.
 		update_post_meta( $post_id, 'verified_google', $verified_value ? '1' : '0' );
 		update_post_meta( $post_id, 'date_approx', $date_approx ? '1' : '0' );
@@ -734,14 +792,43 @@ class GimmeFive_Repository {
 		}
 		// Update the verified-Google flag only when the caller passed it; the approximate-date flag is left alone.
 		if ( array_key_exists( 'verified_google', $data ) ) {
-			update_post_meta( $post_id, 'verified_google', ! empty( $data['verified_google'] ) ? '1' : '0' );
+			$new_verified = ! empty( $data['verified_google'] ) ? '1' : '0';
+			// A changed badge starts fresh, the same as the list's Verified toggle: the old Google check no longer applies.
+			if ( $new_verified !== (string) get_post_meta( $post_id, 'verified_google', true ) ) {
+				delete_post_meta( $post_id, GimmeFive_Review_Watch::META_CHECK );
+			}
+			update_post_meta( $post_id, 'verified_google', $new_verified );
 		}
 		// The owner changed a content field by hand, so Google syncs must not overwrite it later.
 		if ( $content_changed ) {
 			self::mark_locally_edited( $post_id );
+			// Rebuild the duplicate fingerprint from the edited values (the original one is kept too).
+			self::refresh_review_hash( $post_id );
 		}
 
 		return true;
+	}
+
+	/**
+	 * Rebuild a review's duplicate fingerprint from its saved fields, keeping the first fingerprint in review_hash_orig.
+	 */
+	public static function refresh_review_hash( int $post_id ): void {
+		$old    = (string) get_post_meta( $post_id, 'review_hash', true );
+		$approx = '1' === (string) get_post_meta( $post_id, 'date_approx', true );
+		$new    = self::build_hash(
+			(string) get_post_meta( $post_id, 'author_name', true ),
+			$approx ? '' : (string) get_post_meta( $post_id, 'review_date', true ),
+			(string) get_post_meta( $post_id, 'review_text', true ),
+			absint( get_post_meta( $post_id, 'rating', true ) )
+		);
+		if ( $new === $old ) {
+			return;
+		}
+		// The first fingerprint stays, so re-importing the original CSV or JSON row still finds this review.
+		if ( '' !== $old && '' === (string) get_post_meta( $post_id, 'review_hash_orig', true ) ) {
+			update_post_meta( $post_id, 'review_hash_orig', wp_slash( $old ) );
+		}
+		update_post_meta( $post_id, 'review_hash', wp_slash( $new ) );
 	}
 
 	/**
@@ -777,6 +864,8 @@ class GimmeFive_Repository {
 			return;
 		}
 		self::remember_removed( (string) get_post_meta( (int) $post_id, 'google_review_id', true ), (string) get_post_meta( (int) $post_id, 'review_hash', true ) );
+		// The fingerprint from before an edit is remembered too.
+		self::remember_removed( '', (string) get_post_meta( (int) $post_id, 'review_hash_orig', true ) );
 	}
 
 	/**
@@ -847,6 +936,8 @@ class GimmeFive_Repository {
 		}
 		if ( $remember ) {
 			self::remember_removed( (string) get_post_meta( $post_id, 'google_review_id', true ), (string) get_post_meta( $post_id, 'review_hash', true ) );
+			// The fingerprint from before an edit is remembered too.
+			self::remember_removed( '', (string) get_post_meta( $post_id, 'review_hash_orig', true ) );
 		}
 		return (bool) wp_delete_post( $post_id, true );
 	}
@@ -1205,6 +1296,7 @@ class GimmeFive_Repository {
 			'review_hash'         => (string) get_post_meta( $post_id, 'review_hash', true ),
 			'google_review_id'    => (string) get_post_meta( $post_id, 'google_review_id', true ),
 			'place_id'            => (string) get_post_meta( $post_id, 'place_id', true ),
+			'review_url'          => (string) get_post_meta( $post_id, 'review_url', true ),
 			'author_name'         => (string) get_post_meta( $post_id, 'author_name', true ),
 			'author_avatar_local' => (string) get_post_meta( $post_id, 'author_avatar_local', true ),
 			'rating'              => max( 1, min( 5, absint( get_post_meta( $post_id, 'rating', true ) ) ) ),
@@ -1334,7 +1426,7 @@ class GimmeFive_Repository {
 		$wpdb->query(
 			$wpdb->prepare(
 				"INSERT INTO {$wpdb->postmeta} (post_id, meta_key, meta_value)
-				SELECT p.ID, %s, COALESCE(CHAR_LENGTH(TRIM(t.meta_value)), 0)
+				SELECT p.ID, %s, COALESCE(MAX(CHAR_LENGTH(TRIM(t.meta_value))), 0)
 				FROM {$wpdb->posts} p
 				LEFT JOIN {$wpdb->postmeta} t ON t.post_id = p.ID AND t.meta_key = 'review_text'
 				LEFT JOIN {$wpdb->postmeta} l ON l.post_id = p.ID AND l.meta_key = %s
@@ -1506,6 +1598,7 @@ class GimmeFive_Repository {
 		if ( false === $ts ) {
 			return current_time( 'mysql', true );
 		}
-		return gmdate( 'Y-m-d H:i:s', $ts );
+		// A future date (typo, clock difference) becomes now; WordPress would otherwise hide the review until that date.
+		return gmdate( 'Y-m-d H:i:s', min( $ts, time() ) );
 	}
 }

@@ -238,6 +238,10 @@
 				}
 				if (res && res.success) {
 					applySyncStats(data);
+					// The business details forms on this page still hold the old values, so block their Save until a reload.
+					document.querySelectorAll('form.gf-business-form').forEach(function (form) {
+						form.setAttribute('data-gf-stale', '1');
+					});
 				}
 				// Offer to hide reviews saved under the previous Place ID.
 				showOtherPlaceNotice(data);
@@ -252,6 +256,21 @@
 				btn.textContent = i18n.selectSync || 'Select & Sync';
 			});
 	}
+
+	// Stop a business details form from saving old values after Select & Sync, and ask for a reload instead.
+	document.addEventListener('submit', function (event) {
+		var form = event.target;
+		if (!form || !form.matches || !form.matches('form.gf-business-form[data-gf-stale="1"]')) {
+			return;
+		}
+		event.preventDefault();
+		if (!form.querySelector('.gf-bd-stale')) {
+			var note = document.createElement('p');
+			note.className = 'gf-bd-stale notice notice-warning inline';
+			note.textContent = i18n.businessStale || 'Reload this page before you edit your business details.';
+			form.insertBefore(note, form.firstChild);
+		}
+	}, true);
 
 	if (searchBtn) {
 		searchBtn.addEventListener('click', runPlaceSearch);
@@ -354,7 +373,8 @@
 
 	// Fill the stats boxes on the Connection tab with the numbers from the last sync.
 	function applySyncStats(data) {
-		setText('gf-stat-rating', (data.avg_rating || '0.0') + ' ★');
+		// A dash instead of 0.0 when no reviews are counted yet.
+		setText('gf-stat-rating', (parseInt(data.total_count, 10) || 0) > 0 ? (data.avg_rating || '0.0') + ' ★' : '–');
 		setText('gf-stat-google-total', String(data.total_count || 0));
 		setText('gf-stat-stored', String(data.stored_count || 0));
 		setText('gf-stat-last-sync', (data.last_sync_at || '') + ' UTC');
@@ -617,19 +637,28 @@
 			if (!prop) {
 				return;
 			}
-			// Keep dark-mode surface & text colors consistent with server renderer.
-			if (theme !== 'light' && lightOnlyVars.indexOf(prop) !== -1) {
+			// Keep dark-mode surface & text colors consistent with server renderer (Auto starts from the light colours).
+			if (theme === 'dark' && lightOnlyVars.indexOf(prop) !== -1) {
 				return;
 			}
 			wrap.style.setProperty(prop, inp.value + unit);
 		});
 
-		wrap.classList.remove('gf-theme-light', 'gf-theme-dark');
+		// Auto is removed too, or its dark-mode rule keeps overriding the Light and Dark previews.
+		wrap.classList.remove('gf-theme-light', 'gf-theme-dark', 'gf-theme-auto');
 		wrap.classList.add('gf-theme-' + theme);
 		if (theme === 'dark') {
 			wrap.style.setProperty('--gf-bg', '#111827');
 			wrap.style.setProperty('--gf-card-bg', '#1f2937');
 			wrap.style.setProperty('--gf-text', '#f3f4f6');
+		}
+		// Empty-star colour and the Auto theme's dark set, the same values the server uses.
+		wrap.style.setProperty('--gf-star-off', theme === 'dark' ? '#4b5563' : '#d1d5db');
+		if (theme === 'auto') {
+			wrap.style.setProperty('--gf-bg-dark', '#111827');
+			wrap.style.setProperty('--gf-card-bg-dark', '#1f2937');
+			wrap.style.setProperty('--gf-text-dark', '#f3f4f6');
+			wrap.style.setProperty('--gf-star-off-dark', '#4b5563');
 		}
 
 		var colsEl = designForm.querySelector('[data-preview-prop="columns"]');
@@ -926,10 +955,10 @@
 			var gwUrl = printCardBtn.getAttribute('data-gateway-url') || '';
 			var promptText = i18n.scanPrompt || 'Scan to Review Us on Google';
 
-			// Read the real Google rating from the status tile and draw that many filled stars.
-			var ratingEl = document.getElementById('gf-stat-rating');
-			var rating = ratingEl ? parseFloat(ratingEl.textContent) : NaN;
-			var filledStars = Math.round((isNaN(rating) || rating <= 0) ? 5 : rating);
+			// Read the real rating from the button and draw that many filled stars; no reviews yet means no stars.
+			var rating = parseFloat(printCardBtn.getAttribute('data-rating') || '');
+			var reviewCount = parseInt(printCardBtn.getAttribute('data-total-count') || '0', 10) || 0;
+			var filledStars = Math.max(0, Math.min(5, Math.round(isNaN(rating) ? 0 : rating)));
 			var starsHtml = '';
 			var starIdx;
 			for (starIdx = 0; starIdx < 5; starIdx++) {
@@ -966,7 +995,7 @@
 				+ logoHtml
 				+ (bizName ? '<h1 class="biz-name">' + escapeHtml(bizName) + '</h1>' : '')
 				+ '<p class="scan-title">' + escapeHtml(promptText) + '</p>'
-				+ '<div class="stars" aria-label="' + filledStars + ' out of 5 stars">' + starsHtml + '</div>'
+				+ (reviewCount > 0 ? '<div class="stars" aria-label="' + filledStars + ' out of 5 stars">' + starsHtml + '</div>' : '')
 				+ '<div class="qr-box">' + svgMarkup + '</div>'
 				+ (gwUrl ? '<p class="gw-url">' + escapeHtml(gwUrl) + '</p>' : '')
 				+ '</div>'
@@ -1220,6 +1249,19 @@
 		syncConfirmState();
 	});
 
+	// 11b. The hex code shown next to each colour picker follows the picker (Reset fires input too).
+	document.addEventListener('input', function (event) {
+		var picker = event.target;
+		if (!picker || !picker.matches || !picker.matches('.gf-color-row input[type=color]')) {
+			return;
+		}
+		var box = picker.closest('.gf-color-row > div');
+		var code = box ? box.querySelector('code') : null;
+		if (code) {
+			code.textContent = picker.value;
+		}
+	});
+
 	// 12. Colour reset buttons put the saved default colour back and redraw the live preview.
 	document.addEventListener('click', function (event) {
 		var resetBtn = event.target.closest('.gf-color-reset');
@@ -1291,6 +1333,53 @@
 			el.open = true;
 		}
 	});
+	// Business details list: the pen opens one row for editing, Cancel or Escape puts the saved value back.
+	function gfInitBusinessList() {
+		var forms = document.querySelectorAll('.gf-bd');
+		Array.prototype.forEach.call(forms, function (form) {
+			form.classList.add('gf-bd-js');
+		});
+	}
+	// Closes a row's edit box and restores the value the page was loaded with.
+	function gfCloseBusinessRow(row) {
+		var input = row.querySelector('.gf-bd-edit input');
+		if (input) {
+			input.value = input.defaultValue;
+		}
+		row.classList.remove('is-editing');
+	}
+	gfInitBusinessList();
+	document.addEventListener('DOMContentLoaded', gfInitBusinessList);
+	document.addEventListener('click', function (event) {
+		var pen = event.target.closest('[data-gf-bd-edit]');
+		var cancel = event.target.closest('[data-gf-bd-cancel]');
+		if (pen) {
+			var row = pen.closest('[data-gf-bd-row]');
+			var input = row ? row.querySelector('.gf-bd-edit input') : null;
+			if (row) {
+				row.classList.add('is-editing');
+			}
+			if (input) {
+				input.focus();
+				input.select();
+			}
+		} else if (cancel) {
+			var openRow = cancel.closest('[data-gf-bd-row]');
+			if (openRow) {
+				gfCloseBusinessRow(openRow);
+			}
+		}
+	});
+	document.addEventListener('keydown', function (event) {
+		if ('Escape' !== event.key) {
+			return;
+		}
+		var openRow = event.target.closest ? event.target.closest('[data-gf-bd-row].is-editing') : null;
+		if (openRow) {
+			gfCloseBusinessRow(openRow);
+		}
+	});
+
 	// Tiny copy buttons: copy the value saved in the button's data-gf-copy attribute and show a short tick.
 	document.addEventListener('click', function (event) {
 		var btn = event.target.closest('.gf-copy-btn');

@@ -129,7 +129,7 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 				'description' => __( 'Automatic fits the cards to the space they have.', 'gimmefive' ),
 				'selectors'   => array(
 					'(tablet){{WRAPPER}} .gf-wrap.gf-layout-grid .gf-items' => 'grid-template-columns: repeat({{VALUE}}, minmax(0, 1fr));',
-					'(tablet){{WRAPPER}} .gf-wrap .gf-track .gf-card'       => 'flex: 0 0 calc((100% - ({{VALUE}} - 1) * 16px) / {{VALUE}});',
+					'(tablet){{WRAPPER}} .gf-wrap .gf-track .gf-card'       => 'flex: 0 0 calc((100% - ({{VALUE}} - 1) * var(--gf-gap, 16px)) / {{VALUE}});',
 				),
 				'condition'   => array(
 					'layout!' => array( 'badge', 'list' ),
@@ -145,7 +145,7 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 				'options'   => $column_choices,
 				'selectors' => array(
 					'(mobile){{WRAPPER}} .gf-wrap.gf-layout-grid .gf-items' => 'grid-template-columns: repeat({{VALUE}}, minmax(0, 1fr));',
-					'(mobile){{WRAPPER}} .gf-wrap .gf-track .gf-card'       => 'flex: 0 0 calc((100% - ({{VALUE}} - 1) * 16px) / {{VALUE}});',
+					'(mobile){{WRAPPER}} .gf-wrap .gf-track .gf-card'       => 'flex: 0 0 calc((100% - ({{VALUE}} - 1) * var(--gf-gap, 16px)) / {{VALUE}});',
 				),
 				'condition' => array(
 					'layout!' => array( 'badge', 'list' ),
@@ -515,7 +515,8 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 					),
 				),
 				'selectors'  => array(
-					'{{WRAPPER}} .gf-items, {{WRAPPER}} .gf-track' => 'gap: {{SIZE}}{{UNIT}};',
+					// --gf-gap lets the carousel card widths follow the same gap.
+					'{{WRAPPER}} .gf-items, {{WRAPPER}} .gf-track' => 'gap: {{SIZE}}{{UNIT}}; --gf-gap: {{SIZE}}{{UNIT}};',
 				),
 			)
 		);
@@ -758,7 +759,8 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 					),
 				),
 				'selectors'  => array(
-					'{{WRAPPER}} .gf-stars svg' => 'width: {{SIZE}}{{UNIT}}; height: {{SIZE}}{{UNIT}};',
+					// Direct children only: the inner svg of a part-filled star does the clipping and must keep its size.
+					'{{WRAPPER}} .gf-stars > svg' => 'width: {{SIZE}}{{UNIT}}; height: {{SIZE}}{{UNIT}};',
 				),
 			)
 		);
@@ -979,7 +981,8 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 				'label'     => __( 'Text Color', 'gimmefive' ),
 				'type'      => Controls_Manager::COLOR,
 				'selectors' => array(
-					'{{WRAPPER}} .gf-cta-btn, {{WRAPPER}} .gf-load-more-btn' => 'color: {{VALUE}};',
+					// The variable reaches the CTA button, whose colour is locked with !important against themes.
+					'{{WRAPPER}} .gf-cta-btn, {{WRAPPER}} .gf-load-more-btn' => 'color: {{VALUE}}; --gf-btn-text: {{VALUE}};',
 				),
 			)
 		);
@@ -1012,6 +1015,8 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 				'label'     => __( 'Text Color', 'gimmefive' ),
 				'type'      => Controls_Manager::COLOR,
 				'selectors' => array(
+					// The hover variable is set on the button itself, so the locked CTA colour follows it on hover.
+					'{{WRAPPER}} .gf-cta-btn, {{WRAPPER}} .gf-load-more-btn' => '--gf-btn-text-hover: {{VALUE}};',
 					'{{WRAPPER}} .gf-cta-btn:hover, {{WRAPPER}} .gf-load-more-btn:hover' => 'color: {{VALUE}};',
 				),
 			)

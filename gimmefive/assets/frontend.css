@@ -53,7 +53,8 @@
 	justify-content: center;
 	padding: 9px 16px;
 	background: var(--gf-accent, #2563eb);
-	color: #ffffff !important;
+	/* White by default; Elementor's button Text Color sets --gf-btn-text. */
+	color: var(--gf-btn-text, #ffffff) !important;
 	border-radius: 8px;
 	font-size: 0.9em;
 	font-weight: 600;
@@ -63,6 +64,8 @@
 
 .gf-cta-btn:hover {
 	opacity: 0.9;
+	/* Hover text colour from Elementor, falling back to the normal one. */
+	color: var(--gf-btn-text-hover, var(--gf-btn-text, #ffffff)) !important;
 }
 
 /* Grid & List Layouts */
@@ -129,7 +132,8 @@
 }
 
 .gf-track .gf-card {
-	flex: 0 0 calc((100% - (var(--gf-cols, 3) - 1) * 16px) / var(--gf-cols, 3));
+	/* Card width leaves room for the gaps; --gf-gap comes from Elementor's Gap Between Cards. */
+	flex: 0 0 calc((100% - (var(--gf-cols, 3) - 1) * var(--gf-gap, 16px)) / var(--gf-cols, 3));
 	scroll-snap-align: start;
 	min-width: 240px;
 }
@@ -535,7 +539,7 @@
 			grid-template-columns: repeat(min(var(--gf-cols, 3), 2), minmax(0, 1fr));
 		}
 		.gf-track .gf-card {
-			flex-basis: calc((100% - (min(var(--gf-cols, 3), 2) - 1) * 16px) / min(var(--gf-cols, 3), 2));
+			flex-basis: calc((100% - (min(var(--gf-cols, 3), 2) - 1) * var(--gf-gap, 16px)) / min(var(--gf-cols, 3), 2));
 		}
 	}
 
@@ -577,7 +581,7 @@
 		grid-template-columns: repeat(min(var(--gf-cols, 3), 2), minmax(0, 1fr));
 	}
 	.gf-track .gf-card {
-		flex: 0 0 calc((100% - (min(var(--gf-cols, 3), 2) - 1) * 16px) / min(var(--gf-cols, 3), 2));
+		flex: 0 0 calc((100% - (min(var(--gf-cols, 3), 2) - 1) * var(--gf-gap, 16px)) / min(var(--gf-cols, 3), 2));
 	}
 }
 
@@ -692,5 +696,22 @@
 
 .gf-card:focus-visible {
 	outline: 2px solid var(--gf-accent, #2563eb);
+	outline-offset: 2px;
+}
+
+/* The Google "G" on a card becomes a link to that review on Google; it keeps its look and gets a small hover and focus cue. */
+.gf-verified-link {
+	display: inline-flex;
+	line-height: 0;
+	text-decoration: none;
+	border-radius: 50%;
+	transition: transform .15s ease, opacity .15s ease;
+}
+.gf-verified-link:hover {
+	opacity: .85;
+	transform: scale(1.12);
+}
+.gf-verified-link:focus-visible {
+	outline: 2px solid currentColor;
 	outline-offset: 2px;
 }

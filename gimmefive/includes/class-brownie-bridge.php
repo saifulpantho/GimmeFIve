@@ -233,8 +233,8 @@ class GimmeFive_Brownie_Bridge {
 				'label'            => __( 'Update Google Summary', 'gimmefive' ),
 				'description'      => __( 'Updates the Google business details of the connected business. The owner can paste a Google Maps link in the Brownie chat, and Brownie reads the business name, address, rating, review count and Google Place ID from that page. A real Place ID starts with ChIJ (or GhIJ) and must come from the official Google Place ID Finder, never from the 0x... number in a Maps link; check it by opening https://www.google.com/maps/search/?api=1&query=Google&query_place_id=ID before saving. When no ChIJ Place ID can be found, save the owner\'s Google review link as review_link instead. Every change is previewed with a dry run and can be undone.', 'gimmefive' ),
 				'kind'             => 'write',
-				// Business details (Place ID, links, rating, count) are site settings, so only administrators may change them.
-				'capability'       => 'manage_options',
+				// Business details are changed through a dry run with Undo, so Editors (like the review tools) may use this tool too.
+				'capability'       => 'edit_others_posts',
 				'idempotent'       => true,
 				'supports_dry_run' => true,
 				'input_schema'     => array(
@@ -318,7 +318,7 @@ class GimmeFive_Brownie_Bridge {
 		$design_props = array(
 			'default_layout'         => array( 'type' => 'string', 'enum' => array( 'grid', 'carousel', 'list', 'badge' ) ),
 			'columns'                => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 4 ),
-			'theme'                  => array( 'type' => 'string', 'enum' => array( 'light', 'dark' ) ),
+			'theme'                  => array( 'type' => 'string', 'enum' => array( 'light', 'dark', 'auto' ) ),
 			'bg_color'               => array( 'type' => 'string' ),
 			'card_bg_color'          => array( 'type' => 'string' ),
 			'text_color'             => array( 'type' => 'string' ),
@@ -406,8 +406,9 @@ class GimmeFive_Brownie_Bridge {
 		// Existing status fields, plus the business connection fields added below.
 		$data = array(
 			'sync_provider'       => (string) ( $conn['sync_provider'] ?? 'serpapi' ),
-			'has_serpapi_key'     => '' !== trim( (string) ( $conn['serpapi_api_key'] ?? '' ) ),
-			'has_places_key'      => '' !== trim( (string) ( $conn['places_api_key'] ?? '' ) ),
+			// A key in wp-config.php counts as saved too.
+			'has_serpapi_key'     => '' !== GimmeFive_Options::get_active_api_key( 'serpapi' ),
+			'has_places_key'      => '' !== GimmeFive_Options::get_active_api_key( 'places' ),
 			'has_place_id'        => '' !== $place_id,
 			'has_real_place_id'   => GimmeFive_Options::is_real_place_id( $place_id ),
 			'place_id'            => $place_id,
@@ -698,6 +699,10 @@ class GimmeFive_Brownie_Bridge {
 		if ( empty( $raw_items ) ) {
 			return Brownie_Extension_API::error( 'invalid_input', __( 'Provide an items array (1-20 reviews) or single review fields with author_name.', 'gimmefive' ) );
 		}
+		// Batches stay small so one call cannot run past the server's time limit.
+		if ( count( $raw_items ) > 20 ) {
+			return Brownie_Extension_API::error( 'invalid_input', __( 'Send at most 20 reviews per call.', 'gimmefive' ) );
+		}
 
 		// Validation pass: check every item before anything is written, so a bad item never leaves a half-written batch.
 		$valid_items = array();
@@ -802,7 +807,12 @@ class GimmeFive_Brownie_Bridge {
 					$upd_fields['owner_reply'] = $owner_reply;
 				}
 				if ( array_key_exists( 'reply_date', $item ) ) {
-					$upd_fields['reply_date'] = $reply_date;
+					if ( array_key_exists( 'owner_reply', $item ) ) {
+						$upd_fields['reply_date'] = $reply_date;
+					} elseif ( '' !== trim( (string) $item['reply_date'] ) && '' !== (string) get_post_meta( $existing_by_gid, 'owner_reply', true ) ) {
+						// No reply text in this call: keep the saved reply and set only its date.
+						$upd_fields['reply_date'] = GimmeFive_Repository::normalize_datetime( (string) $item['reply_date'] );
+					}
 				}
 				if ( array_key_exists( 'keyword_tags', $item ) ) {
 					$upd_fields['keyword_tags'] = $keyword_tags;
@@ -1103,7 +1113,7 @@ class GimmeFive_Brownie_Bridge {
 		}
 
 		// A non-empty Place ID must look like a Google Place ID, or be left empty, before anything is written.
-		if ( array_key_exists( 'place_id', $args ) && '' !== trim( (string) $args['place_id'] ) && 1 !== preg_match( '/^[A-Za-z0-9_:\-]{10,200}$/', trim( (string) $args['place_id'] ) ) ) {
+		if ( array_key_exists( 'place_id', $args ) && '' !== trim( (string) $args['place_id'] ) && 1 !== preg_match( '/^[A-Za-z0-9_\-]{10,200}$/', trim( (string) $args['place_id'] ) ) ) {
 			return Brownie_Extension_API::error( 'invalid_input', __( 'place_id looks wrong. Use the ChIJ... Place ID or leave it empty.', 'gimmefive' ) );
 		}
 
@@ -1732,6 +1742,13 @@ class GimmeFive_Brownie_Bridge {
 	 */
 	private static function create_or_restore_review_by_hash( string $review_hash, array $prepared, string $target_status ): void {
 		$existing_any = GimmeFive_Repository::find_by_hash_any_status( $review_hash );
+		// Changed wording gives a new fingerprint, so also look for a trashed review with the same Google ID.
+		if ( 0 === $existing_any && '' !== (string) $prepared['google_review_id'] ) {
+			$by_gid = GimmeFive_Repository::find_by_google_review_id( (string) $prepared['google_review_id'], true );
+			if ( $by_gid > 0 && 'trash' === get_post_status( $by_gid ) ) {
+				$existing_any = $by_gid;
+			}
+		}
 		$is_visible   = 'publish' === $target_status;
 
 		$local_avatar = '';
@@ -1920,7 +1937,7 @@ class GimmeFive_Brownie_Bridge {
 	 *
 	 * @param string $host Host part of the URL.
 	 */
-	private static function is_allowed_maps_host( string $host ): bool {
+	public static function is_allowed_maps_host( string $host ): bool {
 		// Host names are case-insensitive, so compare them in lowercase.
 		$host = strtolower( $host );
 		if ( '' === $host ) {
@@ -2044,6 +2061,8 @@ class GimmeFive_Brownie_Bridge {
 		// Tell the repository that the owner edited this review here, so a later Google sync leaves it alone.
 		if ( in_array( $field, array( 'author_name', 'rating', 'review_text', 'review_date' ), true ) && class_exists( 'GimmeFive_Repository' ) && method_exists( 'GimmeFive_Repository', 'mark_locally_edited' ) ) {
 			GimmeFive_Repository::mark_locally_edited( $post_id );
+			// Keep the duplicate fingerprint in step with the edit, like the edit form does.
+			GimmeFive_Repository::refresh_review_hash( $post_id );
 		}
 
 		clean_post_cache( $post_id );

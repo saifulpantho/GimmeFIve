@@ -77,6 +77,7 @@ class GimmeFive_Settings_Transfer {
 			$data['settings'][ $key ] = $values;
 		}
 
+		GimmeFive_Admin::clean_output_buffers();
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="gimmefive-settings-' . gmdate( 'Y-m-d' ) . '.json"' );
@@ -116,6 +117,13 @@ class GimmeFive_Settings_Transfer {
 			}
 			$current  = GimmeFive_Options::get_group( $option );
 			$incoming = array_intersect_key( $data['settings'][ $key ], $current );
+			// Every setting holds one value, so lists or objects from a broken file are left out instead of saving "Array".
+			$incoming = array_filter(
+				$incoming,
+				static function ( $value ): bool {
+					return null === $value || is_scalar( $value );
+				}
+			);
 			// Settings that stay on this site keep their current value.
 			foreach ( self::KEEP_LOCAL[ $option ] ?? array() as $local_key ) {
 				unset( $incoming[ $local_key ] );
@@ -142,6 +150,13 @@ class GimmeFive_Settings_Transfer {
 		// Weekly summary time and gateway address may have changed.
 		GimmeFive_Alerts::reschedule_weekly_cron();
 		update_option( 'gimmefive_flush_rewrites', 1, false );
+
+		// The gateway slug may have been renamed because a page already uses it; say so now.
+		$slug_notice = get_transient( 'gimmefive_slug_notice' );
+		if ( is_string( $slug_notice ) && '' !== $slug_notice ) {
+			delete_transient( 'gimmefive_slug_notice' );
+			GimmeFive_Admin::redirect_with_notice( 'connection', 'warning', __( 'Settings loaded. Check the Design, Alerts and Share tabs, then save any tab you change.', 'gimmefive' ) . ' ' . $slug_notice );
+		}
 
 		GimmeFive_Admin::redirect_with_notice( 'connection', 'success', __( 'Settings loaded. Check the Design, Alerts and Share tabs, then save any tab you change.', 'gimmefive' ) );
 	}

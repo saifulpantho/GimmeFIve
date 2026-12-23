@@ -158,7 +158,8 @@ include __DIR__ . '/brownie-box.php';
 					<div class="gf-qr-actions">
 						<a href="<?php echo esc_url( $qr_dl_url ); ?>" class="button button-primary"><?php esc_html_e( 'Download SVG', 'gimmefive' ); ?></a>
 						<button type="button" id="gf-download-qr-png" class="button button-secondary"><?php esc_html_e( 'Download PNG', 'gimmefive' ); ?></button>
-						<button type="button" id="gf-print-counter-card" class="button button-secondary" data-gateway-url="<?php echo esc_attr( $gateway_url ); ?>">
+						<?php // The rating and review count travel with the button, because the Business tab's rating tile is not on this page. ?>
+						<button type="button" id="gf-print-counter-card" class="button button-secondary" data-gateway-url="<?php echo esc_attr( $gateway_url ); ?>" data-rating="<?php echo esc_attr( (string) round( (float) $summary['avg_rating'], 1 ) ); ?>" data-total-count="<?php echo esc_attr( (string) (int) $summary['total_count'] ); ?>">
 							<?php esc_html_e( 'Print Counter Card', 'gimmefive' ); ?>
 						</button>
 					</div>

@@ -3,7 +3,7 @@
  * Plugin Name:       GimmeFive: Google Reviews, Alerts & QR Invites
  * Plugin URI:        https://profiles.wordpress.org/saifulpantho/
  * Description:       Lightweight, zero-bloat Google Reviews sync via SerpApi, Google Places API, or optional Brownie AI bridge, with local avatar caching, CSV/JSON import & export, negative review email alerts, JSON-LD schema, and QR/gateway invites.
- * Version:           1.8.2
+ * Version:           1.8.6
  * Requires at least: 6.2
  * Requires PHP:      8.0
  * Author:            Saiful Pantho
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GIMMEFIVE_VERSION', '1.8.2' );
+define( 'GIMMEFIVE_VERSION', '1.8.6' );
 define( 'GIMMEFIVE_PLUGIN_FILE', __FILE__ );
 define( 'GIMMEFIVE_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GIMMEFIVE_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -44,20 +44,21 @@ spl_autoload_register(
 );
 
 // Add custom cron schedules used for auto-sync and missed-review audits.
+// Labels are translated only after init; before that WordPress warns that translations load too early.
 add_filter(
 	'cron_schedules',
 	static function ( array $schedules ): array {
 		$schedules['gimmefive_every_2_days'] = array(
 			'interval' => 2 * DAY_IN_SECONDS,
-			'display'  => __( 'Every 2 Days', 'gimmefive' ),
+			'display'  => did_action( 'init' ) ? __( 'Every 2 Days', 'gimmefive' ) : 'Every 2 Days',
 		);
 		$schedules['gimmefive_every_3_days'] = array(
 			'interval' => 3 * DAY_IN_SECONDS,
-			'display'  => __( 'Every 3 Days', 'gimmefive' ),
+			'display'  => did_action( 'init' ) ? __( 'Every 3 Days', 'gimmefive' ) : 'Every 3 Days',
 		);
 		$schedules['gimmefive_monthly']      = array(
 			'interval' => 30 * DAY_IN_SECONDS,
-			'display'  => __( 'Once Monthly', 'gimmefive' ),
+			'display'  => did_action( 'init' ) ? __( 'Once Monthly', 'gimmefive' ) : 'Once Monthly',
 		);
 		return $schedules;
 	}

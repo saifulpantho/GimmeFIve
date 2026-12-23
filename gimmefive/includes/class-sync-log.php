@@ -64,7 +64,8 @@ class GimmeFive_Sync_Log {
 				'at'       => sanitize_text_field( (string) ( $summary['last_sync_at'] ?? '' ) ),
 				'status'   => sanitize_key( (string) ( $summary['last_sync_status'] ?? '' ) ),
 				'message'  => sanitize_text_field( (string) ( $summary['last_sync_message'] ?? '' ) ),
-				'total'    => absint( $summary['total_count'] ?? 0 ),
+				// The saved summary keeps the Google total under google_total_count.
+				'total'    => absint( $summary['google_total_count'] ?? 0 ),
 				'provider' => sanitize_key( (string) ( $conn['sync_provider'] ?? '' ) ),
 			)
 		);

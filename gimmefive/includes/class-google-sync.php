@@ -37,12 +37,20 @@ class GimmeFive_Google_Sync {
 	// Re-create the sync cron event when it is missing and sync is configured; never throws.
 	public static function ensure_cron_scheduled(): void {
 		try {
+			$conn = GimmeFive_Options::get_group( GimmeFive_Options::OPT_CONNECTION );
+			// Auto-sync is Off: remove any leftover event and never make a new one.
+			if ( self::is_auto_sync_off( $conn ) ) {
+				if ( wp_next_scheduled( self::CRON_HOOK ) ) {
+					wp_clear_scheduled_hook( self::CRON_HOOK );
+				}
+				return;
+			}
+
 			// The normal case: the event already exists, so stop after one lookup.
 			if ( wp_next_scheduled( self::CRON_HOOK ) ) {
 				return;
 			}
 
-			$conn = GimmeFive_Options::get_group( GimmeFive_Options::OPT_CONNECTION );
 			// Only reschedule when a Place ID and a key are saved, so an unconfigured site gets no cron event.
 			if ( '' === trim( (string) ( $conn['place_id'] ?? '' ) ) ) {
 				return;
@@ -75,7 +83,16 @@ class GimmeFive_Google_Sync {
 	 * Execute scheduled WP-Cron sync.
 	 */
 	public static function handle_cron_sync(): void {
+		// A scheduled run left over from before auto-sync was turned Off does nothing and removes itself.
+		if ( self::is_auto_sync_off() ) {
+			wp_clear_scheduled_hook( self::CRON_HOOK );
+			return;
+		}
 		self::run_sync( false );
+		// No new reviews this run: still give failed alert emails their next try (a run with new reviews already did).
+		if ( ! did_action( 'gimmefive_new_reviews_inserted' ) ) {
+			GimmeFive_Alerts::handle_new_reviews( array(), false );
+		}
 		// Once a week, remove reviewer photos that no stored review uses any more.
 		if ( false === get_transient( 'gimmefive_avatar_prune' ) ) {
 			set_transient( 'gimmefive_avatar_prune', 1, WEEK_IN_SECONDS );
@@ -116,14 +133,22 @@ class GimmeFive_Google_Sync {
 
 		// Remove only image files with our hash-style names that nothing uses.
 		$removed = 0;
-		foreach ( (array) glob( $dir . '/*.{jpg,png,webp}', GLOB_BRACE ) as $file ) {
-			$name = basename( (string) $file );
-			if ( 1 === preg_match( '/^[a-f0-9]+\.(jpg|png|webp)$/', $name ) && ! isset( $used[ $name ] ) ) {
-				wp_delete_file( (string) $file );
+		// scandir instead of glob with GLOB_BRACE, which some servers (Alpine, musl) do not have.
+		$entries = scandir( $dir );
+		foreach ( false === $entries ? array() : $entries as $name ) {
+			$name = (string) $name;
+			if ( 1 === preg_match( '/^[a-f0-9]+\.(jpg|png|webp)$/', $name ) && ! isset( $used[ $name ] ) && is_file( $dir . '/' . $name ) ) {
+				wp_delete_file( $dir . '/' . $name );
 				++$removed;
 			}
 		}
 		return $removed;
+	}
+
+	// True when the Auto-Sync setting is Off, so only Sync Now (or Brownie) syncs.
+	public static function is_auto_sync_off( ?array $conn = null ): bool {
+		$conn = $conn ?? GimmeFive_Options::get_group( GimmeFive_Options::OPT_CONNECTION );
+		return 'off' === (string) ( $conn['sync_interval'] ?? 'daily' );
 	}
 
 	/**
@@ -134,6 +159,11 @@ class GimmeFive_Google_Sync {
 
 		$conn     = GimmeFive_Options::get_group( GimmeFive_Options::OPT_CONNECTION );
 		$interval = (string) ( $conn['sync_interval'] ?? 'daily' );
+
+		// Off: no automatic syncs; Sync Now still works.
+		if ( 'off' === $interval ) {
+			return;
+		}
 
 		$recurrence = match ( $interval ) {
 			'every_2_days' => 'gimmefive_every_2_days',
@@ -863,6 +893,30 @@ class GimmeFive_Google_Sync {
 	}
 
 	/**
+	 * Decide which address to keep in the business summary after a sync.
+	 *
+	 * Google's address fills an empty address, or replaces the old one when the Place ID changed; an address
+	 * the owner typed or edited is not overwritten on every sync.
+	 *
+	 * @param string $existing         Address already saved.
+	 * @param string $from_google      Address Google sent (may be empty).
+	 * @param string $synced_place_id  Place ID of the last sync.
+	 * @param string $place_id         Place ID of this sync.
+	 */
+	public static function merge_place_address( string $existing, string $from_google, string $synced_place_id, string $place_id ): string {
+		$from_google = trim( $from_google );
+		// Google sent nothing, so keep what is saved.
+		if ( '' === $from_google ) {
+			return $existing;
+		}
+		// Nothing saved yet, or this is a different business than last time: use Google's address.
+		if ( '' === trim( $existing ) || $synced_place_id !== $place_id ) {
+			return mb_substr( $from_google, 0, 250 );
+		}
+		return $existing;
+	}
+
+	/**
 	 * Save place summary fields returned by SerpApi and auto-fill blank business details.
 	 *
 	 * @param array<string, mixed> $body     Decoded SerpApi JSON.
@@ -884,6 +938,8 @@ class GimmeFive_Google_Sync {
 		if ( empty( $summary['google_maps_uri'] ) || (string) ( $summary['synced_place_id'] ?? '' ) !== $place_id ) {
 			$summary['google_maps_uri'] = 'https://search.google.com/local/reviews?placeid=' . rawurlencode( $place_id );
 		}
+		// Keep Google's address in the business summary (before synced_place_id changes below).
+		$summary['place_address']   = self::merge_place_address( (string) ( $summary['place_address'] ?? '' ), $address, (string) ( $summary['synced_place_id'] ?? '' ), $place_id );
 		$summary['synced_place_id'] = $place_id;
 		$summary['last_sync_at']     = current_time( 'mysql', true );
 		$summary['last_sync_status'] = 'success';
@@ -944,6 +1000,7 @@ class GimmeFive_Google_Sync {
 					'review_hash'         => $hash,
 					'google_review_id'    => $google_review_id,
 					'place_id'            => $place_id,
+					'review_url'          => (string) ( $rev['link'] ?? '' ),
 					'author_name'         => $author_name,
 					'author_avatar_local' => $local_avatar,
 					'rating'              => $rating,
@@ -1051,6 +1108,8 @@ class GimmeFive_Google_Sync {
 			// No link from Google and the Place ID changed: use the reviews page of the new place instead of the old link.
 			$summary['google_maps_uri'] = 'https://search.google.com/local/reviews?placeid=' . rawurlencode( $place_id );
 		}
+		// Keep Google's address in the business summary (before synced_place_id changes below).
+		$summary['place_address']   = self::merge_place_address( (string) ( $summary['place_address'] ?? '' ), $address, (string) ( $summary['synced_place_id'] ?? '' ), $place_id );
 		$summary['synced_place_id'] = $place_id;
 		$summary['last_sync_at']     = current_time( 'mysql', true );
 		$summary['last_sync_status'] = 'success';
@@ -1092,6 +1151,7 @@ class GimmeFive_Google_Sync {
 					'review_hash'         => $hash,
 					'google_review_id'    => $google_review_id,
 					'place_id'            => $place_id,
+					'review_url'          => (string) ( $rev['googleMapsUri'] ?? '' ),
 					'author_name'         => $author_name,
 					'author_avatar_local' => $local_avatar,
 					'rating'              => $rating,
