@@ -284,6 +284,8 @@ Set on the `.gf-wrap` element from the widget's settings. Override them in your 
 | `--gf-cols` | Number of grid columns | Columns |
 | `--gf-float-bottom` | Floating widget distance from the bottom | Floating widget settings |
 | `--gf-float-z` | Floating widget stacking order (z-index) | Stacking order on the Design tab (default 9990) |
+| `--gf-gap` | Space between carousel cards, used to size each card | Elementor's Gap Between Cards (default 16px) |
+| `--gf-btn-text`, `--gf-btn-text-hover` | "Leave a review" button text colour, normal and on hover | Elementor's button Text Color (default #ffffff) |
 
 ## Options that change which reviews show
 
