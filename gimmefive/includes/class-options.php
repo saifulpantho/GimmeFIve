@@ -47,6 +47,29 @@ class GimmeFive_Options {
 		self::clear_cache();
 	}
 
+	// Default review page and share message texts; translated only after init, so WordPress never loads translations too early.
+	private static function growth_text_defaults(): array {
+		// Before init: the same texts in English, without touching translations.
+		if ( ! did_action( 'init' ) ) {
+			return array(
+				'gateway_headline'        => 'Loved your experience? Gimme five!',
+				'gateway_subtext'         => 'Tap below to share a quick public review on Google. It takes less than 30 seconds and helps us tremendously.',
+				'share_whatsapp_template' => 'Hi {name}! Thank you for choosing {business}. Could you spare 30 seconds to leave us a Google review? {link}',
+				'share_sms_template'      => 'Thanks for visiting {business}! Please share your feedback on Google: {link}',
+				'share_email_subject'     => 'Quick favor — how did we do at {business}?',
+				'share_email_body'        => "Hi {name},\n\nThank you for supporting {business}! If you had a great experience, we would love a quick Google review:\n\n{link}\n\nThank you!",
+			);
+		}
+		return array(
+			'gateway_headline'        => __( 'Loved your experience? Gimme five!', 'gimmefive' ),
+			'gateway_subtext'         => __( 'Tap below to share a quick public review on Google. It takes less than 30 seconds and helps us tremendously.', 'gimmefive' ),
+			'share_whatsapp_template' => __( 'Hi {name}! Thank you for choosing {business}. Could you spare 30 seconds to leave us a Google review? {link}', 'gimmefive' ),
+			'share_sms_template'      => __( 'Thanks for visiting {business}! Please share your feedback on Google: {link}', 'gimmefive' ),
+			'share_email_subject'     => __( 'Quick favor — how did we do at {business}?', 'gimmefive' ),
+			'share_email_body'        => __( "Hi {name},\n\nThank you for supporting {business}! If you had a great experience, we would love a quick Google review:\n\n{link}\n\nThank you!", 'gimmefive' ),
+		);
+	}
+
 	/**
 	 * Return default values for every option group.
 	 *
@@ -54,6 +77,7 @@ class GimmeFive_Options {
 	 */
 	public static function default_map(): array {
 		$admin_email = (string) get_option( 'admin_email', '' );
+		$text        = self::growth_text_defaults();
 
 		return array(
 			self::OPT_CONNECTION => array(
@@ -164,12 +188,12 @@ class GimmeFive_Options {
 				'gateway_mode'            => 'card',
 				'gateway_business_name'   => '',
 				'gateway_logo_id'         => 0,
-				'gateway_headline'        => __( 'Loved your experience? Gimme five!', 'gimmefive' ),
-				'gateway_subtext'         => __( 'Tap below to share a quick public review on Google. It takes less than 30 seconds and helps us tremendously.', 'gimmefive' ),
-				'share_whatsapp_template' => __( 'Hi {name}! Thank you for choosing {business}. Could you spare 30 seconds to leave us a Google review? {link}', 'gimmefive' ),
-				'share_sms_template'      => __( 'Thanks for visiting {business}! Please share your feedback on Google: {link}', 'gimmefive' ),
-				'share_email_subject'     => __( 'Quick favor — how did we do at {business}?', 'gimmefive' ),
-				'share_email_body'        => __( "Hi {name},\n\nThank you for supporting {business}! If you had a great experience, we would love a quick Google review:\n\n{link}\n\nThank you!", 'gimmefive' ),
+				'gateway_headline'        => $text['gateway_headline'],
+				'gateway_subtext'         => $text['gateway_subtext'],
+				'share_whatsapp_template' => $text['share_whatsapp_template'],
+				'share_sms_template'      => $text['share_sms_template'],
+				'share_email_subject'     => $text['share_email_subject'],
+				'share_email_body'        => $text['share_email_body'],
 				// On only for sites behind Cloudflare: the review-us page then reads the real visitor IP that Cloudflare passes on.
 				'behind_cloudflare'       => 0,
 			),
@@ -206,7 +230,10 @@ class GimmeFive_Options {
 		}
 
 		$result = wp_parse_args( $stored, $defaults );
-		self::$group_cache[ $option_key ] = $result;
+		// Keep the copy only after init; a copy made earlier would hold untranslated default texts.
+		if ( did_action( 'init' ) ) {
+			self::$group_cache[ $option_key ] = $result;
+		}
 		return $result;
 	}
 
@@ -245,11 +272,28 @@ class GimmeFive_Options {
 	}
 
 	/**
+	 * Return the key set in wp-config.php for a provider (GIMMEFIVE_SERPAPI_KEY or GIMMEFIVE_PLACES_API_KEY), or an empty string.
+	 */
+	public static function api_key_from_constant( string $provider ): string {
+		$const = 'serpapi' === $provider ? 'GIMMEFIVE_SERPAPI_KEY' : ( 'places' === $provider ? 'GIMMEFIVE_PLACES_API_KEY' : '' );
+		// Only a defined, non-empty constant counts; the key itself is never logged.
+		if ( '' !== $const && defined( $const ) && '' !== trim( (string) constant( $const ) ) ) {
+			return trim( (string) constant( $const ) );
+		}
+		return '';
+	}
+
+	/**
 	 * Return the active API key for the given (or currently selected) sync provider.
 	 */
 	public static function get_active_api_key( ?string $provider = null ): string {
 		$conn     = self::get_group( self::OPT_CONNECTION );
 		$provider = $provider ?? (string) ( $conn['sync_provider'] ?? 'serpapi' );
+		// A non-empty key in wp-config.php wins over the saved key, the same as in the sync.
+		$from_const = self::api_key_from_constant( $provider );
+		if ( '' !== $from_const ) {
+			return $from_const;
+		}
 		if ( 'places' === $provider ) {
 			return trim( (string) ( $conn['places_api_key'] ?? '' ) );
 		}
@@ -380,7 +424,7 @@ class GimmeFive_Options {
 	public static function sanitize_connection( array $input ): array {
 		$existing       = self::get_group( self::OPT_CONNECTION );
 		$providers      = GimmeFive_Google_Sync::get_providers();
-		$allowed_sync   = array( 'daily', 'every_2_days', 'every_3_days', 'weekly' );
+		$allowed_sync   = array( 'daily', 'every_2_days', 'every_3_days', 'weekly', 'off' );
 		$allowed_audit  = array( 'weekly', 'monthly' );
 		$sync_provider  = sanitize_key( (string) ( $input['sync_provider'] ?? 'serpapi' ) );
 		$sync_interval  = sanitize_key( (string) ( $input['sync_interval'] ?? 'daily' ) );
@@ -432,6 +476,8 @@ class GimmeFive_Options {
 		// Allow-list for the Verified Google badge mode; anything else falls back to 'flagged'.
 		$badge_modes   = array( 'flagged', 'all', 'hide' );
 		$badge_mode    = sanitize_key( (string) ( $input['verified_badge_mode'] ?? 'flagged' ) );
+		// Read the floating badge page rule once, so a missing field falls back to 'all' without a warning.
+		$pages_mode    = sanitize_key( (string) ( $input['floating_pages_mode'] ?? 'all' ) );
 		// Allow-list for the review date style; anything else falls back to 'google'.
 		$date_modes    = array( 'google', 'exact', 'hide' );
 		$date_display  = sanitize_key( (string) ( $input['date_display'] ?? 'google' ) );
@@ -455,7 +501,7 @@ class GimmeFive_Options {
 			'floating_min_rating'    => max( 1, min( 5, absint( $input['floating_min_rating'] ?? 4 ) ) ),
 			'floating_hide_mobile'   => ! empty( $input['floating_hide_mobile'] ) ? 1 : 0,
 			'floating_bottom_offset' => max( 0, min( 300, absint( $input['floating_bottom_offset'] ?? 20 ) ) ),
-			'floating_pages_mode'    => in_array( (string) ( $input['floating_pages_mode'] ?? 'all' ), array( 'all', 'only', 'except' ), true ) ? (string) $input['floating_pages_mode'] : 'all',
+			'floating_pages_mode'    => in_array( $pages_mode, array( 'all', 'only', 'except' ), true ) ? $pages_mode : 'all',
 			'floating_pages'         => implode( "\n", self::sanitize_page_rules( (string) ( $input['floating_pages'] ?? '' ) ) ),
 			'floating_hide_shop'     => ! empty( $input['floating_hide_shop'] ) ? 1 : 0,
 			'floating_z_index'       => max( 1, min( 2147483647, absint( $input['floating_z_index'] ?? 9990 ) ) ),
@@ -467,7 +513,7 @@ class GimmeFive_Options {
 			'verified_badge_mode'    => in_array( $badge_mode, $badge_modes, true ) ? $badge_mode : 'flagged',
 			'date_display'           => in_array( $date_display, $date_modes, true ) ? $date_display : 'google',
 			// Owner CSS is cleaned by its own helper, never by sanitize_text_field (that would break it).
-			'custom_css'             => self::sanitize_custom_css_on_save( (string) ( $input['custom_css'] ?? '' ) ),
+			'custom_css'             => self::custom_css_for_save( (string) ( $input['custom_css'] ?? '' ) ),
 			// Review filters and pinning.
 			'hide_no_text'           => ! empty( $input['hide_no_text'] ) ? 1 : 0,
 			'min_text_length'        => max( 0, min( 500, absint( $input['min_text_length'] ?? 0 ) ) ),
@@ -507,13 +553,27 @@ class GimmeFive_Options {
 	}
 
 	/**
-	 * Clean custom CSS at save time; users without unfiltered_html (for example multisite site admins) also lose url(), so they cannot load outside files.
+	 * Pick the custom CSS to save: the saved copy when the box is unchanged, otherwise the freshly cleaned text.
+	 */
+	public static function custom_css_for_save( string $css ): string {
+		$saved = (string) ( self::get_group( self::OPT_DESIGN )['custom_css'] ?? '' );
+		// Unchanged CSS (line endings aside) is kept as saved, so saving another design field cannot strip it.
+		if ( str_replace( "\r\n", "\n", trim( $css ) ) === str_replace( "\r\n", "\n", trim( $saved ) ) ) {
+			return $saved;
+		}
+		return self::sanitize_custom_css_on_save( $css );
+	}
+
+	/**
+	 * Clean custom CSS at save time; users without unfiltered_html (for example multisite site admins) also lose url() and image-set(), so they cannot load outside files.
 	 */
 	public static function sanitize_custom_css_on_save( string $css ): string {
 		$css = self::sanitize_custom_css( $css );
 		// Only Super Admins (or single-site admins) may load outside images and fonts from custom CSS.
 		if ( ! current_user_can( 'unfiltered_html' ) ) {
 			$css = (string) preg_replace( '/url\s*\(/i', '/* url removed */(', $css );
+			// image-set() can load an outside image without url(), so it is blocked the same way.
+			$css = (string) preg_replace( '/(-webkit-)?image-set\s*\(/i', '/* image-set removed */(', $css );
 		}
 		return $css;
 	}
@@ -531,7 +591,8 @@ class GimmeFive_Options {
 		$css = str_replace( '\\', '', $css );
 		// No HTML tags and no closing style tag, so the CSS cannot break out of its block.
 		$css = wp_strip_all_tags( $css, false );
-		$css = str_replace( array( '<', '>' ), array( '', '>' ), $css );
+		// Remove < only; > stays because CSS uses it as the child selector.
+		$css = str_replace( '<', '', $css );
 		// Drop rules and values that import other files or run script in old browsers.
 		$css = (string) preg_replace( '/@(import|charset|namespace)[^;]*;?/i', '', $css );
 		$css = (string) preg_replace( '/(expression\s*\(|javascript\s*:|vbscript\s*:|behaviou?r\s*:|-moz-binding\s*:)/i', '', $css );

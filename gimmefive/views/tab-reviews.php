@@ -8,7 +8,8 @@
 defined( 'ABSPATH' ) || exit;
 
 $edit_id     = absint( $_GET['edit_review'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-$editing     = $edit_id > 0 && GIMMEFIVE_CPT === get_post_type( $edit_id ) ? GimmeFive_Repository::format_review( $edit_id ) : null;
+// A trashed review is not editable; it must be restored first.
+$editing     = $edit_id > 0 && GIMMEFIVE_CPT === get_post_type( $edit_id ) && 'trash' !== get_post_status( $edit_id ) ? GimmeFive_Repository::format_review( $edit_id ) : null;
 $import_meta = GimmeFive_Importer::get_staged_meta();
 // Progress of a batched import in progress (null before the first batch).
 $import_progress = GimmeFive_Importer::get_progress();

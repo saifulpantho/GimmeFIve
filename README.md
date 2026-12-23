@@ -2,11 +2,11 @@
 
 A lightweight WordPress plugin that shows your Google reviews on your site, emails you about low-star reviews, and helps you invite more reviews with QR codes.
 
-**Version 1.8.2.** Feedback and bug reports are welcome.
+**Version 1.8.6.** Feedback and bug reports are welcome.
 
 ## Features
 
-- Sync Google reviews through SerpApi or the Google Places API (New), with optional full history import.
+- Sync Google reviews through SerpApi or the Google Places API (New), with optional full history import. Auto-sync runs daily, every 2 or 3 days, weekly, or never (Off: sync only when you press Sync Now).
 - Import reviews from CSV or JSON, export a CSV backup, or add reviews by hand.
 - Display reviews with a shortcode, the block editor, or an Elementor widget (Free and Pro). Layouts include grid, carousel, list, compact badge and a floating corner widget.
 - Bare markup mode: the same HTML and class names with no plugin CSS, so you can style it all in Elementor, your theme or with AI. See `docs/design-reference.md`.
@@ -30,7 +30,7 @@ A lightweight WordPress plugin that shows your Google reviews on your site, emai
 
 ## Installation
 
-1. Download `gimmefive-v1.8.2.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
+1. Download `gimmefive-v1.8.6.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
 2. In WordPress, go to Plugins, then Add New, then Upload Plugin, and choose the zip. Or upload the `gimmefive` folder to `wp-content/plugins/`.
 3. Activate the plugin, then open GimmeFive in the admin menu.
 4. Enter your business (Place ID or Google review link), choose a sync provider, and run the first sync.
@@ -100,7 +100,8 @@ Common settings:
 - The weekly summary email (Alerts tab) goes only to the weekly report addresses, at the chosen day and hour in the site's time zone. WordPress sends it on the first visit after that time, so a quiet site may send it a little later.
 - Slack or webhook alerts (Alerts tab) need an https address. Messages are sent with `wp_safe_remote_post`, which refuses local and private network addresses. When more than 5 matching reviews arrive at once, one summary message is sent instead. The Brownie agent tools cannot set or read this address.
 - The filter `gimmefive_gateway_hourly_ceiling` changes how many new visitors the review-us page records per hour (default 300).
-- The filter `gimmefive_import_outside_webroot` (return `false`) keeps import files in the uploads folder instead of the system temp folder.
+- Import files wait in `wp-content/uploads/gimmefive-tmp/`, locked with index.php, .htaccess and web.config, under random names, and are deleted when the import finishes or is cancelled. The filter `gimmefive_import_outside_webroot` (return `true`) keeps them in the system temp folder instead.
+- Reviews you add by hand on the Reviews tab never send alerts, because you typed them in yourself.
 - The filter `gimmefive_show_floating` (return `true` or `false`) decides on any page whether the floating badge shows, after the Design tab page rules.
 - The filter `gimmefive_random_pool_size` changes how many of the newest reviews random order picks from (default 50).
 - The rating breakdown counts the reviews saved on the site, not every review on Google, because Google's APIs only share some reviews. A small note says so when the numbers differ.

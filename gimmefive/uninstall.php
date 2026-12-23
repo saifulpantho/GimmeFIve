@@ -22,7 +22,7 @@ if ( ! function_exists( 'gimmefive_delete_dir_files' ) ) {
 		if ( ! is_dir( $dir ) ) {
 			return 0;
 		}
-		$entries = scandir( $dir );
+		$entries = @scandir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a folder PHP may not read is skipped quietly.
 		if ( false === $entries ) {
 			return 0;
 		}
@@ -59,6 +59,8 @@ if ( ! function_exists( 'gimmefive_uninstall_site' ) ) {
 		wp_clear_scheduled_hook( 'gimmefive_cron_audit' );
 		wp_clear_scheduled_hook( 'gimmefive_cron_weekly' );
 		delete_transient( 'gimmefive_sync_lock' );
+		// The per-user flag that hides the setup guide.
+		delete_metadata( 'user', 0, 'gimmefive_setup_dismissed', '', true );
 
 		// Delete all gimmefive_review posts (and any leftover legacy gr_review posts) in safe batches.
 		$batch_size   = 100;
@@ -67,7 +69,8 @@ if ( ! function_exists( 'gimmefive_uninstall_site' ) ) {
 			$review_ids = get_posts(
 				array(
 					'post_type'      => array( 'gimmefive_review', 'gr_review' ),
-					'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'trash' ),
+					// 'future' covers reviews an older version saved with a date ahead of today.
+					'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future', 'trash' ),
 					'posts_per_page' => $batch_size,
 					'fields'         => 'ids',
 					'no_found_rows'  => true,
@@ -123,6 +126,16 @@ if ( ! function_exists( 'gimmefive_uninstall_site' ) ) {
 				$wpdb->esc_like( '_transient_timeout_gimmefive_' ) . '%'
 			)
 		);
+
+		// Remove the per-site import staging folder in the server's temp folder (same name as GimmeFive_Importer uses).
+		$sys_tmp = function_exists( 'get_temp_dir' ) ? realpath( (string) get_temp_dir() ) : false;
+		if ( $sys_tmp && function_exists( 'wp_hash' ) ) {
+			$import_dir = rtrim( $sys_tmp, '/' ) . '/gimmefive-import-' . substr( wp_hash( 'gimmefive-import-dir' ), 0, 12 );
+			if ( is_dir( $import_dir ) ) {
+				gimmefive_delete_dir_files( $import_dir );
+				@rmdir( $import_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- removed only when empty.
+			}
+		}
 
 		// Remove locally cached reviewer avatars and temporary import staging directories.
 		$upload_dir = wp_upload_dir();

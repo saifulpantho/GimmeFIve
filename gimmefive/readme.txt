@@ -4,7 +4,7 @@ Tags: google reviews, reviews, schema, qr code, elementor
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.8.2
+Stable tag: 1.8.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,6 +103,63 @@ This plugin connects to external APIs solely when initiated by a site administra
    * **Terms & Privacy:** Those of the service you choose, for example Slack: https://slack.com/terms-of-service and https://slack.com/trust/privacy/privacy-policy
 
 == Changelog ==
+
+= 1.8.6 =
+* Fix: Slack and webhook alerts no longer post old reviews or the reviews from the first sync, the same as email alerts. Reviews you add by hand never send alerts.
+* Fix: on some servers (Alpine Linux, some Docker images) starting a CSV or JSON import, and the weekly reviewer photo cleanup, stopped with an error.
+* Fix: API keys set in wp-config.php now count everywhere: Brownie's sync and status, and a "Saved in wp-config.php" sign on the Business tab.
+* Fix: keyword tags you typed on a synced review are kept when Google changes the review's wording.
+* Fix: after Select & Sync, the business details form asks you to reload the page before saving, so the old business is not saved again.
+* Fix: the sync history now shows the real number of reviews on Google instead of 0.
+* Fix: a review date in the future is saved as today, so the review no longer disappears from your site until that date.
+* Fix: editing a review's name, stars or text no longer lets a later import add it a second time.
+* New: a Business name field in Business details, so you can finish the setup by hand without an API key.
+* Fix: Elementor's button Text Color now also changes the "Leave a review" button.
+* Fix: the carousel arrows, dots and counter follow Elementor's gap between cards.
+* Fix: the welcome card shows the real star rating, and the Business tab shows a dash instead of 0.0 when there are no reviews yet.
+* Fix: keyword highlighting works for keywords with an apostrophe, a quote or an ampersand.
+* Fix: the live preview no longer sticks to the Auto theme, and the colour codes next to the pickers update as you change them.
+* Fix: when you change to a different Place ID, an old review link you did not edit is cleared.
+* Fix: failed alert emails are also retried after each scheduled sync, not only when a new review arrives.
+* Fix: saving the Design tab no longer changes custom CSS you did not edit.
+* Fix: a settings import now tells you when the review page address had to be renamed.
+* Fix: linking a review to its Google copy also links the Google icon at once.
+* Fix: a review in the trash can no longer be opened in the edit form.
+* Change: Brownie can choose the Auto theme. The block editor allows up to 50 reviews, like the shortcode.
+* Change: uninstall (when "Delete all plugin data" is on) also removes the temporary import folder, any scheduled reviews and the setup guide flag.
+* Fix: with Elementor's Gap Between Cards, carousel cards now fit the row instead of overflowing.
+* Fix: Elementor's Star Size no longer breaks part-filled stars such as the last star of a 4.6 rating.
+* Fix: the printed counter card shows the real star rating, and no stars when there are no reviews yet.
+* Fix: the live preview goes back to light colours when you switch from Dark to Auto.
+* Fix: before any Google sync, the Alerts tab shows "No Google sync yet" instead of a made-up total.
+* Fix: a carousel that loads hidden (for example in a tab) no longer shows "NaN" in its counter.
+* Fix: re-importing the original row of a review you edited no longer adds it twice; Brownie edits follow the same rule.
+* Fix: Brownie restores a trashed review from the trash when it brings it back with new wording.
+* Fix: Brownie no longer clears a review's reply date when it sends only a new date.
+* Fix: changing the Verified switch in the edit form clears an old "Not found on Google" tag.
+* Fix: a broken settings file can no longer save "Array" as a setting.
+* Fix: with WordPress debug display on, the CSV export, QR code download and settings download no longer start with a notice that broke the file, and the debug log no longer gets a translation notice on every page.
+* New: an Off choice for Auto-Sync. Nothing syncs on a schedule, and the Sync Now button still works.
+* Fix: the temporary file from a CSV or JSON import is now deleted as soon as the import finishes or is cancelled, also on Windows and on hosts that block the system temp folder. Import files now wait in a locked folder inside uploads.
+* Fix: saving the Design tab without the floating badge page rule no longer shows a warning or clears the rule; it stays on All pages.
+* Change: translation template updated.
+* Security hardening.
+
+= 1.8.5 =
+* New: the small Google "G" on a review card now opens that exact review on Google, in a new tab. Reviews with no Google link keep the plain icon.
+* Change: each synced review now stores its own Google link. Reviews already on your site get theirs the next time Google returns them; a history import covers all of them.
+
+= 1.8.4 =
+* Fix: "Save Connection & Schedule" did nothing on the Business tab, so an API key could not be saved. A settings-import form sat inside the sync form, which browsers do not allow; it now sits on its own.
+* Change: the business details now show once, as a clean list. Each row has a copy button and a pen button to edit that detail in place.
+
+= 1.8.3 =
+* New: a Business details form on the Business tab. Edit the Place ID, Google Maps link, review link and address by hand, in "Fix or change your business" and in "Do it by hand".
+* Fix: saving a Place ID now fills the Google Maps link when it is empty, so you no longer need an API key for that link.
+* Fix: the business address from a sync is now saved. Before, it was read but never stored.
+* Fix: when the Place ID changes to a different business, an old Maps link or address you did not edit is cleared.
+* Fix: the "Copy prompt for Brownie" buttons are the normal button size again, so the text fits.
+* Change: Brownie's "Update Google Summary" tool can now be used by Editors, like the review tools.
 
 = 1.8.2 =
 * New: theme template overrides. Copy card.php, summary.php or badge.php from the plugin's templates folder to your-theme/gimmefive/ to change the markup. The Design tab shows which files your theme replaces.

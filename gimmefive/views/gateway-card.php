@@ -166,7 +166,8 @@ $accent_text_color = gimmefive_readable_text_color( (string) $accent_color );
 			<div class="gf-gw-rating">
 				<?php echo GimmeFive_Renderer::google_g_svg( 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<strong><?php echo esc_html( number_format( $avg_rating, 1 ) ); ?></strong>
-				<span class="gf-gw-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+				<?php // Real part-filled stars in the star colour; the card has no plugin stylesheet, so the bare markup is used. ?>
+				<span class="gf-gw-stars"><?php echo GimmeFive_Renderer::render_stars( (float) $avg_rating, true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plugin-built SVG. ?></span>
 				<span>
 					<?php
 					printf(

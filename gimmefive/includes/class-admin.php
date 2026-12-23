@@ -26,6 +26,8 @@ class GimmeFive_Admin {
 		// Place ID Save/Clear and the "hide setup help" action live outside the Sync form.
 		add_action( 'admin_post_gimmefive_save_place_id', array( __CLASS__, 'handle_save_place_id' ) );
 		add_action( 'admin_post_gimmefive_clear_place_id', array( __CLASS__, 'handle_clear_place_id' ) );
+		// The Business details form: Place ID, Maps link, review link and address saved together.
+		add_action( 'admin_post_gimmefive_save_business_details', array( __CLASS__, 'handle_save_business_details' ) );
 		add_action( 'admin_post_gimmefive_dismiss_setup', array( __CLASS__, 'handle_dismiss_setup' ) );
 		add_action( 'admin_post_gimmefive_save_design', array( __CLASS__, 'handle_save_design' ) );
 		add_action( 'admin_post_gimmefive_save_alerts', array( __CLASS__, 'handle_save_alerts' ) );
@@ -161,6 +163,8 @@ class GimmeFive_Admin {
 					'importProgress' => __( 'Processed {done} of {total} rows...', 'gimmefive' ),
 					'otherPlaceNotice' => __( '{count} review(s) belong to a different Place ID than the one you just selected. Hide them on the frontend? Nothing will be deleted.', 'gimmefive' ),
 					'hideOther'    => __( 'Hide other-place reviews', 'gimmefive' ),
+					// Shown when the business details form is saved after Select & Sync without a reload.
+					'businessStale' => __( 'Your business details changed after Select & Sync. Reload this page before you edit them, so the old details are not saved again.', 'gimmefive' ),
 					'success'      => __( 'Success', 'gimmefive' ),
 					'missing'      => __( 'missing', 'gimmefive' ),
 					// Placeholder %s is replaced by the review author name in admin.js.
@@ -447,6 +451,154 @@ class GimmeFive_Admin {
 	}
 
 	/**
+	 * Build Google's official Maps link for a Place ID (opens the business on Google Maps, no API key needed).
+	 *
+	 * @param string $place_id Real Place ID.
+	 */
+	public static function build_place_maps_url( string $place_id ): string {
+		return 'https://www.google.com/maps/search/?api=1&query=Google&query_place_id=' . rawurlencode( $place_id );
+	}
+
+	/**
+	 * Check that a typed link is an https link on a Google host (Maps, google.* or a Google short link).
+	 *
+	 * @param string $url Link typed by the owner.
+	 */
+	public static function is_google_https_url( string $url ): bool {
+		$url = trim( $url );
+		if ( '' === $url || 'https' !== strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) ) ) {
+			return false;
+		}
+		// The host list lives in the Brownie bridge; without it nothing is accepted, so a link never skips the check.
+		return class_exists( 'GimmeFive_Brownie_Bridge' ) && GimmeFive_Brownie_Bridge::is_allowed_maps_host( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+	}
+
+	/**
+	 * Check and clean the four Business details fields before they are saved (no WordPress writes here).
+	 *
+	 * What you see in the form is what gets saved: a blank field clears that detail. When the Place ID changes
+	 * to a different business, an old Maps link or address that was left untouched is dropped, so one business's
+	 * details never sit under another's ID. A blank Maps link is then filled from the new Place ID.
+	 *
+	 * @param array<string, string> $old    Saved values: place_id, google_maps_uri, review_link, place_address.
+	 * @param array<string, string> $posted Typed values with the same keys.
+	 * @return array{ok:bool, message:string, warning:string, values:array<string, string>}
+	 */
+	public static function prepare_business_details( array $old, array $posted ): array {
+		// place_name is the business name typed by hand; it is optional in $posted.
+		$keys = array( 'place_id', 'google_maps_uri', 'review_link', 'place_address', 'place_name' );
+		$old_v = array();
+		$new_v = array();
+		foreach ( $keys as $k ) {
+			$old_v[ $k ] = trim( (string) ( $old[ $k ] ?? '' ) );
+			$new_v[ $k ] = trim( (string) ( $posted[ $k ] ?? '' ) );
+		}
+		$fail = static function ( string $message ): array {
+			return array( 'ok' => false, 'message' => $message, 'warning' => '', 'values' => array() );
+		};
+
+		// A completely empty form is a mistake; the Clear Place ID button is the way to remove the ID.
+		if ( '' === $new_v['place_id'] . $new_v['google_maps_uri'] . $new_v['review_link'] . $new_v['place_address'] . $new_v['place_name'] ) {
+			return $fail( __( 'Enter at least one business detail first.', 'gimmefive' ) );
+		}
+
+		// A typed Place ID goes through the same check as the old single-field form.
+		$warning = '';
+		if ( '' !== $new_v['place_id'] ) {
+			$pid = self::validate_place_id_input( $new_v['place_id'] );
+			if ( empty( $pid['ok'] ) ) {
+				return $fail( (string) $pid['message'] );
+			}
+			$new_v['place_id'] = (string) $pid['value'];
+			$warning           = (string) $pid['warning'];
+		}
+
+		// Links must be https and on Google, so a typo or a foreign link never ends up as "your Google link".
+		if ( '' !== $new_v['google_maps_uri'] && ! self::is_google_https_url( $new_v['google_maps_uri'] ) ) {
+			return $fail( __( 'The Google Maps link must be an https link on Google (for example https://maps.app.goo.gl/... or https://www.google.com/maps/...).', 'gimmefive' ) );
+		}
+		if ( '' !== $new_v['review_link'] && ! self::is_google_https_url( $new_v['review_link'] ) ) {
+			return $fail( __( 'The review link must be an https link on Google (for example https://g.page/r/.../review).', 'gimmefive' ) );
+		}
+		$new_v['google_maps_uri'] = esc_url_raw( $new_v['google_maps_uri'] );
+		$new_v['review_link']     = esc_url_raw( $new_v['review_link'] );
+		$new_v['place_address']   = mb_substr( sanitize_text_field( $new_v['place_address'] ), 0, 250 );
+		// The business name is plain text, kept short.
+		$new_v['place_name']      = mb_substr( sanitize_text_field( $new_v['place_name'] ), 0, 200 );
+
+		// A different business: drop the old Maps link and address when they were not edited in this save.
+		if ( '' !== $new_v['place_id'] && $new_v['place_id'] !== $old_v['place_id'] && '' !== $old_v['place_id'] ) {
+			if ( $new_v['google_maps_uri'] === esc_url_raw( $old_v['google_maps_uri'] ) ) {
+				$new_v['google_maps_uri'] = '';
+			}
+			if ( $new_v['place_address'] === $old_v['place_address'] ) {
+				$new_v['place_address'] = '';
+			}
+			// An untouched review link belongs to the old business too.
+			if ( $new_v['review_link'] === esc_url_raw( $old_v['review_link'] ) ) {
+				$new_v['review_link'] = '';
+			}
+		}
+
+		// No Maps link yet: build Google's official one from a real Place ID.
+		if ( '' === $new_v['google_maps_uri'] && '' !== $new_v['place_id'] && GimmeFive_Options::is_real_place_id( $new_v['place_id'] ) ) {
+			$new_v['google_maps_uri'] = self::build_place_maps_url( $new_v['place_id'] );
+		}
+
+		return array( 'ok' => true, 'message' => '', 'warning' => $warning, 'values' => $new_v );
+	}
+
+	/**
+	 * Save the Business details form: the Place ID goes to the connection settings, the rest to the business summary.
+	 */
+	public static function handle_save_business_details(): void {
+		self::verify_admin_post( 'gimmefive_save_business_details' );
+
+		$conn    = GimmeFive_Options::get_group( GimmeFive_Options::OPT_CONNECTION );
+		$summary = GimmeFive_Options::get_group( GimmeFive_Options::OPT_SUMMARY );
+		$old     = array(
+			'place_id'        => (string) ( $conn['place_id'] ?? '' ),
+			'google_maps_uri' => (string) ( $summary['google_maps_uri'] ?? '' ),
+			'review_link'     => (string) ( $summary['review_link'] ?? '' ),
+			'place_address'   => (string) ( $summary['place_address'] ?? '' ),
+			'place_name'      => (string) ( $summary['place_name'] ?? '' ),
+		);
+
+		// Read the typed values; the checks and cleaning happen in prepare_business_details().
+		$posted = array();
+		foreach ( array_keys( $old ) as $key ) {
+			$posted[ $key ] = isset( $_POST[ $key ] ) && is_scalar( $_POST[ $key ] ) ? wp_unslash( (string) $_POST[ $key ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		}
+		// A form without the business name field keeps the saved name.
+		if ( ! isset( $_POST['place_name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in verify_admin_post().
+			$posted['place_name'] = $old['place_name'];
+		}
+		$result = self::prepare_business_details( $old, $posted );
+
+		// A bad value is reported with its reason and nothing is saved.
+		if ( empty( $result['ok'] ) ) {
+			self::redirect_with_notice( 'connection', 'error', (string) $result['message'] );
+		}
+
+		// Write the Place ID and the other three details; every other setting stays as it is.
+		$vals                    = $result['values'];
+		$conn['place_id']        = $vals['place_id'];
+		$summary['google_maps_uri'] = $vals['google_maps_uri'];
+		$summary['review_link']     = $vals['review_link'];
+		$summary['place_address']   = $vals['place_address'];
+		$summary['place_name']      = $vals['place_name'];
+		GimmeFive_Options::update_group( GimmeFive_Options::OPT_CONNECTION, $conn );
+		GimmeFive_Options::update_group( GimmeFive_Options::OPT_SUMMARY, $summary );
+
+		$warning = (string) $result['warning'];
+		self::redirect_with_notice(
+			'connection',
+			'' !== $warning ? 'warning' : 'success',
+			'' !== $warning ? __( 'Business details saved. ', 'gimmefive' ) . $warning : __( 'Business details saved.', 'gimmefive' )
+		);
+	}
+
+	/**
 	 * Clear the saved Place ID from the connection tab's own Place ID form.
 	 */
 	public static function handle_clear_place_id(): void {
@@ -652,6 +804,10 @@ class GimmeFive_Admin {
 		}
 
 		if ( $review_id > 0 ) {
+			// Saving would quietly bring a trashed review back, so it must be restored first.
+			if ( 'trash' === get_post_status( $review_id ) ) {
+				self::redirect_with_notice( 'reviews', 'error', __( 'That review is in the trash. Restore it first, then edit it.', 'gimmefive' ) );
+			}
 			$ok  = GimmeFive_Repository::update_review( $review_id, $data );
 			$msg = $ok
 				? __( 'Review updated successfully.', 'gimmefive' )
@@ -1012,11 +1168,20 @@ class GimmeFive_Admin {
 		self::redirect_with_notice( 'reviews', 'success', __( 'Import staging cleared.', 'gimmefive' ) );
 	}
 
+	// Throw away anything already printed (such as a PHP notice) so a download file starts clean.
+	public static function clean_output_buffers(): void {
+		$levels = ob_get_level();
+		for ( $i = 0; $i < $levels; $i++ ) {
+			@ob_end_clean(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+	}
+
 	/**
 	 * Export all stored gimmefive_review entries as a UTF-8 CSV backup (with formula-injection protection).
 	 */
 	public static function handle_export_csv(): void {
 		self::verify_admin_get( 'gimmefive_export_csv' );
+		self::clean_output_buffers();
 
 		$filename = 'gimmefive-reviews-' . gmdate( 'Y-m-d' ) . '.csv';
 		nocache_headers();
@@ -1117,6 +1282,7 @@ class GimmeFive_Admin {
 			);
 		}
 
+		self::clean_output_buffers();
 		header( 'Content-Type: image/svg+xml; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="google-review-qr.svg"' );
 		echo $svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

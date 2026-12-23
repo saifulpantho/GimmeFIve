@@ -64,7 +64,7 @@ class GimmeFive_Importer {
 		self::clear_staged_rows();
 
 		// Random token names the staged file and keys its progress cursor, so later batches can find both.
-		$token     = wp_generate_password( 16, false, false );
+		$token     = wp_generate_password( 24, false, false );
 		$dest_file = trailingslashit( $tmp_dir ) . sprintf( 'import-%d-%s.%s', get_current_user_id(), $token, $ext );
 		$src_path  = (string) $file['tmp_name'];
 
@@ -157,14 +157,9 @@ class GimmeFive_Importer {
 	 */
 	public static function clear_staged_rows(): void {
 		$meta = get_transient( self::get_meta_transient_key() );
-		if ( is_array( $meta ) && ! empty( $meta['tmp_file'] ) && is_string( $meta['tmp_file'] ) ) {
-			$tmp_dir = self::get_tmp_dir_path();
-			$real    = realpath( $meta['tmp_file'] );
-			$base    = '' !== $tmp_dir ? realpath( $tmp_dir ) : false;
-			// Delete only files that really sit inside the protected tmp folder.
-			if ( false !== $real && false !== $base && 0 === strpos( $real, $base ) && is_file( $real ) ) {
-				wp_delete_file( $real );
-			}
+		// Delete the exact staged file that was saved with the import state; no folder listing or realpath is needed.
+		if ( is_array( $meta ) && ! empty( $meta['tmp_file'] ) && is_string( $meta['tmp_file'] ) && self::is_own_staged_file( $meta['tmp_file'] ) ) {
+			wp_delete_file( $meta['tmp_file'] );
 		}
 
 		// Drop the progress cursor that belongs to the staged file being cleared.
@@ -339,25 +334,33 @@ class GimmeFive_Importer {
 	 * Delete staged import files in the protected tmp folder that are older than STALE_AGE seconds.
 	 */
 	public static function cleanup_stale_staged_files(): int {
-		$dir = self::get_tmp_dir_path();
-		if ( '' === $dir ) {
-			return 0;
+		$removed = 0;
+		// Both places a staged file can be: uploads/gimmefive-tmp and the older per-site folder in the system temp folder.
+		foreach ( self::staging_dirs() as $dir ) {
+			$removed += self::cleanup_stale_files_in( $dir, self::STALE_AGE, time() );
 		}
-		return self::cleanup_stale_files_in( $dir, self::STALE_AGE, time() );
+		return $removed;
 	}
 
 	/**
 	 * Delete import-* files in one folder whose modified time is more than max_age seconds before $now; returns how many were removed.
 	 */
 	public static function cleanup_stale_files_in( string $dir, int $max_age, int $now ): int {
-		$files = glob( rtrim( $dir, '/' ) . '/import-*.{csv,json}', GLOB_BRACE );
-		if ( ! is_array( $files ) ) {
+		// scandir instead of glob with GLOB_BRACE (missing on Alpine/musl); a folder PHP may not read is skipped without a warning.
+		$entries = ( '' !== $dir && @is_dir( $dir ) && @is_readable( $dir ) ) ? @scandir( $dir ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( ! is_array( $entries ) ) {
 			return 0;
+		}
+		$files = array();
+		foreach ( $entries as $entry ) {
+			if ( 1 === preg_match( '/^import-.*\.(csv|json)$/', (string) $entry ) ) {
+				$files[] = rtrim( $dir, '/' ) . '/' . $entry;
+			}
 		}
 
 		$removed = 0;
 		foreach ( $files as $file ) {
-			$mtime = filemtime( $file );
+			$mtime = @filemtime( $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			// Keep files that are recent enough, or whose age cannot be read.
 			if ( false === $mtime || ( $now - $mtime ) <= $max_age ) {
 				continue;
@@ -778,25 +781,15 @@ class GimmeFive_Importer {
 		return trim( (string) $row[ $col ] );
 	}
 
-	/**
-	 * Return the import staging folder: a per-site folder in the server temp directory when it sits outside the web root, otherwise uploads/gimmefive-tmp.
-	 */
-	private static function get_tmp_dir_path(): string {
-		// Outside the web root, staged review files cannot be fetched by URL on any web server (Apache, Nginx, LiteSpeed).
-		if ( apply_filters( 'gimmefive_import_outside_webroot', true ) ) {
-			$sys_tmp  = (string) get_temp_dir();
-			$real_tmp = $sys_tmp ? realpath( $sys_tmp ) : false;
-			$real_web = realpath( ABSPATH );
-			if ( $real_tmp && $real_web && 0 !== strpos( trailingslashit( $real_tmp ), trailingslashit( $real_web ) ) ) {
-				// A per-site name keeps two sites on one server apart.
-				$dir = trailingslashit( $real_tmp ) . 'gimmefive-import-' . substr( wp_hash( 'gimmefive-import-dir' ), 0, 12 );
-				if ( ( is_dir( $dir ) || wp_mkdir_p( $dir ) ) && wp_is_writable( $dir ) ) {
-					return $dir;
-				}
-			}
-		}
+	// True when a path sits inside a folder; slashes are normalized first, so Windows backslash paths compare correctly.
+	public static function path_is_inside( string $path, string $folder ): bool {
+		$path   = wp_normalize_path( $path );
+		$folder = trailingslashit( wp_normalize_path( $folder ) );
+		return 0 === strpos( $path, $folder );
+	}
 
-		// Fallback: the uploads folder, protected by index.php and .htaccess (Apache only).
+	// The locked staging folder inside uploads: uploads/gimmefive-tmp (empty string when uploads cannot be found).
+	private static function uploads_staging_dir(): string {
 		$upload = wp_upload_dir();
 		if ( ! empty( $upload['error'] ) || empty( $upload['basedir'] ) ) {
 			return '';
@@ -804,27 +797,68 @@ class GimmeFive_Importer {
 		return trailingslashit( $upload['basedir'] ) . 'gimmefive-tmp';
 	}
 
+	// The per-site staging folder in the server's temp folder, used only when uploads is not writable (and by older versions).
+	private static function system_staging_dir(): string {
+		$sys_tmp = (string) get_temp_dir();
+		if ( '' === $sys_tmp ) {
+			return '';
+		}
+		// A per-site name keeps two sites on one server apart; the name is keyed with this site's secret salts.
+		return trailingslashit( $sys_tmp ) . 'gimmefive-import-' . substr( wp_hash( 'gimmefive-import-dir' ), 0, 12 );
+	}
+
+	// Every folder a staged file may sit in, current one first; used by the old-file sweep and the delete check.
+	private static function staging_dirs(): array {
+		return array_values( array_unique( array_filter( array( self::uploads_staging_dir(), self::system_staging_dir() ) ) ) );
+	}
+
+	// True for a staged file this importer made: the import-<user>-<token>.csv/json name, inside a staging folder, with no "..".
+	public static function is_own_staged_file( string $path, array $dirs = array() ): bool {
+		$norm = wp_normalize_path( $path );
+		if ( false !== strpos( $norm, '/../' ) || 1 !== preg_match( '/^import-\d+-[A-Za-z0-9]{8,64}\.(csv|json)$/', basename( $norm ) ) ) {
+			return false;
+		}
+		foreach ( empty( $dirs ) ? self::staging_dirs() : $dirs as $dir ) {
+			if ( self::path_is_inside( $norm, $dir ) && dirname( $norm ) === untrailingslashit( wp_normalize_path( $dir ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/**
-	 * Ensure the protected temporary import directory exists with index.php and .htaccess deny rules.
+	 * Return the folder new uploads are staged in (the system temp folder only when a site opts in with the gimmefive_import_outside_webroot filter).
 	 */
+	private static function get_tmp_dir_path(): string {
+		$system = self::system_staging_dir();
+		return apply_filters( 'gimmefive_import_outside_webroot', false ) && '' !== $system ? $system : self::uploads_staging_dir();
+	}
+
+	// Write the files that keep a staging folder closed to the web: index.php (no listing), .htaccess (Apache, LiteSpeed) and web.config (IIS).
+	private static function lock_staging_dir( string $dir ): void {
+		$locks = array(
+			'index.php'  => "<?php\n// Silence is golden.\n",
+			'.htaccess'  => "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n",
+			'web.config' => "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration>\n\t<system.webServer>\n\t\t<security>\n\t\t\t<requestFiltering>\n\t\t\t\t<fileExtensions allowUnlisted=\"true\">\n\t\t\t\t\t<add fileExtension=\".csv\" allowed=\"false\" />\n\t\t\t\t\t<add fileExtension=\".json\" allowed=\"false\" />\n\t\t\t\t</fileExtensions>\n\t\t\t</requestFiltering>\n\t\t</security>\n\t</system.webServer>\n</configuration>\n",
+		);
+		foreach ( $locks as $name => $content ) {
+			$file = trailingslashit( $dir ) . $name;
+			if ( ! file_exists( $file ) ) {
+				@file_put_contents( $file, $content ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			}
+		}
+	}
+
+	// Make (or reuse) a writable staging folder: the chosen one first, then the other one as a fallback; empty string when neither works.
 	private static function ensure_tmp_dir(): string {
-		$dir = self::get_tmp_dir_path();
-		if ( '' === $dir ) {
-			return '';
+		$first = self::get_tmp_dir_path();
+		foreach ( array_unique( array_filter( array( $first, self::uploads_staging_dir(), self::system_staging_dir() ) ) ) as $dir ) {
+			if ( ( @is_dir( $dir ) || wp_mkdir_p( $dir ) ) && wp_is_writable( $dir ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				self::lock_staging_dir( $dir );
+				return $dir;
+			}
 		}
-		if ( ! is_dir( $dir ) && ! wp_mkdir_p( $dir ) ) {
-			return '';
-		}
-		$index = trailingslashit( $dir ) . 'index.php';
-		if ( ! file_exists( $index ) ) {
-			@file_put_contents( $index, "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		}
-		$htaccess = trailingslashit( $dir ) . '.htaccess';
-		if ( ! file_exists( $htaccess ) ) {
-			$rules = "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n";
-			@file_put_contents( $htaccess, $rules ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		}
-		return $dir;
+		return '';
 	}
 
 	/**

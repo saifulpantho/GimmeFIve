@@ -10,7 +10,8 @@ defined( 'ABSPATH' ) || exit;
 $alerts      = GimmeFive_Options::get_group( GimmeFive_Options::OPT_ALERTS );
 $summary     = GimmeFive_Repository::get_effective_summary();
 $next_audit  = wp_next_scheduled( GimmeFive_Alerts::AUDIT_CRON_HOOK );
-$total_count = (int) $summary['total_count'];
+// Only a real Google sync sets this total; the local fallback would show a made-up "0 missing".
+$total_count = absint( GimmeFive_Options::get_group( GimmeFive_Options::OPT_SUMMARY )['google_total_count'] ?? 0 );
 $missing     = max( 0, $total_count - (int) $summary['stored_count'] );
 // When the next weekly summary goes out, and the result of the last Slack or webhook message.
 $next_weekly = wp_next_scheduled( GimmeFive_Alerts::WEEKLY_CRON_HOOK );

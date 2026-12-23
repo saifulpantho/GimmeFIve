@@ -15,6 +15,9 @@ $providers      = GimmeFive_Google_Sync::get_providers();
 $active_prov    = (string) ( $conn['sync_provider'] ?? 'serpapi' );
 $has_serpapi    = '' !== trim( (string) ( $conn['serpapi_api_key'] ?? '' ) );
 $has_places     = '' !== trim( (string) ( $conn['places_api_key'] ?? '' ) );
+// Keys set in wp-config.php: shown as saved, but they cannot be cleared from this screen.
+$gf_serpapi_const = '' !== GimmeFive_Options::api_key_from_constant( 'serpapi' );
+$gf_places_const  = '' !== GimmeFive_Options::api_key_from_constant( 'places' );
 $next_sync      = wp_next_scheduled( GimmeFive_Google_Sync::CRON_HOOK );
 $sync_state     = (string) ( $raw_sum['last_sync_status'] ?? 'never' );
 $serpapi_helper = __( 'No Credit Card Needed — Free plan includes 250 checks/month and automatically stops at the limit. Syncs the newest reviews first and supports importing your full review history.', 'gimmefive' );
@@ -84,7 +87,8 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 			<div class="gf-stat-grid">
 				<div class="gf-stat-tile">
 					<span class="gf-stat-label"><?php esc_html_e( 'Google Rating', 'gimmefive' ); ?></span>
-					<strong id="gf-stat-rating" class="gf-stat-value"><?php echo esc_html( number_format( (float) $summary['avg_rating'], 1 ) ); ?> ★</strong>
+					<?php // A dash instead of 0.0 when no reviews are counted yet. ?>
+					<strong id="gf-stat-rating" class="gf-stat-value"><?php echo esc_html( (int) $summary['total_count'] > 0 ? number_format( (float) $summary['avg_rating'], 1 ) . ' ★' : '–' ); ?></strong>
 				</div>
 				<div class="gf-stat-tile">
 					<span class="gf-stat-label"><?php esc_html_e( 'Google Total Reviews', 'gimmefive' ); ?></span>
@@ -118,7 +122,8 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 				</li>
 				<li>
 					<strong><?php esc_html_e( 'Next Scheduled Sync:', 'gimmefive' ); ?></strong>
-					<span><?php echo $next_sync ? esc_html( gmdate( 'Y-m-d H:i', (int) $next_sync ) . ' UTC' ) : esc_html__( 'Not scheduled', 'gimmefive' ); ?></span>
+					<?php // Auto-sync Off shows plainly instead of "Not scheduled". ?>
+					<span><?php if ( 'off' === (string) ( $conn['sync_interval'] ?? 'daily' ) ) { esc_html_e( 'Off. Press Sync Now to sync.', 'gimmefive' ); } else { echo $next_sync ? esc_html( gmdate( 'Y-m-d H:i', (int) $next_sync ) . ' UTC' ) : esc_html__( 'Not scheduled', 'gimmefive' ); } ?></span>
 				</li>
 			</ul>
 
@@ -203,49 +208,11 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 		<span class="gf-section-hint"><?php esc_html_e( 'Place ID, Maps link and review link', 'gimmefive' ); ?></span>
 	</summary>
 	<div class="gf-section-body">
-		<?php // The Place ID forms live here only when connected; the connect panel holds them otherwise. ?>
+		<?php // The saved business details show once, as a list with copy and pen buttons; shown only when connected, the connect panel holds the plain form otherwise. ?>
 		<?php if ( 'connected' === $gf_state ) : ?>
+			<?php $gf_pid_list = true; ?>
 			<?php include __DIR__ . '/place-id-form.php'; ?>
 		<?php endif; ?>
-
-		<ul class="gf-status-list">
-			<li>
-				<strong><?php esc_html_e( 'Place ID:', 'gimmefive' ); ?></strong>
-				<span class="gf-mono"><?php echo '' !== $gf_place_id ? esc_html( $gf_place_id ) : esc_html__( 'not saved', 'gimmefive' ); ?></span>
-				<?php if ( '' !== $gf_place_id ) : ?>
-				<?php // Tiny copy button: copies the value above to the clipboard. ?>
-				<button type="button" class="gf-copy-btn" data-gf-copy="<?php echo esc_attr( $gf_place_id ); ?>" title="<?php echo esc_attr( __( 'Copy Place ID', 'gimmefive' ) ); ?>" aria-label="<?php echo esc_attr( __( 'Copy Place ID', 'gimmefive' ) ); ?>"><svg class="gf-copy-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7 3h8a2 2 0 0 1 2 2v9h-2V5H7V3zm-2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2v8h7V8H5z"/></svg><svg class="gf-copied-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7.5 13.6 3.9 10l-1.4 1.4 5 5 10-10-1.4-1.4z"/></svg></button>
-				<?php endif; ?>
-			</li>
-			<li>
-				<strong><?php esc_html_e( 'Google Maps link:', 'gimmefive' ); ?></strong>
-				<?php if ( '' !== $gf_maps_uri ) : ?>
-					<a href="<?php echo esc_url( $gf_maps_uri ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $gf_maps_uri ); ?></a>
-				<?php // Tiny copy button: copies the value above to the clipboard. ?>
-				<button type="button" class="gf-copy-btn" data-gf-copy="<?php echo esc_attr( $gf_maps_uri ); ?>" title="<?php echo esc_attr( __( 'Copy Google Maps link', 'gimmefive' ) ); ?>" aria-label="<?php echo esc_attr( __( 'Copy Google Maps link', 'gimmefive' ) ); ?>"><svg class="gf-copy-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7 3h8a2 2 0 0 1 2 2v9h-2V5H7V3zm-2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2v8h7V8H5z"/></svg><svg class="gf-copied-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7.5 13.6 3.9 10l-1.4 1.4 5 5 10-10-1.4-1.4z"/></svg></button>
-				<?php else : ?>
-					<span><?php esc_html_e( 'not saved', 'gimmefive' ); ?></span>
-				<?php endif; ?>
-			</li>
-			<li>
-				<strong><?php esc_html_e( 'Review link:', 'gimmefive' ); ?></strong>
-				<?php if ( '' !== $gf_review_link ) : ?>
-					<a href="<?php echo esc_url( $gf_review_link ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $gf_review_link ); ?></a>
-				<?php // Tiny copy button: copies the value above to the clipboard. ?>
-				<button type="button" class="gf-copy-btn" data-gf-copy="<?php echo esc_attr( $gf_review_link ); ?>" title="<?php echo esc_attr( __( 'Copy review link', 'gimmefive' ) ); ?>" aria-label="<?php echo esc_attr( __( 'Copy review link', 'gimmefive' ) ); ?>"><svg class="gf-copy-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7 3h8a2 2 0 0 1 2 2v9h-2V5H7V3zm-2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2v8h7V8H5z"/></svg><svg class="gf-copied-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7.5 13.6 3.9 10l-1.4 1.4 5 5 10-10-1.4-1.4z"/></svg></button>
-				<?php else : ?>
-					<span><?php esc_html_e( 'not saved', 'gimmefive' ); ?></span>
-				<?php endif; ?>
-			</li>
-			<li>
-				<strong><?php esc_html_e( 'Address:', 'gimmefive' ); ?></strong>
-				<span><?php echo '' !== $gf_place_address ? esc_html( $gf_place_address ) : esc_html__( 'not saved', 'gimmefive' ); ?></span>
-				<?php if ( '' !== $gf_place_address ) : ?>
-				<?php // Tiny copy button: copies the value above to the clipboard. ?>
-				<button type="button" class="gf-copy-btn" data-gf-copy="<?php echo esc_attr( $gf_place_address ); ?>" title="<?php echo esc_attr( __( 'Copy address', 'gimmefive' ) ); ?>" aria-label="<?php echo esc_attr( __( 'Copy address', 'gimmefive' ) ); ?>"><svg class="gf-copy-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7 3h8a2 2 0 0 1 2 2v9h-2V5H7V3zm-2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2v8h7V8H5z"/></svg><svg class="gf-copied-icon" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7.5 13.6 3.9 10l-1.4 1.4 5 5 10-10-1.4-1.4z"/></svg></button>
-				<?php endif; ?>
-			</li>
-		</ul>
 
 		<?php // Search by business name: needs a provider key, so it stays collapsed in its own sub-block. ?>
 		<details class="gf-details-guide gf-mt-sm">
@@ -360,6 +327,10 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 					<th scope="row"><label for="gf-serpapi-key"><?php esc_html_e( 'SerpApi Private Key', 'gimmefive' ); ?></label></th>
 					<td>
 						<input id="gf-serpapi-key" name="connection[serpapi_api_key]" type="password" class="regular-text" value="" autocomplete="new-password" placeholder="<?php echo $has_serpapi ? esc_attr__( '•••••••••••••••• (saved — enter new key to replace)', 'gimmefive' ) : esc_attr__( 'Paste your SerpApi Private API Key', 'gimmefive' ); ?>" />
+						<?php // A key in wp-config.php is in use even though this box stays empty. ?>
+						<?php if ( $gf_serpapi_const ) : ?>
+							<span class="gf-pill gf-pill-success"><?php esc_html_e( 'Saved in wp-config.php', 'gimmefive' ); ?></span>
+						<?php endif; ?>
 						<?php if ( $has_serpapi ) : ?>
 							<span class="gf-pill gf-pill-success"><?php esc_html_e( 'Saved', 'gimmefive' ); ?></span>
 							<p class="description">
@@ -379,6 +350,10 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 					<th scope="row"><label for="gf-places-key"><?php esc_html_e( 'Google Places API (New) Key', 'gimmefive' ); ?></label></th>
 					<td>
 						<input id="gf-places-key" name="connection[places_api_key]" type="password" class="regular-text" value="" autocomplete="new-password" placeholder="<?php echo $has_places ? esc_attr__( '•••••••••••••••• (saved — enter new key to replace)', 'gimmefive' ) : esc_attr__( 'AIzaSy...', 'gimmefive' ); ?>" />
+						<?php // A key in wp-config.php is in use even though this box stays empty. ?>
+						<?php if ( $gf_places_const ) : ?>
+							<span class="gf-pill gf-pill-success"><?php esc_html_e( 'Saved in wp-config.php', 'gimmefive' ); ?></span>
+						<?php endif; ?>
 						<?php if ( $has_places ) : ?>
 							<span class="gf-pill gf-pill-success"><?php esc_html_e( 'Saved', 'gimmefive' ); ?></span>
 							<p class="description">
@@ -402,7 +377,10 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 							<option value="every_2_days" <?php selected( $conn['sync_interval'], 'every_2_days' ); ?>><?php esc_html_e( 'Every 2 Days', 'gimmefive' ); ?></option>
 							<option value="every_3_days" <?php selected( $conn['sync_interval'], 'every_3_days' ); ?>><?php esc_html_e( 'Every 3 Days', 'gimmefive' ); ?></option>
 							<option value="weekly" <?php selected( $conn['sync_interval'], 'weekly' ); ?>><?php esc_html_e( 'Weekly', 'gimmefive' ); ?></option>
+							<option value="off" <?php selected( $conn['sync_interval'], 'off' ); ?>><?php esc_html_e( 'Off (only when I press Sync Now)', 'gimmefive' ); ?></option>
 						</select>
+						<?php // Plain help for the Off choice. ?>
+						<p class="description"><?php esc_html_e( 'Off stops all automatic syncs. The Sync Now button still works.', 'gimmefive' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -474,27 +452,6 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 
 	<?php // Section D: what happens to the stored data when the plugin is deleted. ?>
 	<?php // Copy settings to another site: download or load a JSON file with the Design, Alerts and Share settings. ?>
-	<details class="gf-section" id="gf-section-transfer">
-		<summary class="gf-section-title">
-			<span class="gf-section-name"><?php esc_html_e( 'Copy settings to another site', 'gimmefive' ); ?></span>
-			<span class="gf-section-hint"><?php esc_html_e( 'Download or load the Design, Alerts and Share settings', 'gimmefive' ); ?></span>
-		</summary>
-		<div class="gf-section-body">
-			<p class="description"><?php esc_html_e( 'The file holds the Design, Alerts and Share Links settings. It never holds API keys, the Place ID, the Slack or webhook address, the logo, the Cloudflare setting or any reviews.', 'gimmefive' ); ?></p>
-			<p>
-				<a class="button button-secondary" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=gimmefive_export_settings' ), 'gimmefive_export_settings' ) ); ?>"><?php esc_html_e( 'Download settings file', 'gimmefive' ); ?></a>
-			</p>
-			<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<?php wp_nonce_field( 'gimmefive_import_settings' ); ?>
-				<input type="hidden" name="action" value="gimmefive_import_settings" />
-				<label for="gf-settings-file"><strong><?php esc_html_e( 'Load a settings file', 'gimmefive' ); ?></strong></label><br />
-				<input id="gf-settings-file" type="file" name="gimmefive_settings_file" accept=".json,application/json" required />
-				<button type="submit" class="button button-secondary"><?php esc_html_e( 'Load settings', 'gimmefive' ); ?></button>
-				<p class="description"><?php esc_html_e( 'Loading replaces this site\'s Design, Alerts and Share settings with the ones in the file.', 'gimmefive' ); ?></p>
-			</form>
-		</div>
-	</details>
-
 	<details class="gf-section" id="gf-section-remove">
 		<summary class="gf-section-title">
 			<span class="gf-section-name"><?php esc_html_e( 'Remove plugin data when uninstalling', 'gimmefive' ); ?></span>
@@ -513,3 +470,25 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 		</div>
 	</details>
 </form>
+
+<?php // Copy settings to another site: its own form, kept outside the sync form because HTML does not allow a form inside a form. ?>
+<details class="gf-section" id="gf-section-transfer">
+	<summary class="gf-section-title">
+		<span class="gf-section-name"><?php esc_html_e( 'Copy settings to another site', 'gimmefive' ); ?></span>
+		<span class="gf-section-hint"><?php esc_html_e( 'Download or load the Design, Alerts and Share settings', 'gimmefive' ); ?></span>
+	</summary>
+	<div class="gf-section-body">
+		<p class="description"><?php esc_html_e( 'The file holds the Design, Alerts and Share Links settings. It never holds API keys, the Place ID, the Slack or webhook address, the logo, the Cloudflare setting or any reviews.', 'gimmefive' ); ?></p>
+		<p>
+			<a class="button button-secondary" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=gimmefive_export_settings' ), 'gimmefive_export_settings' ) ); ?>"><?php esc_html_e( 'Download settings file', 'gimmefive' ); ?></a>
+		</p>
+		<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'gimmefive_import_settings' ); ?>
+			<input type="hidden" name="action" value="gimmefive_import_settings" />
+			<label for="gf-settings-file"><strong><?php esc_html_e( 'Load a settings file', 'gimmefive' ); ?></strong></label><br />
+			<input id="gf-settings-file" type="file" name="gimmefive_settings_file" accept=".json,application/json" required />
+			<button type="submit" class="button button-secondary"><?php esc_html_e( 'Load settings', 'gimmefive' ); ?></button>
+			<p class="description"><?php esc_html_e( 'Loading replaces this site\'s Design, Alerts and Share settings with the ones in the file.', 'gimmefive' ); ?></p>
+		</form>
+	</div>
+</details>

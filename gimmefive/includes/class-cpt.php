@@ -167,6 +167,7 @@ class GimmeFive_CPT {
 		$private_string_fields = array(
 			'review_hash',
 			'google_review_id',
+			'review_url',
 			'place_id',
 		);
 

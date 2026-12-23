@@ -32,7 +32,8 @@ final class GimmeFive_Plugin {
 	public function init(): void {
 		// Load translations from the plugin's languages folder (WordPress.org language packs load on their own).
 		add_action( 'init', array( __CLASS__, 'load_textdomain' ), 1 );
-		GimmeFive_Options::ensure_defaults();
+		// Save first-time defaults right after the translations load, so default texts are stored in the site's language.
+		add_action( 'init', array( 'GimmeFive_Options', 'ensure_defaults' ), 2 );
 		// Run the one-time duplicate-fingerprint upgrade before anything can sync or import.
 		add_action( 'init', array( 'GimmeFive_Repository', 'maybe_migrate_hashes' ), 20 );
 		// Register the one-time upgrade that flags existing reviews as real Google reviews.

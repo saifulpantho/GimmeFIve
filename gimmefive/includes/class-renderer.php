@@ -589,7 +589,7 @@ class GimmeFive_Renderer {
 			'show_avatar' => ! empty( $args['show_avatars'] ),
 			'avatar_html' => ! empty( $args['show_avatars'] ) ? self::render_single_avatar( array_merge( $review, array( 'author_name' => $author ) ), 40, $bare ) : '',
 			'date_html'   => self::date_html( $date, $date_approx, $date_mode, $formatted_date ),
-			'badge_html'  => self::show_verified_badge( $review ) ? self::verified_badge_html() : '',
+			'badge_html'  => self::show_verified_badge( $review ) ? self::verified_badge_html( (string) ( $review['review_url'] ?? '' ) ) : '',
 			'stars_html'  => self::render_stars( $rating, $bare ),
 			'text_html'   => self::text_to_html( $text, $mark ),
 			'short_html'  => self::text_to_html( $short, $mark ),
@@ -626,8 +626,22 @@ class GimmeFive_Renderer {
 
 	/**
 	 * The small Google "G" badge printed on verified reviews, readable by screen readers with or without the plugin stylesheet.
+	 * When the review has its own Google link, the badge becomes a link that opens that review on Google in a new tab.
+	 *
+	 * @param string $review_url The review's own Google link, or empty when there is none.
 	 */
-	public static function verified_badge_html(): string {
+	public static function verified_badge_html( string $review_url = '' ): string {
+		// Only a clean Google https link turns the badge into a link; anything else keeps the plain icon.
+		$review_url = GimmeFive_Repository::sanitize_review_url( $review_url );
+		if ( '' !== $review_url ) {
+			return sprintf(
+				'<a class="gf-verified-badge gf-verified-link" href="%s" target="_blank" rel="noopener noreferrer" aria-label="%s" title="%s">%s</a>',
+				esc_url( $review_url ),
+				esc_attr__( 'View this review on Google (opens in a new tab)', 'gimmefive' ),
+				esc_attr__( 'View this review on Google', 'gimmefive' ),
+				self::google_g_svg( 16 )
+			);
+		}
 		return sprintf(
 			'<span class="gf-verified-badge" role="img" aria-label="%s" title="%s">%s</span>',
 			esc_attr__( 'Verified Google review', 'gimmefive' ),
@@ -643,20 +657,21 @@ class GimmeFive_Renderer {
 	 * @param string $keyword Word or phrase to mark; empty marks nothing.
 	 */
 	public static function text_to_html( string $text, string $keyword = '' ): string {
-		$html    = esc_html( $text );
 		$keyword = trim( $keyword );
 		// Very short keywords would mark letters inside many words, so they are left alone.
-		if ( mb_strlen( $keyword ) >= 2 ) {
-			$needle = preg_quote( esc_html( $keyword ), '/' );
-			// Split around HTML entities such as &amp; so a keyword never lands inside one.
-			$parts = preg_split( '/(&#?[a-zA-Z0-9]+;)/', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
-			foreach ( (array) $parts as $i => $part ) {
-				if ( '' === $part || '&' === $part[0] ) {
-					continue;
-				}
-				$parts[ $i ] = (string) preg_replace( '/' . $needle . '/iu', '<mark class="gf-mark">$0</mark>', $part );
-			}
-			$html = implode( '', (array) $parts );
+		if ( mb_strlen( $keyword ) < 2 ) {
+			return nl2br( esc_html( $text ) );
+		}
+		// Split the plain text around each match, so keywords with ' " or & match too.
+		$pieces = preg_split( '/(' . preg_quote( $keyword, '/' ) . ')/iu', $text, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( ! is_array( $pieces ) ) {
+			// A split that fails keeps the whole text, just without highlights.
+			return nl2br( esc_html( $text ) );
+		}
+		// Every piece is escaped on its own; odd pieces are the matches and get the mark.
+		$html = '';
+		foreach ( $pieces as $i => $piece ) {
+			$html .= 1 === $i % 2 ? '<mark class="gf-mark">' . esc_html( $piece ) . '</mark>' : esc_html( $piece );
 		}
 		return nl2br( $html );
 	}

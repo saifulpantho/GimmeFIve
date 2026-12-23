@@ -1281,7 +1281,8 @@ form.gf-form-inline {
 	font-size: 13px;
 }
 /* Tiny copy button: a small square icon button that sits at the end of its row. */
-.gf-admin-wrap .gf-copy-btn {
+/* Small icon copy buttons only (they carry data-gf-copy). The text button "Copy prompt for Brownie" keeps normal WordPress button size. */
+.gf-admin-wrap .gf-copy-btn[data-gf-copy] {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -1296,31 +1297,31 @@ form.gf-form-inline {
 	cursor: pointer;
 	transition: background-color .15s, color .15s, border-color .15s;
 }
-.gf-admin-wrap .gf-copy-btn:hover {
+.gf-admin-wrap .gf-copy-btn[data-gf-copy]:hover {
 	background: var(--gf-blue-tint);
 	border-color: var(--gf-blue-line);
 	color: var(--gf-blue-ink);
 }
-.gf-admin-wrap .gf-copy-btn:focus-visible {
+.gf-admin-wrap .gf-copy-btn[data-gf-copy]:focus-visible {
 	outline: 2px solid var(--gf-blue);
 	outline-offset: 2px;
 }
 /* The tick icon only shows for a moment after a successful copy. */
-.gf-admin-wrap .gf-copy-btn .gf-copied-icon {
+.gf-admin-wrap .gf-copy-btn[data-gf-copy] .gf-copied-icon {
 	display: none;
 }
-.gf-admin-wrap .gf-copy-btn svg {
+.gf-admin-wrap .gf-copy-btn[data-gf-copy] svg {
 	fill: currentColor;
 }
-.gf-admin-wrap .gf-copy-btn.gf-copied {
+.gf-admin-wrap .gf-copy-btn[data-gf-copy].gf-copied {
 	background: var(--gf-green-tint);
 	border-color: var(--gf-green-line);
 	color: var(--gf-green-ink);
 }
-.gf-admin-wrap .gf-copy-btn.gf-copied .gf-copy-icon {
+.gf-admin-wrap .gf-copy-btn[data-gf-copy].gf-copied .gf-copy-icon {
 	display: none;
 }
-.gf-admin-wrap .gf-copy-btn.gf-copied .gf-copied-icon {
+.gf-admin-wrap .gf-copy-btn[data-gf-copy].gf-copied .gf-copied-icon {
 	display: block;
 }
 /* Removed reviews list: keep the two actions side by side. */
@@ -1346,7 +1347,7 @@ form.gf-form-inline {
 	.gf-admin-wrap .gf-status-list li > span {
 		grid-column: 1;
 	}
-	.gf-admin-wrap .gf-copy-btn {
+	.gf-admin-wrap .gf-copy-btn[data-gf-copy] {
 		grid-column: 2;
 	}
 }
@@ -1423,3 +1424,133 @@ form.gf-form-inline {
 
 /* Blue pill for pinned reviews. */
 .gf-admin-wrap .gf-pill-pin { background: var(--gf-blue-tint); color: var(--gf-blue-ink); border: 1px solid var(--gf-blue-line); }
+
+/* Business details form: one field per row, labels above the boxes. */
+.gf-admin-wrap .gf-business-form label {
+	display: block;
+	margin: 0 0 4px;
+	font-weight: 600;
+}
+.gf-admin-wrap .gf-business-form input[type="text"],
+.gf-admin-wrap .gf-business-form input[type="url"] {
+	width: 100%;
+	max-width: 560px;
+}
+.gf-admin-wrap .gf-business-form .description {
+	display: block;
+	margin-top: 4px;
+}
+
+/* Business details list: one row per detail, value on the left, copy and pen icons on the right. */
+.gf-admin-wrap .gf-bd {
+	display: block;
+	margin: 0 0 12px;
+	border: 1px solid var(--gf-line);
+	border-radius: 12px;
+	background: var(--gf-surface);
+}
+.gf-admin-wrap .gf-bd-row {
+	display: grid;
+	grid-template-columns: 130px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 4px 12px;
+	padding: 10px 14px;
+	border-top: 1px solid var(--gf-line);
+}
+.gf-admin-wrap .gf-bd-row:first-child {
+	border-top: 0;
+}
+.gf-admin-wrap .gf-bd-label {
+	grid-column: 1;
+	color: var(--gf-muted);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: .02em;
+}
+.gf-admin-wrap .gf-bd-view,
+.gf-admin-wrap .gf-bd-edit {
+	grid-column: 2;
+	min-width: 0;
+}
+.gf-admin-wrap .gf-bd-value {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.gf-admin-wrap .gf-bd-empty {
+	color: var(--gf-muted);
+	font-style: italic;
+}
+.gf-admin-wrap .gf-bd-actions {
+	grid-column: 3;
+	display: flex;
+	gap: 6px;
+}
+.gf-admin-wrap .gf-bd-actions .gf-copy-btn[data-gf-copy],
+.gf-admin-wrap .gf-bd-pen {
+	grid-column: auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 1px solid var(--gf-line);
+	border-radius: 8px;
+	background: var(--gf-surface);
+	color: var(--gf-muted);
+	cursor: pointer;
+	transition: background-color .15s, color .15s, border-color .15s;
+}
+.gf-admin-wrap .gf-bd-pen svg {
+	fill: currentColor;
+}
+.gf-admin-wrap .gf-bd-pen:hover {
+	background: var(--gf-blue-tint);
+	border-color: var(--gf-blue-line);
+	color: var(--gf-blue-ink);
+}
+.gf-admin-wrap .gf-bd-pen:focus-visible {
+	outline: 2px solid var(--gf-blue);
+	outline-offset: 2px;
+}
+/* The edit box: shown by default so the form works without JavaScript; the script hides it until the pen is clicked. */
+.gf-admin-wrap .gf-bd-edit {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.gf-admin-wrap .gf-bd-edit input[type="text"] {
+	flex: 1 1 220px;
+	min-width: 0;
+	margin: 0;
+}
+.gf-admin-wrap .gf-bd.gf-bd-js .gf-bd-edit {
+	display: none;
+}
+.gf-admin-wrap .gf-bd.gf-bd-js .gf-bd-row.is-editing .gf-bd-edit {
+	display: flex;
+}
+.gf-admin-wrap .gf-bd.gf-bd-js .gf-bd-row.is-editing .gf-bd-view,
+.gf-admin-wrap .gf-bd.gf-bd-js .gf-bd-row.is-editing .gf-bd-actions {
+	display: none;
+}
+@media (max-width: 600px) {
+	.gf-admin-wrap .gf-bd-row {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	.gf-admin-wrap .gf-bd-label,
+	.gf-admin-wrap .gf-bd-view,
+	.gf-admin-wrap .gf-bd-edit {
+		grid-column: 1 / -1;
+	}
+	.gf-admin-wrap .gf-bd-actions {
+		grid-column: 2;
+		grid-row: 1;
+	}
+	.gf-admin-wrap .gf-bd-label {
+		grid-column: 1;
+	}
+}
