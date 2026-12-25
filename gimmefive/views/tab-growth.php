@@ -8,27 +8,27 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$growth      = GimmeFive_Options::get_group( GimmeFive_Options::OPT_GROWTH );
-$summary     = GimmeFive_Repository::get_effective_summary();
-$write_url   = GimmeFive_Options::get_google_write_review_url();
-$gateway_url = GimmeFive_Options::get_gateway_url();
-$preview_url = add_query_arg( 'preview', '1', $gateway_url );
-$logo_id     = absint( $growth['gateway_logo_id'] ?? 0 );
-$logo_url    = $logo_id > 0 ? (string) wp_get_attachment_image_url( $logo_id, 'medium' ) : '';
-$biz_name    = ! empty( $growth['gateway_business_name'] ) ? (string) $growth['gateway_business_name'] : (string) ( $summary['place_name'] ?: get_bloginfo( 'name' ) );
-$qr_fits     = GimmeFive_QR::fits_capacity( $gateway_url );
-$qr_svg      = $qr_fits ? GimmeFive_QR::generate_svg( $gateway_url, 220 ) : '';
-$qr_dl_url   = wp_nonce_url( admin_url( 'admin-post.php?action=gimmefive_download_qr_svg' ), 'gimmefive_download_qr_svg' );
+$gimmefive_growth      = GimmeFive_Options::get_group( GimmeFive_Options::OPT_GROWTH );
+$gimmefive_summary     = GimmeFive_Repository::get_effective_summary();
+$gimmefive_write_url   = GimmeFive_Options::get_google_write_review_url();
+$gimmefive_gateway_url = GimmeFive_Options::get_gateway_url();
+$gimmefive_preview_url = add_query_arg( 'preview', '1', $gimmefive_gateway_url );
+$gimmefive_logo_id     = absint( $gimmefive_growth['gateway_logo_id'] ?? 0 );
+$gimmefive_logo_url    = $gimmefive_logo_id > 0 ? (string) wp_get_attachment_image_url( $gimmefive_logo_id, 'medium' ) : '';
+$gimmefive_biz_name    = ! empty( $gimmefive_growth['gateway_business_name'] ) ? (string) $gimmefive_growth['gateway_business_name'] : (string) ( $gimmefive_summary['place_name'] ?: get_bloginfo( 'name' ) );
+$gimmefive_qr_fits     = GimmeFive_QR::fits_capacity( $gimmefive_gateway_url );
+$gimmefive_qr_svg      = $gimmefive_qr_fits ? GimmeFive_QR::generate_svg( $gimmefive_gateway_url, 220 ) : '';
+$gimmefive_qr_dl_url   = wp_nonce_url( admin_url( 'admin-post.php?action=gimmefive_download_qr_svg' ), 'gimmefive_download_qr_svg' );
 // Whether the public review link page (gateway) is switched on.
-$gateway_enabled = ! empty( $growth['gateway_enabled'] );
+$gimmefive_gateway_enabled = ! empty( $gimmefive_growth['gateway_enabled'] );
 // Current gateway visit count, or 0 when the gateway class is not loaded.
-$click_count = class_exists( 'GimmeFive_Gateway' ) && method_exists( 'GimmeFive_Gateway', 'get_click_count' ) ? (int) GimmeFive_Gateway::get_click_count() : 0;
+$gimmefive_click_count = class_exists( 'GimmeFive_Gateway' ) && method_exists( 'GimmeFive_Gateway', 'get_click_count' ) ? (int) GimmeFive_Gateway::get_click_count() : 0;
 // Tell the shared Brownie box which setup step this tab belongs to.
-$gf_brownie_key = 'share';
+$gimmefive_brownie_key = 'share';
 include __DIR__ . '/brownie-box.php';
 ?>
 <?php // Shown until the owner switches the public review link page on. ?>
-<?php if ( ! $gateway_enabled ) : ?>
+<?php if ( ! $gimmefive_gateway_enabled ) : ?>
 	<div class="notice notice-warning inline">
 		<p><?php esc_html_e( 'Your review link and QR code are switched off. Tick Enable below and save to turn them on.', 'gimmefive' ); ?></p>
 	</div>
@@ -48,9 +48,9 @@ include __DIR__ . '/brownie-box.php';
 		<div class="gf-section-body">
 			<div class="gf-link-box">
 				<label for="gf-direct-google-link"><strong><?php esc_html_e( 'Your Google review link', 'gimmefive' ); ?></strong></label>
-				<?php if ( '' !== $write_url ) : ?>
+				<?php if ( '' !== $gimmefive_write_url ) : ?>
 					<div class="gf-copy-row">
-						<input id="gf-direct-google-link" type="text" readonly class="large-text code" value="<?php echo esc_attr( $write_url ); ?>" />
+						<input id="gf-direct-google-link" type="text" readonly class="large-text code" value="<?php echo esc_attr( $gimmefive_write_url ); ?>" />
 						<button type="button" class="button gf-copy-btn" data-copy-target="gf-direct-google-link"><?php esc_html_e( 'Copy', 'gimmefive' ); ?></button>
 					</div>
 				<?php else : ?>
@@ -61,9 +61,9 @@ include __DIR__ . '/brownie-box.php';
 			<div class="gf-link-box">
 				<label for="gf-gateway-link"><strong><?php esc_html_e( 'Your QR code link (the page customers scan)', 'gimmefive' ); ?></strong></label>
 				<div class="gf-copy-row">
-					<input id="gf-gateway-link" type="text" readonly class="large-text code" value="<?php echo esc_attr( $gateway_url ); ?>" />
+					<input id="gf-gateway-link" type="text" readonly class="large-text code" value="<?php echo esc_attr( $gimmefive_gateway_url ); ?>" />
 					<button type="button" class="button gf-copy-btn" data-copy-target="gf-gateway-link"><?php esc_html_e( 'Copy', 'gimmefive' ); ?></button>
-					<a href="<?php echo esc_url( $preview_url ); ?>" target="_blank" rel="noopener noreferrer" class="button"><?php esc_html_e( 'Preview', 'gimmefive' ); ?></a>
+					<a href="<?php echo esc_url( $gimmefive_preview_url ); ?>" target="_blank" rel="noopener noreferrer" class="button"><?php esc_html_e( 'Preview', 'gimmefive' ); ?></a>
 				</div>
 			</div>
 
@@ -72,7 +72,7 @@ include __DIR__ . '/brownie-box.php';
 					<th scope="row"><?php esc_html_e( 'Gateway Status', 'gimmefive' ); ?></th>
 					<td>
 						<label>
-							<input type="checkbox" name="growth[gateway_enabled]" value="1" <?php checked( ! empty( $growth['gateway_enabled'] ) ); ?> />
+							<input type="checkbox" name="growth[gateway_enabled]" value="1" <?php checked( ! empty( $gimmefive_growth['gateway_enabled'] ) ); ?> />
 							<?php esc_html_e( 'Switch on my review link page (gateway)', 'gimmefive' ); ?>
 						</label>
 					</td>
@@ -80,7 +80,7 @@ include __DIR__ . '/brownie-box.php';
 				<tr>
 					<th scope="row"><label for="gf-gw-slug"><?php esc_html_e( 'Link ending (slug)', 'gimmefive' ); ?></label></th>
 					<td>
-						<input id="gf-gw-slug" type="text" class="regular-text" name="growth[gateway_slug]" value="<?php echo esc_attr( (string) $growth['gateway_slug'] ); ?>" />
+						<input id="gf-gw-slug" type="text" class="regular-text" name="growth[gateway_slug]" value="<?php echo esc_attr( (string) $gimmefive_growth['gateway_slug'] ); ?>" />
 						<p class="description"><?php esc_html_e( 'Example: review-us. Letters, numbers and dashes only. If a page already uses it, we add -reviews.', 'gimmefive' ); ?></p>
 					</td>
 				</tr>
@@ -88,43 +88,43 @@ include __DIR__ . '/brownie-box.php';
 					<th scope="row"><label for="gf-gw-mode"><?php esc_html_e( 'Gateway Mode', 'gimmefive' ); ?></label></th>
 					<td>
 						<select id="gf-gw-mode" name="growth[gateway_mode]">
-							<option value="card" <?php selected( $growth['gateway_mode'], 'card' ); ?>><?php esc_html_e( 'Welcome card, then Google (recommended)', 'gimmefive' ); ?></option>
-							<option value="redirect" <?php selected( $growth['gateway_mode'], 'redirect' ); ?>><?php esc_html_e( 'Go straight to Google', 'gimmefive' ); ?></option>
+							<option value="card" <?php selected( $gimmefive_growth['gateway_mode'], 'card' ); ?>><?php esc_html_e( 'Welcome card, then Google (recommended)', 'gimmefive' ); ?></option>
+							<option value="redirect" <?php selected( $gimmefive_growth['gateway_mode'], 'redirect' ); ?>><?php esc_html_e( 'Go straight to Google', 'gimmefive' ); ?></option>
 						</select>
 						<p class="description"><?php esc_html_e( 'Visitors always reach Google. We never filter or hide who can leave a review.', 'gimmefive' ); ?></p>
 					</td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="gf-gw-biz"><?php esc_html_e( 'Business Name', 'gimmefive' ); ?></label></th>
-					<td><input id="gf-gw-biz" type="text" class="regular-text" name="growth[gateway_business_name]" value="<?php echo esc_attr( (string) $growth['gateway_business_name'] ); ?>" placeholder="<?php echo esc_attr( $biz_name ); ?>" /></td>
+					<td><input id="gf-gw-biz" type="text" class="regular-text" name="growth[gateway_business_name]" value="<?php echo esc_attr( (string) $gimmefive_growth['gateway_business_name'] ); ?>" placeholder="<?php echo esc_attr( $gimmefive_biz_name ); ?>" /></td>
 				</tr>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Business Logo', 'gimmefive' ); ?></th>
 					<td>
-						<input id="gf-logo-id" type="hidden" name="growth[gateway_logo_id]" value="<?php echo esc_attr( (string) $logo_id ); ?>" />
+						<input id="gf-logo-id" type="hidden" name="growth[gateway_logo_id]" value="<?php echo esc_attr( (string) $gimmefive_logo_id ); ?>" />
 						<div id="gf-logo-preview-wrap" class="gf-logo-preview-wrap">
-							<?php if ( '' !== $logo_url ) : ?>
-								<img id="gf-logo-preview" src="<?php echo esc_url( $logo_url ); ?>" alt="<?php echo esc_attr( $biz_name ); ?>" style="max-height:60px;" />
+							<?php if ( '' !== $gimmefive_logo_url ) : ?>
+								<img id="gf-logo-preview" src="<?php echo esc_url( $gimmefive_logo_url ); ?>" alt="<?php echo esc_attr( $gimmefive_biz_name ); ?>" style="max-height:60px;" />
 							<?php endif; ?>
 						</div>
 						<button type="button" id="gf-choose-logo-btn" class="button"><?php esc_html_e( 'Choose Logo', 'gimmefive' ); ?></button>
-						<button type="button" id="gf-clear-logo-btn" class="button button-link-delete" <?php echo 0 === $logo_id ? 'style="display:none;"' : ''; ?>><?php esc_html_e( 'Remove', 'gimmefive' ); ?></button>
+						<button type="button" id="gf-clear-logo-btn" class="button button-link-delete" <?php echo 0 === $gimmefive_logo_id ? 'style="display:none;"' : ''; ?>><?php esc_html_e( 'Remove', 'gimmefive' ); ?></button>
 					</td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="gf-gw-head"><?php esc_html_e( 'Card Headline', 'gimmefive' ); ?></label></th>
-					<td><input id="gf-gw-head" type="text" class="large-text" name="growth[gateway_headline]" value="<?php echo esc_attr( (string) $growth['gateway_headline'] ); ?>" /></td>
+					<td><input id="gf-gw-head" type="text" class="large-text" name="growth[gateway_headline]" value="<?php echo esc_attr( (string) $gimmefive_growth['gateway_headline'] ); ?>" /></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="gf-gw-sub"><?php esc_html_e( 'Card Subtext', 'gimmefive' ); ?></label></th>
-					<td><textarea id="gf-gw-sub" rows="2" class="large-text" name="growth[gateway_subtext]"><?php echo esc_textarea( (string) $growth['gateway_subtext'] ); ?></textarea></td>
+					<td><textarea id="gf-gw-sub" rows="2" class="large-text" name="growth[gateway_subtext]"><?php echo esc_textarea( (string) $gimmefive_growth['gateway_subtext'] ); ?></textarea></td>
 				</tr>
 				<?php // Cloudflare setting: lets the visit counter see each visitor's real address instead of Cloudflare's. ?>
 				<tr>
 					<th scope="row"><?php esc_html_e( 'Cloudflare', 'gimmefive' ); ?></th>
 					<td>
 						<label>
-							<input type="checkbox" name="growth[behind_cloudflare]" value="1" <?php checked( ! empty( $growth['behind_cloudflare'] ) ); ?> />
+							<input type="checkbox" name="growth[behind_cloudflare]" value="1" <?php checked( ! empty( $gimmefive_growth['behind_cloudflare'] ) ); ?> />
 							<?php esc_html_e( 'My site is behind Cloudflare', 'gimmefive' ); ?>
 						</label>
 						<p class="description"><?php esc_html_e( 'Turn this on only if your site uses Cloudflare. Visits then reach your site through Cloudflare, so the review-us page reads the real visitor address that Cloudflare passes on. It is only trusted when the visit really comes from Cloudflare.', 'gimmefive' ); ?></p>
@@ -143,23 +143,23 @@ include __DIR__ . '/brownie-box.php';
 		<div class="gf-section-body">
 			<p class="description">
 				<?php esc_html_e( 'This code opens your review link page:', 'gimmefive' ); ?>
-				<code>/<?php echo esc_html( (string) $growth['gateway_slug'] ); ?>/</code>
+				<code>/<?php echo esc_html( (string) $gimmefive_growth['gateway_slug'] ); ?>/</code>
 			</p>
 
 			<div class="gf-qr-panel">
 				<?php // When the review link page is off the QR code and the card buttons are hidden; when on they render as before. ?>
-				<?php if ( ! $gateway_enabled ) : ?>
+				<?php if ( ! $gimmefive_gateway_enabled ) : ?>
 					<p class="description"><?php esc_html_e( 'Turn the gateway on first. Then your QR code appears here.', 'gimmefive' ); ?></p>
-				<?php elseif ( '' !== $qr_svg ) : ?>
+				<?php elseif ( '' !== $gimmefive_qr_svg ) : ?>
 					<div id="gf-qr-container" class="gf-qr-frame">
-						<?php echo $qr_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<?php echo $gimmefive_qr_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					</div>
 					<p class="description"><?php esc_html_e( 'Made on your own website. No outside QR service is used. Print on receipts, counter signs, or business cards.', 'gimmefive' ); ?></p>
 					<div class="gf-qr-actions">
-						<a href="<?php echo esc_url( $qr_dl_url ); ?>" class="button button-primary"><?php esc_html_e( 'Download SVG', 'gimmefive' ); ?></a>
+						<a href="<?php echo esc_url( $gimmefive_qr_dl_url ); ?>" class="button button-primary"><?php esc_html_e( 'Download SVG', 'gimmefive' ); ?></a>
 						<button type="button" id="gf-download-qr-png" class="button button-secondary"><?php esc_html_e( 'Download PNG', 'gimmefive' ); ?></button>
 						<?php // The rating and review count travel with the button, because the Business tab's rating tile is not on this page. ?>
-						<button type="button" id="gf-print-counter-card" class="button button-secondary" data-gateway-url="<?php echo esc_attr( $gateway_url ); ?>" data-rating="<?php echo esc_attr( (string) round( (float) $summary['avg_rating'], 1 ) ); ?>" data-total-count="<?php echo esc_attr( (string) (int) $summary['total_count'] ); ?>">
+						<button type="button" id="gf-print-counter-card" class="button button-secondary" data-gateway-url="<?php echo esc_attr( $gimmefive_gateway_url ); ?>" data-rating="<?php echo esc_attr( (string) round( (float) $gimmefive_summary['avg_rating'], 1 ) ); ?>" data-total-count="<?php echo esc_attr( (string) (int) $gimmefive_summary['total_count'] ); ?>">
 							<?php esc_html_e( 'Print Counter Card', 'gimmefive' ); ?>
 						</button>
 					</div>
@@ -170,7 +170,7 @@ include __DIR__ . '/brownie-box.php';
 							printf(
 								/* translators: 1: current URL length, 2: max supported QR bytes */
 								esc_html__( 'QR code unavailable: your Gateway URL is %1$d bytes, which exceeds the maximum supported QR payload capacity (%2$d bytes). Shorten the link ending above and save again.', 'gimmefive' ),
-								absint( strlen( $gateway_url ) ),
+								absint( strlen( $gimmefive_gateway_url ) ),
 								absint( GimmeFive_QR::MAX_BYTES )
 							);
 							?>
@@ -192,30 +192,30 @@ include __DIR__ . '/brownie-box.php';
 			<table class="form-table" role="presentation">
 				<tr>
 					<th scope="row"><label for="gf-tpl-wa"><?php esc_html_e( 'WhatsApp Template', 'gimmefive' ); ?></label></th>
-					<td><textarea id="gf-tpl-wa" rows="2" class="large-text" name="growth[share_whatsapp_template]"><?php echo esc_textarea( (string) $growth['share_whatsapp_template'] ); ?></textarea></td>
+					<td><textarea id="gf-tpl-wa" rows="2" class="large-text" name="growth[share_whatsapp_template]"><?php echo esc_textarea( (string) $gimmefive_growth['share_whatsapp_template'] ); ?></textarea></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="gf-tpl-sms"><?php esc_html_e( 'SMS Template', 'gimmefive' ); ?></label></th>
-					<td><textarea id="gf-tpl-sms" rows="2" class="large-text" name="growth[share_sms_template]"><?php echo esc_textarea( (string) $growth['share_sms_template'] ); ?></textarea></td>
+					<td><textarea id="gf-tpl-sms" rows="2" class="large-text" name="growth[share_sms_template]"><?php echo esc_textarea( (string) $gimmefive_growth['share_sms_template'] ); ?></textarea></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="gf-tpl-esub"><?php esc_html_e( 'Email Subject', 'gimmefive' ); ?></label></th>
-					<td><input id="gf-tpl-esub" type="text" class="large-text" name="growth[share_email_subject]" value="<?php echo esc_attr( (string) $growth['share_email_subject'] ); ?>" /></td>
+					<td><input id="gf-tpl-esub" type="text" class="large-text" name="growth[share_email_subject]" value="<?php echo esc_attr( (string) $gimmefive_growth['share_email_subject'] ); ?>" /></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="gf-tpl-ebody"><?php esc_html_e( 'Email Body', 'gimmefive' ); ?></label></th>
-					<td><textarea id="gf-tpl-ebody" rows="4" class="large-text" name="growth[share_email_body]"><?php echo esc_textarea( (string) $growth['share_email_body'] ); ?></textarea></td>
+					<td><textarea id="gf-tpl-ebody" rows="4" class="large-text" name="growth[share_email_body]"><?php echo esc_textarea( (string) $gimmefive_growth['share_email_body'] ); ?></textarea></td>
 				</tr>
 			</table>
 
 			<?php // The invite builder only makes sense when the review link page is switched on. ?>
-			<?php if ( $gateway_enabled ) : ?>
+			<?php if ( $gimmefive_gateway_enabled ) : ?>
 			<hr class="gf-sep" />
 
 			<h3><?php esc_html_e( '1-Click Customer Invite Builder', 'gimmefive' ); ?></h3>
 			<p class="gf-share-meta">
 				<label for="gf-share-customer-name"><strong><?php esc_html_e( 'Customer Name (Optional):', 'gimmefive' ); ?></strong></label>
-				<input id="gf-share-customer-name" type="text" class="regular-text" value="" placeholder="<?php esc_attr_e( 'there', 'gimmefive' ); ?>" data-business="<?php echo esc_attr( $biz_name ); ?>" data-link="<?php echo esc_attr( $gateway_url ); ?>" />
+				<input id="gf-share-customer-name" type="text" class="regular-text" value="" placeholder="<?php esc_attr_e( 'there', 'gimmefive' ); ?>" data-business="<?php echo esc_attr( $gimmefive_biz_name ); ?>" data-link="<?php echo esc_attr( $gimmefive_gateway_url ); ?>" />
 			</p>
 
 			<div class="gf-share-block">
@@ -262,7 +262,7 @@ include __DIR__ . '/brownie-box.php';
 		<div class="gf-stat-grid gf-stat-two">
 			<div class="gf-stat-tile">
 				<span class="gf-stat-label"><?php esc_html_e( 'Gateway Scans & Clicks', 'gimmefive' ); ?></span>
-				<strong class="gf-stat-value"><?php echo esc_html( number_format_i18n( $click_count ) ); ?></strong>
+				<strong class="gf-stat-value"><?php echo esc_html( number_format_i18n( $gimmefive_click_count ) ); ?></strong>
 			</div>
 		</div>
 

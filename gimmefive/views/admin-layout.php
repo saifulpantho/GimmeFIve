@@ -24,33 +24,33 @@ defined( 'ABSPATH' ) || exit;
 
 	<?php if ( ! empty( $notice['message'] ) ) : ?>
 		<?php
-		$notice_class = match ( $notice['type'] ?? 'info' ) {
+		$gimmefive_notice_class = match ( $notice['type'] ?? 'info' ) {
 			'success' => 'notice-success',
 			'error'   => 'notice-error',
 			'warning' => 'notice-warning',
 			default   => 'notice-info',
 		};
 		?>
-		<div class="notice <?php echo esc_attr( $notice_class ); ?> is-dismissible">
+		<div class="notice <?php echo esc_attr( $gimmefive_notice_class ); ?> is-dismissible">
 			<p><?php echo esc_html( (string) $notice['message'] ); ?></p>
 		</div>
 	<?php endif; ?>
 
 	<nav class="nav-tab-wrapper gf-nav-tabs" aria-label="<?php esc_attr_e( 'GimmeFive Settings Tabs', 'gimmefive' ); ?>">
-		<?php foreach ( $tabs as $slug => $label ) : ?>
+		<?php foreach ( $tabs as $gimmefive_slug => $gimmefive_label ) : ?>
 			<?php
-			$url   = add_query_arg(
+			$gimmefive_url   = add_query_arg(
 				array(
 					'page' => GimmeFive_Admin::MENU_SLUG,
-					'tab'  => $slug,
+					'tab'  => $gimmefive_slug,
 				),
 				admin_url( 'admin.php' )
 			);
-			$class = $active_tab === $slug ? 'nav-tab nav-tab-active' : 'nav-tab';
+			$gimmefive_class = $active_tab === $gimmefive_slug ? 'nav-tab nav-tab-active' : 'nav-tab';
 			?>
 			<?php // Mark only the open tab as the current page for screen readers. ?>
-			<a href="<?php echo esc_url( $url ); ?>" class="<?php echo esc_attr( $class ); ?>" <?php if ( $active_tab === $slug ) : ?>aria-current="page"<?php endif; ?>>
-				<?php echo esc_html( $label ); ?>
+			<a href="<?php echo esc_url( $gimmefive_url ); ?>" class="<?php echo esc_attr( $gimmefive_class ); ?>" <?php if ( $active_tab === $gimmefive_slug ) : ?>aria-current="page"<?php endif; ?>>
+				<?php echo esc_html( $gimmefive_label ); ?>
 			</a>
 		<?php endforeach; ?>
 	</nav>
@@ -60,9 +60,9 @@ defined( 'ABSPATH' ) || exit;
 
 	<div class="gf-tab-panel">
 		<?php
-		$view_file = GIMMEFIVE_PLUGIN_DIR . 'views/tab-' . $active_tab . '.php';
-		if ( file_exists( $view_file ) ) {
-			include $view_file;
+		$gimmefive_view_file = GIMMEFIVE_PLUGIN_DIR . 'views/tab-' . $active_tab . '.php';
+		if ( file_exists( $gimmefive_view_file ) ) {
+			include $gimmefive_view_file;
 		} else {
 			do_action( 'gimmefive_render_admin_tab_' . $active_tab );
 		}

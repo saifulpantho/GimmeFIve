@@ -436,6 +436,7 @@ class GimmeFive_Display {
 	 */
 	public static function ajax_load_more_reviews(): void {
 		// Only settings that this site signed are accepted; a visitor cannot invent keywords or filters.
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Public data for visitors; the signature below is checked instead of a nonce.
 		$blob   = isset( $_POST['args'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['args'] ) ) : '';
 		$sig    = isset( $_POST['sig'] ) ? sanitize_key( wp_unslash( (string) $_POST['sig'] ) ) : '';
 		$signed = self::verify_load_more_args( $blob, $sig );
@@ -445,6 +446,7 @@ class GimmeFive_Display {
 
 		// Clamp the page and per-page values before they are used in a query or cache key.
 		$clamped       = self::clamp_load_more_args( absint( $_POST['page'] ?? 2 ), absint( $signed['limit'] ?? 9 ) );
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		$page          = $clamped['page'];
 		$limit         = $clamped['per_page'];
 		$min_rating    = max( 1, min( 5, absint( $signed['min_rating'] ?? 1 ) ) );

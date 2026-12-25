@@ -4,7 +4,7 @@ Tags: google reviews, reviews, schema, qr code, elementor
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.9.2
+Stable tag: 1.9.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,9 @@ This plugin connects to external APIs solely when initiated by a site administra
    * **Terms & Privacy:** Those of the service you choose, for example Slack: https://slack.com/terms-of-service and https://slack.com/trust/privacy/privacy-policy
 
 == Changelog ==
+
+= 1.9.3 =
+* Change: the code follows the WordPress coding standards more closely, ready for WordPress.org. Nothing changes in how the plugin looks or works.
 
 = 1.9.2 =
 * Change: the "Google Maps" line under the reviews is now a "View on Google Maps" link to your business.

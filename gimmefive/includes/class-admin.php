@@ -378,7 +378,8 @@ class GimmeFive_Admin {
 	 * Save Tab 1 (Connection & Sync) settings and reschedule WP-Cron intervals.
 	 */
 	public static function handle_save_connection(): void {
-		self::verify_admin_post( 'gimmefive_save_connection' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_save_connection' );
 
 		$raw       = isset( $_POST['connection'] ) && is_array( $_POST['connection'] ) ? wp_unslash( $_POST['connection'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		// The Sync form does not post a Place ID, so keep the saved one instead of clearing it.
@@ -426,7 +427,8 @@ class GimmeFive_Admin {
 	 * Save the Place ID typed into the connection tab's own Place ID form.
 	 */
 	public static function handle_save_place_id(): void {
-		self::verify_admin_post( 'gimmefive_save_place_id' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_save_place_id' );
 
 		$raw    = isset( $_POST['place_id'] ) && is_scalar( $_POST['place_id'] ) ? wp_unslash( (string) $_POST['place_id'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$result = self::validate_place_id_input( $raw );
@@ -552,7 +554,8 @@ class GimmeFive_Admin {
 	 * Save the Business details form: the Place ID goes to the connection settings, the rest to the business summary.
 	 */
 	public static function handle_save_business_details(): void {
-		self::verify_admin_post( 'gimmefive_save_business_details' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_save_business_details' );
 
 		$conn    = GimmeFive_Options::get_group( GimmeFive_Options::OPT_CONNECTION );
 		$summary = GimmeFive_Options::get_group( GimmeFive_Options::OPT_SUMMARY );
@@ -570,7 +573,7 @@ class GimmeFive_Admin {
 			$posted[ $key ] = isset( $_POST[ $key ] ) && is_scalar( $_POST[ $key ] ) ? wp_unslash( (string) $_POST[ $key ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		}
 		// A form without the business name field keeps the saved name.
-		if ( ! isset( $_POST['place_name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in verify_admin_post().
+		if ( ! isset( $_POST['place_name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in handle_save_business_details().
 			$posted['place_name'] = $old['place_name'];
 		}
 		$result = self::prepare_business_details( $old, $posted );
@@ -602,7 +605,8 @@ class GimmeFive_Admin {
 	 * Clear the saved Place ID from the connection tab's own Place ID form.
 	 */
 	public static function handle_clear_place_id(): void {
-		self::verify_admin_post( 'gimmefive_clear_place_id' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_clear_place_id' );
 
 		// Empty only the Place ID and keep all the other connection settings.
 		$conn             = GimmeFive_Options::get_group( GimmeFive_Options::OPT_CONNECTION );
@@ -624,7 +628,8 @@ class GimmeFive_Admin {
 	 * Hide the setup help for the current user.
 	 */
 	public static function handle_dismiss_setup(): void {
-		self::verify_admin_post( 'gimmefive_dismiss_setup' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_dismiss_setup' );
 
 		update_user_meta( get_current_user_id(), 'gimmefive_setup_dismissed', 1 );
 
@@ -652,7 +657,8 @@ class GimmeFive_Admin {
 	 * Save Tab 3 (Frontend Design & SEO) settings.
 	 */
 	public static function handle_save_design(): void {
-		self::verify_admin_post( 'gimmefive_save_design' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_save_design' );
 
 		$raw       = isset( $_POST['design'] ) && is_array( $_POST['design'] ) ? wp_unslash( $_POST['design'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$sanitized = GimmeFive_Options::sanitize_design( $raw );
@@ -665,7 +671,8 @@ class GimmeFive_Admin {
 	 * Save Tab 4 (Alerts & Notifications) settings.
 	 */
 	public static function handle_save_alerts(): void {
-		self::verify_admin_post( 'gimmefive_save_alerts' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_save_alerts' );
 
 		$raw       = isset( $_POST['alerts'] ) && is_array( $_POST['alerts'] ) ? wp_unslash( $_POST['alerts'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$sanitized = GimmeFive_Options::sanitize_alerts( $raw );
@@ -684,14 +691,16 @@ class GimmeFive_Admin {
 
 	// Send the weekly report now to the saved weekly addresses (the button on the Alerts tab).
 	public static function handle_send_weekly_now(): void {
-		self::verify_admin_post( 'gimmefive_send_weekly_now' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_send_weekly_now' );
 		$res = GimmeFive_Alerts::send_weekly_report();
 		self::redirect_with_notice( 'alerts', $res['success'] ? 'success' : 'error', $res['message'] );
 	}
 
 	// Send a test message to the saved Slack or webhook address (the button on the Alerts tab).
 	public static function handle_test_chat(): void {
-		self::verify_admin_post( 'gimmefive_test_chat' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_test_chat' );
 		$res = GimmeFive_Alerts::send_test_chat();
 		self::redirect_with_notice( 'alerts', $res['success'] ? 'success' : 'error', $res['message'] );
 	}
@@ -700,7 +709,8 @@ class GimmeFive_Admin {
 	 * Save Tab 5 (Share Links & QR Code) settings and flag rewrite flush if slug changed.
 	 */
 	public static function handle_save_growth(): void {
-		self::verify_admin_post( 'gimmefive_save_growth' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_save_growth' );
 
 		$old       = GimmeFive_Options::get_group( GimmeFive_Options::OPT_GROWTH );
 		$raw       = isset( $_POST['growth'] ) && is_array( $_POST['growth'] ) ? wp_unslash( $_POST['growth'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
@@ -726,7 +736,8 @@ class GimmeFive_Admin {
 	 * Reset the gateway click counter to zero from the danger-actions button.
 	 */
 	public static function handle_reset_clicks(): void {
-		self::verify_admin_post( 'gimmefive_reset_clicks' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_reset_clicks' );
 
 		update_option( 'gimmefive_gateway_hits', 0, false );
 
@@ -737,7 +748,8 @@ class GimmeFive_Admin {
 	 * Save the AI copy settings: default Google review mark and draft or publish mode.
 	 */
 	public static function handle_save_ai_settings(): void {
-		self::verify_admin_post( 'gimmefive_save_ai_settings' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_save_ai_settings' );
 
 		// Read the whole connection group first so API keys and other settings are kept.
 		$conn = GimmeFive_Options::get_group( GimmeFive_Options::OPT_CONNECTION );
@@ -778,7 +790,8 @@ class GimmeFive_Admin {
 	 * Handle Manual Add or Edit Review & Owner Reply form submission.
 	 */
 	public static function handle_save_review(): void {
-		self::verify_admin_post( 'gimmefive_save_review' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_save_review' );
 
 		$conn      = GimmeFive_Options::get_group( GimmeFive_Options::OPT_CONNECTION );
 		$review_id = absint( $_POST['review_id'] ?? 0 );
@@ -800,7 +813,7 @@ class GimmeFive_Admin {
 
 		// Add the reviewer photo only when the form sent the field (empty value clears it on edit).
 		if ( isset( $_POST['author_avatar_local'] ) ) {
-			$data['author_avatar_local'] = self::sanitize_local_avatar_url( wp_unslash( (string) $_POST['author_avatar_local'] ) );
+			$data['author_avatar_local'] = self::sanitize_local_avatar_url( esc_url_raw( wp_unslash( (string) $_POST['author_avatar_local'] ) ) );
 		}
 
 		if ( $review_id > 0 ) {
@@ -891,7 +904,8 @@ class GimmeFive_Admin {
 	 * Publish every AI-added draft review in one go after the owner confirms.
 	 */
 	public static function handle_approve_ai_drafts(): void {
-		self::verify_admin_post( 'gimmefive_approve_ai_drafts' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_approve_ai_drafts' );
 
 		$ids = self::get_ai_pending_ids();
 
@@ -916,8 +930,9 @@ class GimmeFive_Admin {
 	 * Toggle review visibility (Show/Hide via publish/draft status).
 	 */
 	public static function handle_toggle_review(): void {
-		$post_id = absint( $_GET['review_id'] ?? 0 );
-		self::verify_admin_get( 'gimmefive_toggle_review_' . $post_id );
+		self::require_admin();
+		$post_id = absint( $_GET['review_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The ID is part of the nonce name, checked on the next line.
+		check_admin_referer( 'gimmefive_toggle_review_' . $post_id );
 
 		$visible = '1' === sanitize_key( wp_unslash( $_GET['visible'] ?? '0' ) );
 		GimmeFive_Repository::set_visibility( $post_id, $visible );
@@ -928,8 +943,9 @@ class GimmeFive_Admin {
 	 * Switch a review's verified-Google flag on or off from the row action link.
 	 */
 	public static function handle_toggle_verified(): void {
-		$post_id = absint( $_GET['review_id'] ?? 0 );
-		self::verify_admin_get( 'gimmefive_toggle_verified_' . $post_id );
+		self::require_admin();
+		$post_id = absint( $_GET['review_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The ID is part of the nonce name, checked on the next line.
+		check_admin_referer( 'gimmefive_toggle_verified_' . $post_id );
 
 		// Only change the flag on gimmefive_review posts.
 		if ( GIMMEFIVE_CPT !== get_post_type( $post_id ) ) {
@@ -947,8 +963,9 @@ class GimmeFive_Admin {
 	 * Pin or unpin one review from the row action link.
 	 */
 	public static function handle_toggle_pin(): void {
-		$post_id = absint( $_GET['review_id'] ?? 0 );
-		self::verify_admin_get( 'gimmefive_toggle_pin_' . $post_id );
+		self::require_admin();
+		$post_id = absint( $_GET['review_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The ID is part of the nonce name, checked on the next line.
+		check_admin_referer( 'gimmefive_toggle_pin_' . $post_id );
 
 		$pin = '1' === sanitize_key( wp_unslash( $_GET['pin'] ?? '0' ) );
 		if ( ! GimmeFive_Repository::set_pinned( $post_id, $pin ) ) {
@@ -961,7 +978,8 @@ class GimmeFive_Admin {
 	 * Apply one action (show, hide, pin, unpin, badge on or off, remove) to every ticked review.
 	 */
 	public static function handle_bulk_reviews(): void {
-		self::verify_admin_post( 'gimmefive_bulk_reviews' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_bulk_reviews' );
 
 		$do  = sanitize_key( wp_unslash( (string) ( $_POST['bulk_do'] ?? '' ) ) );
 		$ids = isset( $_POST['review_ids'] ) && is_array( $_POST['review_ids'] ) ? array_map( 'absint', wp_unslash( $_POST['review_ids'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
@@ -1012,8 +1030,9 @@ class GimmeFive_Admin {
 	 * Remove a stored review from the site (it moves to the Removed reviews list and can be restored).
 	 */
 	public static function handle_delete_review(): void {
-		$post_id = absint( $_GET['review_id'] ?? 0 );
-		self::verify_admin_get( 'gimmefive_delete_review_' . $post_id );
+		self::require_admin();
+		$post_id = absint( $_GET['review_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The ID is part of the nonce name, checked on the next line.
+		check_admin_referer( 'gimmefive_delete_review_' . $post_id );
 
 		if ( ! GimmeFive_Repository::remove_review( $post_id ) ) {
 			self::redirect_with_notice( 'reviews', 'error', __( 'Could not remove that review.', 'gimmefive' ) );
@@ -1025,8 +1044,9 @@ class GimmeFive_Admin {
 	 * Bring a removed review back onto the site.
 	 */
 	public static function handle_restore_review(): void {
-		$post_id = absint( $_GET['review_id'] ?? 0 );
-		self::verify_admin_get( 'gimmefive_restore_review_' . $post_id );
+		self::require_admin();
+		$post_id = absint( $_GET['review_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The ID is part of the nonce name, checked on the next line.
+		check_admin_referer( 'gimmefive_restore_review_' . $post_id );
 
 		if ( ! GimmeFive_Repository::restore_review( $post_id ) ) {
 			self::redirect_with_notice( 'reviews', 'error', __( 'Could not restore that review.', 'gimmefive' ) );
@@ -1038,8 +1058,9 @@ class GimmeFive_Admin {
 	 * Delete one removed review for good (only reviews already in Removed reviews can be deleted this way).
 	 */
 	public static function handle_purge_review(): void {
-		$post_id = absint( $_GET['review_id'] ?? 0 );
-		self::verify_admin_get( 'gimmefive_purge_review_' . $post_id );
+		self::require_admin();
+		$post_id = absint( $_GET['review_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The ID is part of the nonce name, checked on the next line.
+		check_admin_referer( 'gimmefive_purge_review_' . $post_id );
 
 		if ( 'trash' !== get_post_status( $post_id ) || ! GimmeFive_Repository::delete_review( $post_id ) ) {
 			self::redirect_with_notice( 'reviews', 'error', __( 'Could not delete that review.', 'gimmefive' ) );
@@ -1051,7 +1072,8 @@ class GimmeFive_Admin {
 	 * Empty the list of permanently removed reviews so they can be imported or synced again.
 	 */
 	public static function handle_clear_removed(): void {
-		self::verify_admin_post( 'gimmefive_clear_removed' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_clear_removed' );
 
 		$cleared = GimmeFive_Repository::clear_removed_list();
 		self::redirect_with_notice(
@@ -1069,7 +1091,8 @@ class GimmeFive_Admin {
 	 * Permanently delete all stored reviews.
 	 */
 	public static function handle_delete_all_reviews(): void {
-		self::verify_admin_post( 'gimmefive_delete_all_reviews' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_delete_all_reviews' );
 
 		$deleted = GimmeFive_Repository::delete_all_reviews();
 		self::redirect_with_notice(
@@ -1087,7 +1110,8 @@ class GimmeFive_Admin {
 	 * Stage uploaded CSV/JSON file in protected uploads directory and redirect to field-mapping preview.
 	 */
 	public static function handle_stage_import(): void {
-		self::verify_admin_post( 'gimmefive_stage_import' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_stage_import' );
 
 		$file = isset( $_FILES['import_file'] ) && is_array( $_FILES['import_file'] ) ? $_FILES['import_file'] : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$res  = GimmeFive_Importer::stage_upload( $file );
@@ -1099,7 +1123,8 @@ class GimmeFive_Admin {
 	 * Confirm and run staged CSV/JSON import using user-selected column mapping.
 	 */
 	public static function handle_run_import(): void {
-		self::verify_admin_post( 'gimmefive_run_import' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_run_import' );
 
 		// Import one batch (no-JS path); the notice tells the owner to continue when rows remain.
 		$res = self::run_import_batch_from_request();
@@ -1136,6 +1161,9 @@ class GimmeFive_Admin {
 	 * @return array{success:bool, message:string, inserted:int, updated:int, skipped:int, processed:int, total:int, done:bool, next_offset:int}
 	 */
 	private static function run_import_batch_from_request(): array {
+		// Both callers have already checked this nonce; it is checked here too, because this is where the form is read.
+		check_ajax_referer( 'gimmefive_run_import', '_wpnonce' );
+
 		$raw_map = isset( $_POST['map'] ) && is_array( $_POST['map'] ) ? wp_unslash( $_POST['map'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$mapping = array();
 		foreach ( $raw_map as $target => $source_col ) {
@@ -1145,16 +1173,16 @@ class GimmeFive_Admin {
 		$default_visible = ! empty( $_POST['import_visible'] );
 
 		// Read whether the imported reviews are real Google reviews (checkbox on the import form).
-		$verified = ! empty( $_POST['import_verified'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$verified = ! empty( $_POST['import_verified'] );
 
 		// Read the fallback star rating from the form; anything outside 1-5 means skip those rows (0).
-		$default_rating = isset( $_POST['default_rating'] ) ? absint( $_POST['default_rating'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$default_rating = isset( $_POST['default_rating'] ) ? absint( $_POST['default_rating'] ) : 0;
 		if ( $default_rating < 1 || $default_rating > 5 ) {
 			$default_rating = 0;
 		}
 
 		// Token of the staged file the page was showing; the importer refuses a mismatch.
-		$token = isset( $_POST['token'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['token'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$token = isset( $_POST['token'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['token'] ) ) : '';
 
 		return GimmeFive_Importer::execute_import( $mapping, $default_visible, $default_rating, $verified, $token );
 	}
@@ -1163,7 +1191,8 @@ class GimmeFive_Admin {
 	 * Cancel staged CSV/JSON import and delete temporary staged file.
 	 */
 	public static function handle_cancel_import(): void {
-		self::verify_admin_post( 'gimmefive_cancel_import' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_cancel_import' );
 		GimmeFive_Importer::clear_staged_rows();
 		self::redirect_with_notice( 'reviews', 'success', __( 'Import staging cleared.', 'gimmefive' ) );
 	}
@@ -1180,7 +1209,8 @@ class GimmeFive_Admin {
 	 * Export all stored gimmefive_review entries as a UTF-8 CSV backup (with formula-injection protection).
 	 */
 	public static function handle_export_csv(): void {
-		self::verify_admin_get( 'gimmefive_export_csv' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_export_csv' );
 		self::clean_output_buffers();
 
 		$filename = 'gimmefive-reviews-' . gmdate( 'Y-m-d' ) . '.csv';
@@ -1266,7 +1296,8 @@ class GimmeFive_Admin {
 	 * Download a clean SVG file for the /review-us/ QR code.
 	 */
 	public static function handle_download_qr_svg(): void {
-		self::verify_admin_get( 'gimmefive_download_qr_svg' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_download_qr_svg' );
 
 		$gateway_url = GimmeFive_Options::get_gateway_url();
 		$svg         = GimmeFive_QR::generate_svg( $gateway_url, 600 );
@@ -1293,7 +1324,8 @@ class GimmeFive_Admin {
 	 * Non-AJAX fallback for Sync Now button.
 	 */
 	public static function handle_manual_sync_post(): void {
-		self::verify_admin_post( 'gimmefive_sync_now' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_sync_now' );
 		$res = GimmeFive_Google_Sync::run_sync( true );
 		self::redirect_with_notice( 'connection', $res['success'] ? 'success' : 'error', $res['message'] );
 	}
@@ -1341,7 +1373,7 @@ class GimmeFive_Admin {
 		check_ajax_referer( 'gimmefive_select_place', 'nonce' );
 
 		// Check the chosen Place ID with the same rules as the typed form, so junk or a 0x... Maps number is never saved.
-		$check = self::validate_place_id_input( wp_unslash( (string) ( $_POST['place_id'] ?? '' ) ) );
+		$check = self::validate_place_id_input( isset( $_POST['place_id'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['place_id'] ) ) : '' );
 		if ( empty( $check['ok'] ) ) {
 			wp_send_json_error( array( 'message' => '' !== $check['message'] ? $check['message'] : __( 'Invalid Place ID selected.', 'gimmefive' ) ), 400 );
 		}
@@ -1354,7 +1386,7 @@ class GimmeFive_Admin {
 			$conn['sync_provider'] = $provider;
 		}
 
-		$typed_key = sanitize_text_field( trim( wp_unslash( (string) ( $_POST['api_key'] ?? '' ) ) ) );
+		$typed_key = isset( $_POST['api_key'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['api_key'] ) ) : '';
 		if ( '' !== $typed_key ) {
 			if ( 'serpapi' === $conn['sync_provider'] ) {
 				$conn['serpapi_api_key'] = $typed_key;
@@ -1415,7 +1447,8 @@ class GimmeFive_Admin {
 	 * Hide (set is_visible to 0 / draft) every review saved under a different Place ID than the connected one; deletes nothing.
 	 */
 	public static function handle_hide_other_place_reviews(): void {
-		self::verify_admin_post( 'gimmefive_hide_other_place' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_hide_other_place' );
 
 		// Use the Place ID saved in settings, never a value sent by the form.
 		$conn     = GimmeFive_Options::get_group( GimmeFive_Options::OPT_CONNECTION );
@@ -1559,23 +1592,12 @@ class GimmeFive_Admin {
 	}
 
 	/**
-	 * Verify POST capability and nonce.
+	 * Stop unless the current user may manage the site. Each handler checks its own form nonce right after this.
 	 */
-	private static function verify_admin_post( string $action ): void {
+	private static function require_admin(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Unauthorized request.', 'gimmefive' ) );
 		}
-		check_admin_referer( $action );
-	}
-
-	/**
-	 * Verify GET capability and nonce.
-	 */
-	private static function verify_admin_get( string $action ): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Unauthorized request.', 'gimmefive' ) );
-		}
-		check_admin_referer( $action );
 	}
 
 	/**

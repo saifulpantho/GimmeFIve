@@ -46,20 +46,20 @@ class GimmeFive_Settings_Transfer {
 	}
 
 	/**
-	 * Stop unless the current user may change settings and the form's nonce is valid.
+	 * Stop unless the current user may change settings. Each handler checks its own form nonce right after this.
 	 */
-	private static function verify( string $action ): void {
+	private static function require_admin(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Unauthorized request.', 'gimmefive' ) );
 		}
-		check_admin_referer( $action );
 	}
 
 	/**
 	 * Send the settings file as a download.
 	 */
 	public static function handle_export(): void {
-		self::verify( 'gimmefive_export_settings' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_export_settings' );
 
 		$data = array(
 			'plugin'   => 'gimmefive',
@@ -89,7 +89,8 @@ class GimmeFive_Settings_Transfer {
 	 * Read an uploaded settings file and save each group through the plugin's own cleaning functions.
 	 */
 	public static function handle_import(): void {
-		self::verify( 'gimmefive_import_settings' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_import_settings' );
 
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$file = isset( $_FILES['gimmefive_settings_file'] ) && is_array( $_FILES['gimmefive_settings_file'] ) ? $_FILES['gimmefive_settings_file'] : array();
@@ -165,7 +166,8 @@ class GimmeFive_Settings_Transfer {
 	 * Empty the sync log from the Business tab.
 	 */
 	public static function handle_clear_sync_log(): void {
-		self::verify( 'gimmefive_clear_sync_log' );
+		self::require_admin();
+		check_admin_referer( 'gimmefive_clear_sync_log' );
 		GimmeFive_Sync_Log::clear();
 		GimmeFive_Admin::redirect_with_notice( 'connection', 'success', __( 'Sync log cleared.', 'gimmefive' ) );
 	}

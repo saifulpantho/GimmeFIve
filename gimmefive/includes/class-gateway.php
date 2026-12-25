@@ -225,7 +225,7 @@ class GimmeFive_Gateway {
 	 * Return the visitor's IP: the address Cloudflare passes on when "My site is behind Cloudflare" is on and the request really came from Cloudflare, otherwise REMOTE_ADDR.
 	 */
 	public static function visitor_ip(): string {
-		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REMOTE_ADDR'] ) ) : '';
 		$growth = GimmeFive_Options::get_group( GimmeFive_Options::OPT_GROWTH );
 		if ( empty( $growth['behind_cloudflare'] ) || empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
 			return $remote;
@@ -247,7 +247,7 @@ class GimmeFive_Gateway {
 	 */
 	private static function claim_visitor_slot(): bool {
 		// A request with no browser string is a script, not a customer.
-		$ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
+		$ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['HTTP_USER_AGENT'] ) ) : '';
 		if ( '' === trim( $ua ) ) {
 			return false;
 		}
@@ -287,7 +287,7 @@ class GimmeFive_Gateway {
 		$name = self::HITS_OPTION;
 
 		// Atomic in-database increment, so concurrent visits do not lose counts.
-		$updated = $wpdb->query(
+		$updated = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- WordPress has no atomic +1 for options; the cache is cleared below.
 			$wpdb->prepare(
 				"UPDATE {$wpdb->options} SET option_value = option_value + 1 WHERE option_name = %s",
 				$name
@@ -305,7 +305,7 @@ class GimmeFive_Gateway {
 
 		// Also count this month's visits for the stats card and the weekly summary.
 		$month = self::month_option( time() );
-		$m_up  = $wpdb->query(
+		$m_up  = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- WordPress has no atomic +1 for options; the cache is cleared below.
 			$wpdb->prepare(
 				"UPDATE {$wpdb->options} SET option_value = option_value + 1 WHERE option_name = %s",
 				$month
@@ -351,7 +351,7 @@ class GimmeFive_Gateway {
 	 * Return the HTTP method of the current request, or an empty string.
 	 */
 	private static function request_method(): string {
-		return isset( $_SERVER['REQUEST_METHOD'] ) ? (string) $_SERVER['REQUEST_METHOD'] : '';
+		return isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REQUEST_METHOD'] ) ) : '';
 	}
 
 	/**

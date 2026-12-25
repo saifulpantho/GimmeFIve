@@ -113,12 +113,14 @@ if ( ! function_exists( 'gimmefive_uninstall_site' ) ) {
 
 		// Catch any other gimmefive_ option and every gimmefive_ transient, using LIKE on the options table.
 		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WordPress cannot delete options by name pattern.
 		$wpdb->query(
 			$wpdb->prepare(
 				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
 				$wpdb->esc_like( 'gimmefive_' ) . '%'
 			)
 		);
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WordPress cannot delete options by name pattern.
 		$wpdb->query(
 			$wpdb->prepare(
 				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
@@ -162,14 +164,14 @@ if ( ! function_exists( 'gimmefive_uninstall_site' ) ) {
 
 // Multisite: clean every site in the network, each with its own settings and uploads folder.
 if ( is_multisite() ) {
-	$site_ids = get_sites(
+	$gimmefive_site_ids = get_sites(
 		array(
 			'fields' => 'ids',
 			'number' => 0,
 		)
 	);
-	foreach ( $site_ids as $site_id ) {
-		switch_to_blog( (int) $site_id );
+	foreach ( $gimmefive_site_ids as $gimmefive_site_id ) {
+		switch_to_blog( (int) $gimmefive_site_id );
 		gimmefive_uninstall_site();
 		restore_current_blog();
 	}

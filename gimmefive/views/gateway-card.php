@@ -43,7 +43,7 @@ if ( ! function_exists( 'gimmefive_readable_text_color' ) ) {
 }
 
 // Text colour used on the accent background of the badge and the button.
-$accent_text_color = gimmefive_readable_text_color( (string) $accent_color );
+$gimmefive_accent_text_color = gimmefive_readable_text_color( (string) $accent_color );
 ?>
 <!doctype html>
 <html <?php language_attributes(); ?>>
@@ -90,7 +90,7 @@ $accent_text_color = gimmefive_readable_text_color( (string) $accent_color );
 			justify-content: center;
 			font-size: 26px;
 			font-weight: 700;
-			color: <?php echo esc_attr( $accent_text_color ); ?>;
+			color: <?php echo esc_attr( $gimmefive_accent_text_color ); ?>;
 			background: <?php echo esc_attr( $accent_color ); ?>;
 		}
 		.gf-gw-biz {
@@ -133,7 +133,7 @@ $accent_text_color = gimmefive_readable_text_color( (string) $accent_color );
 			padding: 14px 20px;
 			border-radius: 10px;
 			background: <?php echo esc_attr( $accent_color ); ?>;
-			color: <?php echo esc_attr( $accent_text_color ); ?>;
+			color: <?php echo esc_attr( $gimmefive_accent_text_color ); ?>;
 			font-size: 16px;
 			font-weight: 600;
 			text-decoration: none;

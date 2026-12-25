@@ -34,16 +34,16 @@ defined( 'ABSPATH' ) || exit;
 <?php if ( ! empty( $gf['breakdown'] ) ) : ?>
 	<div class="gf-breakdown">
 		<ul class="gf-breakdown-list" aria-label="<?php esc_attr_e( 'Rating breakdown', 'gimmefive' ); ?>">
-			<?php foreach ( $gf['breakdown'] as $row ) : ?>
-				<li class="gf-breakdown-row" data-stars="<?php echo esc_attr( (string) $row['stars'] ); ?>">
-					<span class="gf-breakdown-label"><?php echo esc_html( $row['label'] ); ?></span>
+			<?php foreach ( $gf['breakdown'] as $gimmefive_row ) : ?>
+				<li class="gf-breakdown-row" data-stars="<?php echo esc_attr( (string) $gimmefive_row['stars'] ); ?>">
+					<span class="gf-breakdown-label"><?php echo esc_html( $gimmefive_row['label'] ); ?></span>
 					<?php // Bare markup uses a native meter, which shows the bar without any CSS. ?>
 					<?php if ( $gf['bare'] ) : ?>
-						<meter class="gf-breakdown-meter" min="0" max="100" value="<?php echo esc_attr( (string) $row['percent'] ); ?>"><?php echo esc_html( $row['percent_text'] ); ?></meter>
+						<meter class="gf-breakdown-meter" min="0" max="100" value="<?php echo esc_attr( (string) $gimmefive_row['percent'] ); ?>"><?php echo esc_html( $gimmefive_row['percent_text'] ); ?></meter>
 					<?php else : ?>
-						<span class="gf-breakdown-bar" aria-hidden="true"><span class="gf-breakdown-fill" style="width:<?php echo esc_attr( (string) $row['percent'] ); ?>%"></span></span>
+						<span class="gf-breakdown-bar" aria-hidden="true"><span class="gf-breakdown-fill" style="width:<?php echo esc_attr( (string) $gimmefive_row['percent'] ); ?>%"></span></span>
 					<?php endif; ?>
-					<span class="gf-breakdown-pct"><?php echo esc_html( $row['percent_text'] ); ?></span>
+					<span class="gf-breakdown-pct"><?php echo esc_html( $gimmefive_row['percent_text'] ); ?></span>
 				</li>
 			<?php endforeach; ?>
 		</ul>
