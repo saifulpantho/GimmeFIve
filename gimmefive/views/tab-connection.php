@@ -145,7 +145,7 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 			<?php // Sync log: the last 20 results, newest first, closed until opened. ?>
 			<?php $gf_sync_log = GimmeFive_Sync_Log::get_entries(); ?>
 			<details class="gf-details-guide gf-mt-sm" id="gf-sync-log">
-				<summary><?php echo esc_html( sprintf( __( 'Sync log (last %d results)', 'gimmefive' ), GimmeFive_Sync_Log::MAX_ENTRIES ) ); ?></summary>
+				<summary><?php /* translators: %d: number of results kept in the log */ echo esc_html( sprintf( __( 'Sync log (last %d results)', 'gimmefive' ), GimmeFive_Sync_Log::MAX_ENTRIES ) ); ?></summary>
 				<?php if ( empty( $gf_sync_log ) ) : ?>
 					<p class="description"><?php esc_html_e( 'No sync results yet. Each sync adds a line here.', 'gimmefive' ); ?></p>
 				<?php else : ?>
@@ -248,18 +248,18 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 			<?php esc_html_e( 'If you do not use an API key, an AI assistant (for example Claude with a browser) can copy your reviews from your Google Business Profile into this plugin. Only copy reviews that really exist on Google.', 'gimmefive' ); ?>
 		</p>
 
-		<?php // AI settings form: saves the default Verified Google flag and the draft or publish mode. ?>
+		<?php // AI settings form: saves the default Google review mark and the draft or publish mode. ?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<?php wp_nonce_field( 'gimmefive_save_ai_settings' ); ?>
 			<input type="hidden" name="action" value="gimmefive_save_ai_settings" />
 
 			<table class="form-table" role="presentation">
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Verified Google badge', 'gimmefive' ); ?></th>
+					<th scope="row"><?php esc_html_e( 'Google reviews', 'gimmefive' ); ?></th>
 					<td>
 						<label>
 							<input type="checkbox" name="ai_default_verified" value="1" <?php checked( ! empty( $conn['ai_default_verified'] ) ); ?> />
-							<?php esc_html_e( 'Mark AI-copied reviews as real Google reviews by default (shows the Verified Google badge)', 'gimmefive' ); ?>
+							<?php esc_html_e( 'Mark AI-copied reviews as real Google reviews by default', 'gimmefive' ); ?>
 						</label>
 					</td>
 				</tr>
@@ -318,6 +318,11 @@ $gf_fix_open = in_array( $gf_state, array( 'wrong_id', 'partial' ), true );
 						<div class="gf-provider-helper">
 							<p id="gf-provider-inline-summary" class="description" data-serpapi="<?php echo esc_attr( $serpapi_helper ); ?>" data-places="<?php echo esc_attr( $places_helper ); ?>">
 								<?php echo esc_html( 'places' === $active_prov ? $places_helper : $serpapi_helper ); ?>
+							</p>
+							<?php // Google's own rule about saved reviews, so the owner can decide. ?>
+							<p class="description">
+								<?php esc_html_e( 'GimmeFive saves reviews on your site, so they keep showing when a sync fails. Google\'s rules for its Places API limit how long its content may be stored, so please read them and decide what suits you.', 'gimmefive' ); ?>
+								<a href="https://developers.google.com/maps/documentation/places/web-service/policies" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Read Google\'s rules', 'gimmefive' ); ?></a>
 							</p>
 						</div>
 					</td>

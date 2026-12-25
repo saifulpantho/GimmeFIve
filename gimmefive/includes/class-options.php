@@ -144,7 +144,7 @@ class GimmeFive_Options {
 				'schema_business_type'   => 'LocalBusiness',
 				'schema_phone'           => '',
 				'schema_address'         => '',
-				// Where the Verified Google badge shows: 'flagged' (only flagged reviews), 'all', or 'hide'.
+				// Verified Google badge: 'flagged' (every review that has a link to its Google page) or 'hide'.
 				'verified_badge_mode'    => 'flagged',
 				// Review filters for every widget: hide reviews with no text, shorter than N characters, with hidden words, or by hidden reviewers.
 				'hide_no_text'           => 0,
@@ -157,6 +157,10 @@ class GimmeFive_Options {
 				'carousel_dots'          => 1,
 				// Rating breakdown bars (5 stars 80%, 4 stars 12% and so on) under the summary bar; off until the owner turns it on.
 				'show_breakdown'         => 0,
+				// Rating box above the reviews: 'split' (text left, button right) or 'center' (text and button in the middle).
+				'bar_align'              => 'split',
+				// "View on Google Maps" link under the reviews; on by default because Google asks for this credit.
+				'show_maps_link'         => 1,
 			),
 			self::OPT_ALERTS     => array(
 				'neg_alert_enabled'    => 1,
@@ -473,8 +477,8 @@ class GimmeFive_Options {
 		$theme         = sanitize_key( (string) ( $input['theme'] ?? 'light' ) );
 		$position      = sanitize_key( (string) ( $input['floating_position'] ?? 'bottom-right' ) );
 		$business_type = sanitize_text_field( (string) ( $input['schema_business_type'] ?? 'LocalBusiness' ) );
-		// Allow-list for the Verified Google badge mode; anything else falls back to 'flagged'.
-		$badge_modes   = array( 'flagged', 'all', 'hide' );
+		// Allow-list for the Verified Google badge mode; anything else, such as the old 'all', becomes 'flagged'.
+		$badge_modes   = array( 'flagged', 'hide' );
 		$badge_mode    = sanitize_key( (string) ( $input['verified_badge_mode'] ?? 'flagged' ) );
 		// Read the floating badge page rule once, so a missing field falls back to 'all' without a warning.
 		$pages_mode    = sanitize_key( (string) ( $input['floating_pages_mode'] ?? 'all' ) );
@@ -522,6 +526,10 @@ class GimmeFive_Options {
 			'pinned_first'           => ! empty( $input['pinned_first'] ) ? 1 : 0,
 			'carousel_dots'          => ! empty( $input['carousel_dots'] ) ? 1 : 0,
 			'show_breakdown'         => ! empty( $input['show_breakdown'] ) ? 1 : 0,
+			// Only 'center' moves the rating box contents; anything else keeps the text left and the button right.
+			'bar_align'              => 'center' === sanitize_key( (string) ( $input['bar_align'] ?? '' ) ) ? 'center' : 'split',
+			// The form sends this field even when the box is unticked; a caller that leaves it out keeps the link on.
+			'show_maps_link'         => ! isset( $input['show_maps_link'] ) || ! empty( $input['show_maps_link'] ) ? 1 : 0,
 		);
 	}
 

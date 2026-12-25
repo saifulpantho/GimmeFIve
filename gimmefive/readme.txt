@@ -1,10 +1,10 @@
-=== GimmeFive: Google Reviews, Alerts & QR Invites ===
+=== GimmeFive – Reviews from Google ===
 Contributors: saifulpantho
 Tags: google reviews, reviews, schema, qr code, elementor
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.8.6
+Stable tag: 1.9.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,10 @@ Filters, pinning, carousel dots and the Auto light/dark theme (each one override
 
     [gimmefive_reviews layout="carousel" theme="auto" hide_empty="1" min_length="40" pinned_first="1" dots="1"]
 
+Rating box with the text and button in the middle (use bar_align="split" for text left and button right):
+
+    [gimmefive_reviews bar_align="center"]
+
 Rating breakdown bars, and the keyword marked inside the review text:
 
     [gimmefive_reviews breakdown="1" keyword="friendly" highlight="1"]
@@ -81,6 +85,8 @@ Supported `key` values for `[gimmefive_review_meta]`: `author_name`, `review_dat
 
 == External Services ==
 
+GimmeFive is an independent plugin. It is not made, endorsed or sponsored by Google. Google and Google Maps are trademarks of Google LLC.
+
 This plugin connects to external APIs solely when initiated by a site administrator (manual business search, sync, or history import) or via scheduled WP-Cron syncs in the background. Frontend visitors never trigger external API calls.
 
 1. **SerpApi** (`https://serpapi.com/`)
@@ -96,6 +102,7 @@ This plugin connects to external APIs solely when initiated by a site administra
    * **Terms & Privacy:**
      * Google Terms of Service: https://policies.google.com/terms
      * Google Privacy Policy: https://policies.google.com/privacy
+   * **Saved reviews:** GimmeFive saves reviews on your site, so they keep showing when a sync fails. Google's rules for the Places API limit how long its content may be stored; read them and decide whether this fits your use: https://developers.google.com/maps/documentation/places/web-service/policies
 
 3. **Slack or your own webhook** (the https address you enter on the Alerts tab)
    * **Purpose:** Only when you turn on Slack or webhook alerts, or press Send a test message, to post new reviews to a Slack channel or another app.
@@ -103,6 +110,34 @@ This plugin connects to external APIs solely when initiated by a site administra
    * **Terms & Privacy:** Those of the service you choose, for example Slack: https://slack.com/terms-of-service and https://slack.com/trust/privacy/privacy-policy
 
 == Changelog ==
+
+= 1.9.2 =
+* Change: the "Google Maps" line under the reviews is now a "View on Google Maps" link to your business.
+* New: hide that link with the "Google Maps link" box on the Design tab, or for one widget in Elementor, the block or the shortcode (maps_link="0").
+
+= 1.9.1 =
+* Change: "Read more" now also opens the owner's reply, so one long reply no longer makes every card in the row tall. To always show full reviews and replies, set the review length on the Design tab to 0.
+* Change: the reviewer's photo, name and date follow right under the review.
+* Change: opening one review no longer stretches the cards beside it.
+
+= 1.9.0 =
+* Change: new order in the review cards: the stars and the Google logo on the first line, then the review, then the reviewer's photo, name and date at the bottom. A card.php copy in your theme keeps its own order.
+* Fix: on the Design tab the live preview no longer slides over the Shortcodes section, and it now stays in view while you change settings.
+
+= 1.8.9 =
+* New: Rating box alignment on the Design tab, in the Elementor widget and in the block: "Text left, button right" (the default) or "All centered". In the shortcode use bar_align="center" or bar_align="split".
+
+= 1.8.8 =
+* Fix: "Read more", the carousel arrows and dots, "Load More Reviews" and the floating widget keep their own look on themes that style every button, such as Hello Elementor. If your custom CSS changes one of these buttons, start the rule with .gf-wrap, for example .gf-wrap .gf-read-more.
+* Fix: in the carousel, the rating bar is now as wide as the review cards under it, instead of reaching over the arrows.
+
+= 1.8.7 =
+* Change: the plugin's name is now "GimmeFive – Reviews from Google".
+* Change: the Verified Google badge now shows on every review that has a link to its Google page, and on no other review, so visitors can always click it and check. Older reviews get the badge once a sync adds their link.
+* New: a small "Google Maps" credit under the reviews, as Google asks for.
+* New: a note on the Business tab about Google's rules for saved reviews. Nothing changes in how your reviews are saved.
+* Change: CSV and JSON imports now use WordPress's own upload function.
+* Tested with WordPress 7.2.
 
 = 1.8.6 =
 * Fix: Slack and webhook alerts no longer post old reviews or the reviews from the first sync, the same as email alerts. Reviews you add by hand never send alerts.

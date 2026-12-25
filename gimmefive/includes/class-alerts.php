@@ -492,7 +492,7 @@ class GimmeFive_Alerts {
 		$body = implode(
 			"\n",
 			array(
-				__( 'This is a test alert from GimmeFive: Google Reviews Sync, Bad Review Alerts & QR Invites.', 'gimmefive' ),
+				__( 'This is a test alert from GimmeFive – Reviews from Google.', 'gimmefive' ),
 				'',
 				__( 'If you received this message, WordPress wp_mail() delivery is working properly for negative review alerts and missed-review audits.', 'gimmefive' ),
 				'',
@@ -723,7 +723,6 @@ class GimmeFive_Alerts {
 				'order'            => 'DESC',
 				'fields'           => 'ids',
 				'no_found_rows'    => true,
-				'suppress_filters' => true,
 				'date_query'       => array(
 					array(
 						'column' => 'post_date_gmt',

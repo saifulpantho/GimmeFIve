@@ -170,8 +170,8 @@ include __DIR__ . '/brownie-box.php';
 							printf(
 								/* translators: 1: current URL length, 2: max supported QR bytes */
 								esc_html__( 'QR code unavailable: your Gateway URL is %1$d bytes, which exceeds the maximum supported QR payload capacity (%2$d bytes). Shorten the link ending above and save again.', 'gimmefive' ),
-								strlen( $gateway_url ),
-								GimmeFive_QR::MAX_BYTES
+								absint( strlen( $gateway_url ) ),
+								absint( GimmeFive_QR::MAX_BYTES )
 							);
 							?>
 						</p>

@@ -618,6 +618,7 @@
 	if (designForm && liveBox) {
 		designForm.addEventListener('input', updateLivePreview);
 		designForm.addEventListener('change', updateLivePreview);
+		updateLivePreview();
 	}
 
 	// Copy the Design tab's current settings onto the live preview widget.
@@ -671,6 +672,19 @@
 		if (layoutEl && layoutEl.value !== 'carousel' && layoutEl.value !== 'badge') {
 			wrap.classList.remove('gf-layout-grid', 'gf-layout-list', 'gf-layout-carousel');
 			wrap.classList.add('gf-layout-' + layoutEl.value);
+		}
+
+		// Rating box alignment: the class puts the text and button in the middle.
+		var barEl = designForm.querySelector('[data-preview-prop="bar_align"]');
+		if (barEl) {
+			wrap.classList.toggle('gf-bar-center', barEl.value === 'center');
+		}
+
+		// "View on Google Maps" link: shown or hidden as the box is ticked.
+		var mapsEl = designForm.querySelector('[data-preview-toggle="maps"]');
+		var mapsLine = wrap.querySelector('.gf-maps-credit');
+		if (mapsEl && mapsLine) {
+			mapsLine.hidden = !mapsEl.checked;
 		}
 
 		var shadowEl = designForm.querySelector('[data-preview-toggle="shadow"]');

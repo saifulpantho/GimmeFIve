@@ -26,7 +26,7 @@ $filter_src  = isset( $_GET['filter_source'] ) ? sanitize_key( wp_unslash( $_GET
 $search_term = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 // Show only reviews Google changed or badged reviews not found on Google.
 $filter_attn = ! empty( $_GET['filter_attention'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-// Result of the last full check of Verified Google badges.
+// Result of the last full check of reviews marked as Google reviews.
 $gf_check_info = get_option( GimmeFive_Review_Watch::OPT_CHECK, array() );
 // Star rating filter (one exact rating), reply filter, pinned filter and sort order for the list.
 $filter_rating = max( 0, min( 5, absint( $_GET['filter_rating'] ?? 0 ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -160,19 +160,19 @@ $gf_low_url   = add_query_arg( array( 'filter_reply' => 'no', 'sort' => 'lowest'
 			?>
 		</h2>
 
-		<?php // When the Verified Google badges were last checked against Google's full list. ?>
+		<?php // When the reviews marked as Google reviews were last checked against Google's full list. ?>
 		<p class="description gf-badge-check-info">
 			<?php if ( ! empty( $gf_check_info['checked_at'] ) ) : ?>
 				<?php
 				printf(
-					/* translators: 1: date of the last full check, 2: number of badged reviews not found */
-					esc_html__( 'Verified Google badges last checked on %1$s (full SerpApi history import): %2$d not found on Google.', 'gimmefive' ),
+					/* translators: 1: date of the last full check, 2: number of marked reviews not found */
+					esc_html__( 'Reviews marked as Google reviews were last checked on %1$s (full SerpApi history import): %2$d not found on Google.', 'gimmefive' ),
 					esc_html( get_date_from_gmt( (string) $gf_check_info['checked_at'], get_option( 'date_format' ) ) ),
 					absint( $gf_check_info['not_found'] ?? 0 )
 				);
 				?>
 			<?php else : ?>
-				<?php esc_html_e( 'Verified Google badges have not been checked yet. A full SerpApi history import checks them; a regular sync or the Places API sees only the newest few reviews.', 'gimmefive' ); ?>
+				<?php esc_html_e( 'Reviews marked as Google reviews have not been checked yet. A full SerpApi history import checks them; a regular sync or the Places API sees only the newest few reviews.', 'gimmefive' ); ?>
 			<?php endif; ?>
 		</p>
 
@@ -289,7 +289,7 @@ $gf_low_url   = add_query_arg( array( 'filter_reply' => 'no', 'sort' => 'lowest'
 			<option value="pin"><?php esc_html_e( 'Pin to the top', 'gimmefive' ); ?></option>
 			<option value="unpin"><?php esc_html_e( 'Unpin', 'gimmefive' ); ?></option>
 			<option value="badge_on"><?php esc_html_e( 'Mark as Google review', 'gimmefive' ); ?></option>
-			<option value="badge_off"><?php esc_html_e( 'Remove Verified Google badge', 'gimmefive' ); ?></option>
+			<option value="badge_off"><?php esc_html_e( 'Unmark as Google review', 'gimmefive' ); ?></option>
 			<option value="remove"><?php esc_html_e( 'Remove from site', 'gimmefive' ); ?></option>
 		</select>
 		<button type="submit" class="button"><?php esc_html_e( 'Apply', 'gimmefive' ); ?></button>
@@ -519,7 +519,7 @@ $gf_low_url   = add_query_arg( array( 'filter_reply' => 'no', 'sort' => 'lowest'
 							<a href="<?php echo esc_url( $edit_url ); ?>"><?php esc_html_e( 'Edit / Reply', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
 							<a href="<?php echo esc_url( $toggle_url ); ?>"><?php echo $rev['is_visible'] ? esc_html__( 'Hide', 'gimmefive' ) : esc_html__( 'Show', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
 							<a href="<?php echo esc_url( $pin_url ); ?>"><?php echo ! empty( $rev['pinned'] ) ? esc_html__( 'Unpin', 'gimmefive' ) : esc_html__( 'Pin', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
-							<a href="<?php echo esc_url( $verified_url ); ?>"><?php echo ! empty( $rev['verified_google'] ) ? esc_html__( 'Remove Verified Google badge', 'gimmefive' ) : esc_html__( 'Mark as Google review', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
+							<a href="<?php echo esc_url( $verified_url ); ?>"><?php echo ! empty( $rev['verified_google'] ) ? esc_html__( 'Unmark as Google review', 'gimmefive' ) : esc_html__( 'Mark as Google review', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a> |
 							<a href="<?php echo esc_url( $del_url ); ?>" class="gf-delete-link" onclick="return confirm('<?php echo esc_js( __( 'Remove this review from your site? It stays on Google and is not deleted there. You can restore it later from Removed reviews. To keep it stored but only hidden, use Hide instead.', 'gimmefive' ) ); ?>');"><?php esc_html_e( 'Remove from site', 'gimmefive' ); ?> <span class="screen-reader-text"><?php echo esc_html( $reviewer ); ?></span></a>
 						</td>
 					</tr>
@@ -650,7 +650,7 @@ $gf_low_url   = add_query_arg( array( 'filter_reply' => 'no', 'sort' => 'lowest'
 						<label>
 							<?php // New reviews start unticked: the owner confirms the review is really on Google. ?>
 							<input type="checkbox" name="verified_google" value="1" <?php checked( $editing ? ! empty( $editing['verified_google'] ) : false ); ?> />
-							<?php esc_html_e( 'This is a real Google review (shows the Verified Google badge)', 'gimmefive' ); ?>
+							<?php esc_html_e( 'This is a real Google review', 'gimmefive' ); ?>
 						</label>
 						<p class="description"><?php esc_html_e( 'Tick this only if the review is on your Google Business Profile.', 'gimmefive' ); ?></p>
 					</td>
@@ -801,7 +801,7 @@ $gf_low_url   = add_query_arg( array( 'filter_reply' => 'no', 'sort' => 'lowest'
 						<label>
 							<?php // Imported reviews are unticked by default: the owner confirms they are really on Google. ?>
 							<input type="checkbox" name="import_verified" value="1" />
-							<?php esc_html_e( 'These reviews are real Google reviews (shows the Verified Google badge)', 'gimmefive' ); ?>
+							<?php esc_html_e( 'These reviews are real Google reviews', 'gimmefive' ); ?>
 						</label>
 					</p>
 					<p class="description"><?php esc_html_e( 'Tick this only if the review is on your Google Business Profile.', 'gimmefive' ); ?></p>

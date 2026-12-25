@@ -167,7 +167,7 @@ class GimmeFive_Admin {
 					'businessStale' => __( 'Your business details changed after Select & Sync. Reload this page before you edit them, so the old details are not saved again.', 'gimmefive' ),
 					'success'      => __( 'Success', 'gimmefive' ),
 					'missing'      => __( 'missing', 'gimmefive' ),
-					// Placeholder %s is replaced by the review author name in admin.js.
+					/* translators: %s: business name, filled in by admin.js */
 					'selectAndSyncFor' => __( 'Select and sync %s', 'gimmefive' ),
 					'copyFailed'   => __( 'Could not copy. Select the text and copy it by hand.', 'gimmefive' ),
 					'popupBlocked' => __( 'Your browser blocked the print window. Allow pop-ups for this site and try again.', 'gimmefive' ),
@@ -734,7 +734,7 @@ class GimmeFive_Admin {
 	}
 
 	/**
-	 * Save the AI copy settings: default Verified Google flag and draft or publish mode.
+	 * Save the AI copy settings: default Google review mark and draft or publish mode.
 	 */
 	public static function handle_save_ai_settings(): void {
 		self::verify_admin_post( 'gimmefive_save_ai_settings' );
@@ -792,7 +792,7 @@ class GimmeFive_Admin {
 			'keyword_tags' => sanitize_text_field( wp_unslash( (string) ( $_POST['keyword_tags'] ?? '' ) ) ),
 			'place_id'     => trim( (string) ( $conn['place_id'] ?? '' ) ),
 			'is_visible'   => ! empty( $_POST['is_visible'] ),
-			// Owner decides whether this review is a real Google review (shows the Verified Google badge).
+			// Owner decides whether this review is marked as a real Google review.
 			'verified_google' => ! empty( $_POST['verified_google'] ),
 			'source'       => 'manual',
 			'alert_sent'   => true,
@@ -919,7 +919,7 @@ class GimmeFive_Admin {
 		$post_id = absint( $_GET['review_id'] ?? 0 );
 		self::verify_admin_get( 'gimmefive_toggle_review_' . $post_id );
 
-		$visible = '1' === (string) ( $_GET['visible'] ?? '0' );
+		$visible = '1' === sanitize_key( wp_unslash( $_GET['visible'] ?? '0' ) );
 		GimmeFive_Repository::set_visibility( $post_id, $visible );
 		self::redirect_with_notice( 'reviews', 'success', $visible ? __( 'Review is now visible.', 'gimmefive' ) : __( 'Review hidden from frontend and public REST API.', 'gimmefive' ) );
 	}
@@ -936,11 +936,11 @@ class GimmeFive_Admin {
 			self::redirect_with_notice( 'reviews', 'error', __( 'Could not update review.', 'gimmefive' ) );
 		}
 
-		$on = '1' === (string) ( $_GET['verified'] ?? '0' );
+		$on = '1' === sanitize_key( wp_unslash( $_GET['verified'] ?? '0' ) );
 		update_post_meta( $post_id, 'verified_google', $on ? '1' : '0' );
 		// A changed badge needs a fresh check against Google's full list.
 		delete_post_meta( $post_id, GimmeFive_Review_Watch::META_CHECK );
-		self::redirect_with_notice( 'reviews', 'success', $on ? __( 'Review marked as a real Google review (Verified Google badge on).', 'gimmefive' ) : __( 'Verified Google badge removed from this review.', 'gimmefive' ) );
+		self::redirect_with_notice( 'reviews', 'success', $on ? __( 'Review marked as a real Google review.', 'gimmefive' ) : __( 'Review is no longer marked as a Google review.', 'gimmefive' ) );
 	}
 
 	/**
@@ -950,7 +950,7 @@ class GimmeFive_Admin {
 		$post_id = absint( $_GET['review_id'] ?? 0 );
 		self::verify_admin_get( 'gimmefive_toggle_pin_' . $post_id );
 
-		$pin = '1' === (string) ( $_GET['pin'] ?? '0' );
+		$pin = '1' === sanitize_key( wp_unslash( $_GET['pin'] ?? '0' ) );
 		if ( ! GimmeFive_Repository::set_pinned( $post_id, $pin ) ) {
 			self::redirect_with_notice( 'reviews', 'error', __( 'Could not update review.', 'gimmefive' ) );
 		}
@@ -1208,7 +1208,7 @@ class GimmeFive_Admin {
 				'keyword_tags',
 				'source',
 				'is_visible',
-				// Last column: 1 when the review is a real Google review (Verified Google badge), 0 otherwise.
+				// Last column: 1 when the review is marked as a real Google review, 0 otherwise.
 				'verified_google',
 			),
 			',',
@@ -1507,6 +1507,8 @@ class GimmeFive_Admin {
 				'layout'  => $layout,
 				'columns' => $columns,
 				'theme'   => $theme,
+				// Always in the preview; the script hides it while its box is unticked.
+				'maps_link' => '1',
 			)
 		);
 

@@ -70,11 +70,10 @@ $color_defaults = array(
 							<th scope="row"><label for="gf-verified-mode"><?php esc_html_e( 'Verified Google badge', 'gimmefive' ); ?></label></th>
 							<td>
 								<select id="gf-verified-mode" name="design[verified_badge_mode]">
-									<option value="flagged" <?php selected( $design['verified_badge_mode'] ?? 'flagged', 'flagged' ); ?>><?php esc_html_e( 'Show on reviews marked as Google reviews (recommended)', 'gimmefive' ); ?></option>
-									<option value="all" <?php selected( $design['verified_badge_mode'] ?? 'flagged', 'all' ); ?>><?php esc_html_e( 'Show on every review', 'gimmefive' ); ?></option>
+									<option value="flagged" <?php selected( $design['verified_badge_mode'] ?? 'flagged', 'flagged' ); ?>><?php esc_html_e( 'Show on every review that links to Google (recommended)', 'gimmefive' ); ?></option>
 									<option value="hide" <?php selected( $design['verified_badge_mode'] ?? 'flagged', 'hide' ); ?>><?php esc_html_e( 'Hide the badge', 'gimmefive' ); ?></option>
 								</select>
-								<p class="description"><?php esc_html_e( 'Reviews you add by hand, import or copy with AI show the badge only when marked as a real Google review.', 'gimmefive' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Visitors can click the badge to see the review on Google. A review without a Google link shows no badge; the link is added when a sync finds that review on Google.', 'gimmefive' ); ?></p>
 							</td>
 						</tr>
 						<tr>
@@ -140,7 +139,7 @@ $color_defaults = array(
 							<th scope="row"><label for="gf-excerpt"><?php esc_html_e( 'Shorten long reviews after (characters)', 'gimmefive' ); ?></label></th>
 							<td>
 								<input id="gf-excerpt" type="number" min="0" max="1000" name="design[excerpt_limit]" value="<?php echo esc_attr( (string) $design['excerpt_limit'] ); ?>" />
-								<p class="description"><?php esc_html_e( 'Longer reviews show a "Read more" toggle. Set 0 to show full text.', 'gimmefive' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Longer reviews show a "Read more" button, which also opens your reply. Set 0 to always show the full text and your reply.', 'gimmefive' ); ?></p>
 							</td>
 						</tr>
 						<tr>
@@ -158,6 +157,32 @@ $color_defaults = array(
 									<input type="checkbox" name="design[carousel_dots]" value="1" <?php checked( ! empty( $design['carousel_dots'] ) ); ?> />
 									<?php esc_html_e( 'Show dots and a "Reviews 1 to 3 of 12" counter under the cards', 'gimmefive' ); ?>
 								</label>
+							</td>
+						</tr>
+						<?php // Rating box alignment: how the score and the "Leave a Review" button sit in the box above the reviews. ?>
+						<tr>
+							<th scope="row"><label for="gf-bar-align"><?php esc_html_e( 'Rating box alignment', 'gimmefive' ); ?></label></th>
+							<td>
+								<select id="gf-bar-align" name="design[bar_align]" data-preview-prop="bar_align">
+									<option value="split" <?php selected( $design['bar_align'] ?? 'split', 'split' ); ?>><?php esc_html_e( 'Text left, button right', 'gimmefive' ); ?></option>
+									<option value="center" <?php selected( $design['bar_align'] ?? 'split', 'center' ); ?>><?php esc_html_e( 'All centered', 'gimmefive' ); ?></option>
+								</select>
+								<p class="description"><?php esc_html_e( 'The box above the reviews with the score, the stars and the "Leave a Review" button. A widget, block or shortcode can use its own choice.', 'gimmefive' ); ?></p>
+							</td>
+						</tr>
+						<?php // "View on Google Maps" link under the reviews. The hidden field tells the save step that the box was on this form. ?>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Google Maps link', 'gimmefive' ); ?></th>
+							<td>
+								<label class="gf-block-check">
+									<input type="hidden" name="design[show_maps_link]" value="0" />
+									<input type="checkbox" name="design[show_maps_link]" value="1" <?php checked( ! isset( $design['show_maps_link'] ) || ! empty( $design['show_maps_link'] ) ); ?> data-preview-toggle="maps" />
+									<?php esc_html_e( 'Show "View on Google Maps" under the reviews', 'gimmefive' ); ?>
+								</label>
+								<p class="description">
+									<?php esc_html_e( 'Google requires this credit when you show reviews from its Places API. If you hide it, your site may break Google\'s rules.', 'gimmefive' ); ?>
+									<a href="https://developers.google.com/maps/documentation/places/web-service/policies" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Read Google\'s rules', 'gimmefive' ); ?></a>
+								</p>
 							</td>
 						</tr>
 						<?php // Rating breakdown bars under the summary bar: off by default; a widget can turn them on or off. ?>
@@ -186,7 +211,7 @@ $color_defaults = array(
 								<?php if ( empty( $gf_overridden ) ) : ?>
 									<p><?php esc_html_e( 'Your theme uses the plugin\'s own card, summary and badge templates.', 'gimmefive' ); ?></p>
 								<?php else : ?>
-									<p><strong><?php echo esc_html( sprintf( __( 'Your theme replaces: %s', 'gimmefive' ), implode( ', ', $gf_overridden ) ) ); ?></strong></p>
+									<p><strong><?php /* translators: %s: list of template names */ echo esc_html( sprintf( __( 'Your theme replaces: %s', 'gimmefive' ), implode( ', ', $gf_overridden ) ) ); ?></strong></p>
 								<?php endif; ?>
 								<p class="description"><?php esc_html_e( 'To change the markup, copy a file from the plugin\'s templates folder to a gimmefive folder in your theme (for example your-theme/gimmefive/card.php) and edit the copy.', 'gimmefive' ); ?></p>
 							</td>
@@ -280,7 +305,7 @@ $color_defaults = array(
 								<select id="gf-float-min-rating" name="design[floating_min_rating]">
 									<?php for ( $r = 1; $r <= 5; $r++ ) : ?>
 										<option value="<?php echo esc_attr( (string) $r ); ?>" <?php selected( (int) $design['floating_min_rating'], $r ); ?>>
-											<?php echo esc_html( sprintf( __( '%d+ Stars', 'gimmefive' ), $r ) ); ?>
+											<?php /* translators: %d: lowest star rating */ echo esc_html( sprintf( __( '%d+ Stars', 'gimmefive' ), $r ) ); ?>
 										</option>
 									<?php endfor; ?>
 								</select>
@@ -385,9 +410,9 @@ $color_defaults = array(
 		</form>
 	</div>
 
-	<?php // Right column: the live preview is its own sticky card above the shortcode generator. ?>
-	<div>
-		<div class="gf-card-box gf-sticky">
+	<?php // Right column: the live preview above the shortcode generator; the whole column stays in view while you scroll. ?>
+	<div class="gf-sticky">
+		<div class="gf-card-box">
 			<h2><?php esc_html_e( 'Live Preview', 'gimmefive' ); ?></h2>
 			<p class="description"><?php esc_html_e( 'Change layout, colours, theme, columns or corner roundness to see them here.', 'gimmefive' ); ?></p>
 			<?php // Toolbar above the preview: refresh button on the left, short note line on the right. ?>
@@ -399,7 +424,8 @@ $color_defaults = array(
 				<p id="gf-preview-note" class="description" hidden></p>
 			</div>
 			<div id="gf-live-preview" class="gf-live-preview-box">
-				<?php echo GimmeFive_Renderer::render( array( 'limit' => 3 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<?php // The Maps link is always in the preview; the script hides it while its box is unticked. ?>
+				<?php echo GimmeFive_Renderer::render( array( 'limit' => 3, 'maps_link' => '1' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</div>
 		</div>
 

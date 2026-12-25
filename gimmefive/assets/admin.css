@@ -492,11 +492,17 @@
 	overflow-x: auto;
 	max-width: 100%;
 }
-/* Keep the live preview card in view, on wide screens only. */
-@media (min-width: 961px) {
+/* Keep the right column (live preview and shortcodes) in view as one piece, on wide screens only, so the two never overlap.
+   When it is taller than the screen it scrolls on its own; the small padding keeps the card shadows visible. */
+@media (min-width: 1025px) {
 	.gf-sticky {
 		position: sticky;
 		top: 40px;
+		max-height: calc(100vh - 60px);
+		margin: -8px;
+		padding: 8px;
+		overflow-y: auto;
+		scrollbar-width: thin;
 	}
 }
 /* Danger zone: red edge and pale red background. */

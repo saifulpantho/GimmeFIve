@@ -11,17 +11,34 @@
 			}
 			var shortEl = body.querySelector('.gf-text-short');
 			var fullEl = body.querySelector('.gf-text-full');
-			if (!shortEl || !fullEl) {
+			// The owner's reply opens and closes together with the full text.
+			var card = readBtn.closest('.gf-card');
+			var replyEl = card ? card.querySelector('.gf-owner-reply[data-gf-fold]') : null;
+			var hasFull = !!(shortEl && fullEl);
+			if (!hasFull && !replyEl) {
 				return;
 			}
-			var isExpanded = !fullEl.hidden;
-			shortEl.hidden = !isExpanded;
-			fullEl.hidden = isExpanded;
-			// Tell screen readers whether the full text is open.
+			var isExpanded = hasFull ? !fullEl.hidden : !replyEl.hidden;
+			// Before a card opens, the other cards keep the height they have now.
+			var cardBox = card ? card.closest('.gf-wrap:not(.gf-bare) .gf-items, .gf-wrap:not(.gf-bare) .gf-track') : null;
+			if (cardBox && !isExpanded) {
+				holdCardHeights(cardBox);
+			}
+			if (hasFull) {
+				shortEl.hidden = !isExpanded;
+				fullEl.hidden = isExpanded;
+			}
+			if (replyEl) {
+				replyEl.hidden = isExpanded;
+			}
+			// Tell screen readers whether the rest is open.
 			readBtn.setAttribute('aria-expanded', isExpanded ? 'false' : 'true');
 			readBtn.textContent = isExpanded
 				? (readBtn.getAttribute('data-more') || 'Read more')
 				: (readBtn.getAttribute('data-less') || 'Show less');
+			if (cardBox && !cardBox.querySelector('.gf-read-more[aria-expanded="true"]')) {
+				releaseCardHeights(cardBox);
+			}
 			return;
 		}
 
@@ -123,6 +140,24 @@
 		});
 	}
 
+	// Keep every card at its current height, so opening one card does not stretch the cards beside it.
+	function holdCardHeights(box) {
+		if (box.style.alignItems === 'start') {
+			return;
+		}
+		var cards = Array.prototype.slice.call(box.querySelectorAll('.gf-card'));
+		// Measure all cards first, then change them, so one change cannot affect the next measurement.
+		var heights = cards.map(function (c) { return c.getBoundingClientRect().height; });
+		cards.forEach(function (c, i) { c.style.minHeight = heights[i] + 'px'; });
+		box.style.alignItems = 'start';
+	}
+
+	// All cards are closed again: back to the normal equal heights.
+	function releaseCardHeights(box) {
+		Array.prototype.forEach.call(box.querySelectorAll('.gf-card'), function (c) { c.style.minHeight = ''; });
+		box.style.alignItems = '';
+	}
+
 	// Work out how many cards fit, then update the arrows, dots and counter for one carousel.
 	function updateCarousel(wrap, rebuild) {
 		var track = wrap.querySelector('.gf-track');
@@ -139,6 +174,12 @@
 		// Hidden carousels have no width yet; the resize observer runs this again once they are shown.
 		if (!(cardWidth > 0)) {
 			return;
+		}
+		// Tell the rating bar how far the cards sit from the edge, so both have the same width (2 is the track's side padding).
+		var shell = track.closest('.gf-carousel-shell');
+		if (shell) {
+			var rail = Math.max(0, track.getBoundingClientRect().left - shell.getBoundingClientRect().left) + 2;
+			wrap.style.setProperty('--gf-rail', rail + 'px');
 		}
 		var perView = Math.max(1, Math.round((track.clientWidth + gap) / cardWidth));
 		var first = Math.min(total - 1, Math.max(0, Math.round(track.scrollLeft / cardWidth)));

@@ -39,6 +39,8 @@
 			pinned_first: { type: 'string', default: '' },
 			dots: { type: 'string', default: '' },
 			breakdown: { type: 'string', default: '' },
+			bar_align: { type: 'string', default: '' },
+			maps_link: { type: 'string', default: '' },
 			highlight: { type: 'string', default: '' }
 		},
 
@@ -218,6 +220,24 @@
 							value: attrs.breakdown || '',
 							options: inheritOptions,
 							onChange: function (v) { setAttributes({ breakdown: v }); }
+						}),
+						// Rating box alignment; the first option follows the Design tab.
+						attrs.layout !== 'badge' && el(SelectControl, {
+							label: __('Rating box alignment', 'gimmefive'),
+							value: attrs.bar_align || '',
+							options: [
+								{ label: __('Use Global Design Default', 'gimmefive'), value: '' },
+								{ label: __('Text left, button right', 'gimmefive'), value: 'split' },
+								{ label: __('All centered', 'gimmefive'), value: 'center' }
+							],
+							onChange: function (v) { setAttributes({ bar_align: v }); }
+						}),
+						// "View on Google Maps" link under the reviews; the first option follows the Design tab.
+						el(SelectControl, {
+							label: __('Show "View on Google Maps"', 'gimmefive'),
+							value: attrs.maps_link || '',
+							options: inheritOptions,
+							onChange: function (v) { setAttributes({ maps_link: v }); }
 						}),
 						// Mark the keyword inside the review text when a keyword filter is set.
 						attrs.keyword && el(ToggleControl, {

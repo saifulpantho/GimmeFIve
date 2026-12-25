@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: GimmeFive 1.8.6\n"
+"Project-Id-Version: GimmeFive 1.9.2\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -113,14 +113,14 @@ msgstr ""
 msgid "Your reviews (%d)"
 msgstr ""
 
-#. translators: 1: date of the last full check, 2: number of badged reviews not found
+#. translators: 1: date of the last full check, 2: number of marked reviews not found
 #: views/tab-reviews.php:169
 #, php-format
-msgid "Verified Google badges last checked on %1$s (full SerpApi history import): %2$d not found on Google."
+msgid "Reviews marked as Google reviews were last checked on %1$s (full SerpApi history import): %2$d not found on Google."
 msgstr ""
 
 #: views/tab-reviews.php:175
-msgid "Verified Google badges have not been checked yet. A full SerpApi history import checks them; a regular sync or the Places API sees only the newest few reviews."
+msgid "Reviews marked as Google reviews have not been checked yet. A full SerpApi history import checks them; a regular sync or the Places API sees only the newest few reviews."
 msgstr ""
 
 #: views/tab-reviews.php:183
@@ -173,7 +173,7 @@ msgstr ""
 
 #. translators: %d: star rating
 #. translators: %d: number of stars, 1 to 5
-#: views/tab-reviews.php:205 includes/class-renderer.php:419
+#: views/tab-reviews.php:205 includes/class-renderer.php:472
 #, php-format
 msgid "%d star"
 msgid_plural "%d stars"
@@ -200,7 +200,7 @@ msgstr ""
 msgid "Sort reviews"
 msgstr ""
 
-#: views/tab-reviews.php:218 views/tab-design.php:456
+#: views/tab-reviews.php:218 views/tab-design.php:482
 msgid "Newest first"
 msgstr ""
 
@@ -291,7 +291,7 @@ msgid "Mark as Google review"
 msgstr ""
 
 #: views/tab-reviews.php:292 views/tab-reviews.php:522
-msgid "Remove Verified Google badge"
+msgid "Unmark as Google review"
 msgstr ""
 
 #: views/tab-reviews.php:293 views/tab-reviews.php:523
@@ -322,7 +322,7 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
-#: views/tab-reviews.php:308 includes/class-elementor-widget.php:711
+#: views/tab-reviews.php:308 includes/class-elementor-widget.php:738
 msgid "Date"
 msgstr ""
 
@@ -482,11 +482,11 @@ msgstr ""
 msgid "Edit / Reply"
 msgstr ""
 
-#: views/tab-reviews.php:520 views/tab-design.php:490 assets/block.js:147 assets/block.js:157 includes/class-elementor-widget.php:231 includes/class-elementor-widget.php:245
+#: views/tab-reviews.php:520 views/tab-design.php:516 assets/block.js:149 assets/block.js:159 includes/class-elementor-widget.php:231 includes/class-elementor-widget.php:245
 msgid "Hide"
 msgstr ""
 
-#: views/tab-reviews.php:520 views/tab-design.php:491 assets/block.js:146 assets/block.js:156 includes/class-elementor-widget.php:230 includes/class-elementor-widget.php:244
+#: views/tab-reviews.php:520 views/tab-design.php:517 assets/block.js:148 assets/block.js:158 includes/class-elementor-widget.php:230 includes/class-elementor-widget.php:244
 msgid "Show"
 msgstr ""
 
@@ -550,11 +550,11 @@ msgstr ""
 msgid "Leave as is for today, or type YYYY-MM-DD HH:MM:SS in UTC"
 msgstr ""
 
-#: views/tab-reviews.php:620 includes/class-elementor-widget.php:667
+#: views/tab-reviews.php:620 includes/class-elementor-widget.php:694
 msgid "Review Text"
 msgstr ""
 
-#: views/tab-reviews.php:624 includes/class-elementor-widget.php:793
+#: views/tab-reviews.php:624 includes/class-elementor-widget.php:820
 msgid "Owner Reply"
 msgstr ""
 
@@ -587,7 +587,7 @@ msgid "Google Review"
 msgstr ""
 
 #: views/tab-reviews.php:653
-msgid "This is a real Google review (shows the Verified Google badge)"
+msgid "This is a real Google review"
 msgstr ""
 
 #: views/tab-reviews.php:655 views/tab-reviews.php:807
@@ -666,7 +666,7 @@ msgstr ""
 msgid "Processed %1$d of %2$d rows so far."
 msgstr ""
 
-#: views/tab-reviews.php:727 includes/class-elementor-widget.php:635
+#: views/tab-reviews.php:727 includes/class-elementor-widget.php:662
 msgid "Author Name"
 msgstr ""
 
@@ -715,7 +715,7 @@ msgid "Publish imported reviews as visible immediately"
 msgstr ""
 
 #: views/tab-reviews.php:804
-msgid "These reviews are real Google reviews (shows the Verified Google badge)"
+msgid "These reviews are real Google reviews"
 msgstr ""
 
 #: views/tab-reviews.php:813
@@ -772,7 +772,7 @@ msgstr ""
 msgid "Review"
 msgstr ""
 
-#: views/tab-reviews.php:882 includes/class-elementor-tags.php:74 includes/class-importer.php:482 includes/class-renderer.php:551 includes/class-renderer.php:687 includes/class-repository.php:458 includes/class-google-sync.php:973 includes/class-google-sync.php:1131
+#: views/tab-reviews.php:882 includes/class-elementor-tags.php:74 includes/class-importer.php:518 includes/class-renderer.php:596 includes/class-renderer.php:742 includes/class-repository.php:458 includes/class-google-sync.php:973 includes/class-google-sync.php:1131
 msgid "Google User"
 msgstr ""
 
@@ -798,7 +798,7 @@ msgstr ""
 msgid "Delete forever"
 msgstr ""
 
-#: views/tab-reviews.php:907 views/tab-connection.php:461
+#: views/tab-reviews.php:907 views/tab-connection.php:466
 msgid "Danger zone"
 msgstr ""
 
@@ -1372,7 +1372,7 @@ msgstr ""
 msgid "Next weekly summary:"
 msgstr ""
 
-#: views/tab-alerts.php:340 views/tab-design.php:464
+#: views/tab-alerts.php:340 views/tab-design.php:490
 msgid "Off"
 msgstr ""
 
@@ -1417,7 +1417,7 @@ msgid "Uses the saved webhook address."
 msgstr ""
 
 #: views/admin-layout.php:18
-msgid "GimmeFive: Google Reviews"
+msgid "GimmeFive – Reviews from Google"
 msgstr ""
 
 #: views/admin-layout.php:19
@@ -1464,7 +1464,7 @@ msgstr ""
 msgid "Default Layout"
 msgstr ""
 
-#: views/tab-design.php:41 assets/block.js:71 includes/class-elementor-widget.php:87
+#: views/tab-design.php:41 assets/block.js:73 includes/class-elementor-widget.php:87
 msgid "Grid"
 msgstr ""
 
@@ -1472,441 +1472,471 @@ msgstr ""
 msgid "Pure-CSS Carousel"
 msgstr ""
 
-#: views/tab-design.php:43 assets/block.js:73 includes/class-elementor-widget.php:89
+#: views/tab-design.php:43 assets/block.js:75 includes/class-elementor-widget.php:89
 msgid "List"
 msgstr ""
 
-#: views/tab-design.php:44 assets/block.js:74 includes/class-elementor-widget.php:90
+#: views/tab-design.php:44 assets/block.js:76 includes/class-elementor-widget.php:90
 msgid "Compact Rating Badge"
 msgstr ""
 
-#: views/tab-design.php:49 views/tab-design.php:437 assets/block.js:79 includes/class-elementor-widget.php:98
+#: views/tab-design.php:49 views/tab-design.php:463 assets/block.js:81 includes/class-elementor-widget.php:98
 msgid "Columns"
 msgstr ""
 
-#: views/tab-design.php:59 views/tab-design.php:446 assets/block.js:131 includes/class-elementor-widget.php:382
+#: views/tab-design.php:59 views/tab-design.php:472 assets/block.js:133 includes/class-elementor-widget.php:409
 msgid "Theme"
 msgstr ""
 
-#: views/tab-design.php:62 assets/block.js:135 includes/class-elementor-widget.php:387
+#: views/tab-design.php:62 assets/block.js:137 includes/class-elementor-widget.php:414
 msgid "Light"
 msgstr ""
 
-#: views/tab-design.php:63 assets/block.js:136 includes/class-elementor-widget.php:388
+#: views/tab-design.php:63 assets/block.js:138 includes/class-elementor-widget.php:415
 msgid "Dark"
 msgstr ""
 
-#: views/tab-design.php:65 assets/block.js:137 includes/class-elementor-widget.php:389
+#: views/tab-design.php:65 assets/block.js:139 includes/class-elementor-widget.php:416
 msgid "Auto (follows the visitor's device)"
 msgstr ""
 
-#: views/tab-design.php:70 views/tab-connection.php:258
+#: views/tab-design.php:70
 msgid "Verified Google badge"
 msgstr ""
 
 #: views/tab-design.php:73
-msgid "Show on reviews marked as Google reviews (recommended)"
+msgid "Show on every review that links to Google (recommended)"
 msgstr ""
 
 #: views/tab-design.php:74
-msgid "Show on every review"
-msgstr ""
-
-#: views/tab-design.php:75
 msgid "Hide the badge"
 msgstr ""
 
-#: views/tab-design.php:77
-msgid "Reviews you add by hand, import or copy with AI show the badge only when marked as a real Google review."
+#: views/tab-design.php:76
+msgid "Visitors can click the badge to see the review on Google. A review without a Google link shows no badge; the link is added when a sync finds that review on Google."
 msgstr ""
 
-#: views/tab-design.php:81 views/tab-design.php:477 includes/class-elementor-widget.php:267
+#: views/tab-design.php:80 views/tab-design.php:503 includes/class-elementor-widget.php:267
 msgid "Review dates"
 msgstr ""
 
-#: views/tab-design.php:84 assets/block.js:173 includes/class-elementor-widget.php:272
+#: views/tab-design.php:83 assets/block.js:175 includes/class-elementor-widget.php:272
 msgid "Like Google (2 months ago)"
 msgstr ""
 
-#: views/tab-design.php:85 views/tab-design.php:481 assets/block.js:174 includes/class-elementor-widget.php:273
+#: views/tab-design.php:84 views/tab-design.php:507 assets/block.js:176 includes/class-elementor-widget.php:273
 msgid "Exact date"
 msgstr ""
 
-#: views/tab-design.php:86 views/tab-design.php:482 assets/block.js:175 includes/class-elementor-widget.php:274
+#: views/tab-design.php:85 views/tab-design.php:508 assets/block.js:177 includes/class-elementor-widget.php:274
 msgid "Hide dates"
 msgstr ""
 
-#: views/tab-design.php:88
+#: views/tab-design.php:87
 msgid "Google does not show exact dates, so the default matches it. Dates that are only a guess are never shown as an exact date."
 msgstr ""
 
-#: views/tab-design.php:92
+#: views/tab-design.php:91
 msgid "Colors"
 msgstr ""
 
-#: views/tab-design.php:96
+#: views/tab-design.php:95
 msgid "Background"
 msgstr ""
 
-#: views/tab-design.php:98 views/tab-design.php:103 views/tab-design.php:108 views/tab-design.php:113 views/tab-design.php:118
+#: views/tab-design.php:97 views/tab-design.php:102 views/tab-design.php:107 views/tab-design.php:112 views/tab-design.php:117
 msgid "Reset"
 msgstr ""
 
-#: views/tab-design.php:101
+#: views/tab-design.php:100
 msgid "Card"
 msgstr ""
 
-#: views/tab-design.php:106
+#: views/tab-design.php:105
 msgid "Text"
 msgstr ""
 
-#: views/tab-design.php:111 includes/class-elementor-widget.php:743
+#: views/tab-design.php:110 includes/class-elementor-widget.php:770
 msgid "Stars"
 msgstr ""
 
-#: views/tab-design.php:116
+#: views/tab-design.php:115
 msgid "Accent"
 msgstr ""
 
-#: views/tab-design.php:123
+#: views/tab-design.php:122
 msgid "Border Radius (px)"
 msgstr ""
 
-#: views/tab-design.php:127
+#: views/tab-design.php:126
 msgid "Card Options"
 msgstr ""
 
-#: views/tab-design.php:131
+#: views/tab-design.php:130
 msgid "Enable card drop shadow"
 msgstr ""
 
-#: views/tab-design.php:135
+#: views/tab-design.php:134
 msgid "Show reviewer avatars"
 msgstr ""
 
-#: views/tab-design.php:140
+#: views/tab-design.php:139
 msgid "Shorten long reviews after (characters)"
 msgstr ""
 
-#: views/tab-design.php:143
-msgid "Longer reviews show a \"Read more\" toggle. Set 0 to show full text."
+#: views/tab-design.php:142
+msgid "Longer reviews show a \"Read more\" button, which also opens your reply. Set 0 to always show the full text and your reply."
 msgstr ""
 
-#: views/tab-design.php:147
+#: views/tab-design.php:146
 msgid "Review tags (keyword presets)"
 msgstr ""
 
-#: views/tab-design.php:150
+#: views/tab-design.php:149
 msgid "Comma-separated words automatically tagged on incoming reviews for fast filtering."
 msgstr ""
 
-#: views/tab-design.php:155
+#: views/tab-design.php:154
 msgid "Carousel"
 msgstr ""
 
-#: views/tab-design.php:159
+#: views/tab-design.php:158
 msgid "Show dots and a \"Reviews 1 to 3 of 12\" counter under the cards"
 msgstr ""
 
-#: views/tab-design.php:165 templates/summary.php:36
+#: views/tab-design.php:164 assets/block.js:226 includes/class-elementor-widget.php:359
+msgid "Rating box alignment"
+msgstr ""
+
+#: views/tab-design.php:167 assets/block.js:230 includes/class-elementor-widget.php:364
+msgid "Text left, button right"
+msgstr ""
+
+#: views/tab-design.php:168 assets/block.js:231 includes/class-elementor-widget.php:365
+msgid "All centered"
+msgstr ""
+
+#: views/tab-design.php:170
+msgid "The box above the reviews with the score, the stars and the \"Leave a Review\" button. A widget, block or shortcode can use its own choice."
+msgstr ""
+
+#: views/tab-design.php:175 views/place-id-form.php:48 views/place-id-form.php:104
+msgid "Google Maps link"
+msgstr ""
+
+#: views/tab-design.php:180
+msgid "Show \"View on Google Maps\" under the reviews"
+msgstr ""
+
+#: views/tab-design.php:183
+msgid "Google requires this credit when you show reviews from its Places API. If you hide it, your site may break Google's rules."
+msgstr ""
+
+#: views/tab-design.php:184 views/tab-connection.php:325
+msgid "Read Google's rules"
+msgstr ""
+
+#: views/tab-design.php:190 templates/summary.php:36
 msgid "Rating breakdown"
 msgstr ""
 
-#: views/tab-design.php:169
+#: views/tab-design.php:194
 msgid "Show bars for 5 stars to 1 star under the summary bar"
 msgstr ""
 
-#: views/tab-design.php:171
+#: views/tab-design.php:196
 msgid "The bars count the reviews saved on your website. Google only shares a few reviews through its API, so the bars can differ from Google's own numbers."
 msgstr ""
 
-#: views/tab-design.php:176
+#: views/tab-design.php:201
 msgid "Theme templates"
 msgstr ""
 
-#: views/tab-design.php:187
+#: views/tab-design.php:212
 msgid "Your theme uses the plugin's own card, summary and badge templates."
 msgstr ""
 
-#: views/tab-design.php:189
+#. translators: %s: list of template names
+#: views/tab-design.php:214
 #, php-format
 msgid "Your theme replaces: %s"
 msgstr ""
 
-#: views/tab-design.php:191
+#: views/tab-design.php:216
 msgid "To change the markup, copy a file from the plugin's templates folder to a gimmefive folder in your theme (for example your-theme/gimmefive/card.php) and edit the copy."
 msgstr ""
 
-#: views/tab-design.php:201
+#: views/tab-design.php:226
 msgid "Review filters and pinning"
 msgstr ""
 
-#: views/tab-design.php:202
+#: views/tab-design.php:227
 msgid "Choose which reviews show on your website"
 msgstr ""
 
-#: views/tab-design.php:205
+#: views/tab-design.php:230
 msgid "These filters only hide reviews on your website. Nothing is deleted, and the average rating and review count stay the same."
 msgstr ""
 
-#: views/tab-design.php:208 views/tab-design.php:487
+#: views/tab-design.php:233 views/tab-design.php:513
 msgid "Reviews with no text"
 msgstr ""
 
-#: views/tab-design.php:212
+#: views/tab-design.php:237
 msgid "Hide reviews that only have stars"
 msgstr ""
 
-#: views/tab-design.php:217 assets/block.js:198 includes/class-elementor-widget.php:313
+#: views/tab-design.php:242 assets/block.js:200 includes/class-elementor-widget.php:313
 msgid "Hide reviews shorter than (characters)"
 msgstr ""
 
-#: views/tab-design.php:220
+#: views/tab-design.php:245
 msgid "0 shows reviews of any length."
 msgstr ""
 
-#: views/tab-design.php:224
+#: views/tab-design.php:249
 msgid "Hide reviews that contain"
 msgstr ""
 
-#: views/tab-design.php:226
+#: views/tab-design.php:251
 msgid "e.g. refund, rude"
 msgstr ""
 
-#: views/tab-design.php:227
+#: views/tab-design.php:252
 msgid "Separate words or phrases with commas. Up to 50."
 msgstr ""
 
-#: views/tab-design.php:231
+#: views/tab-design.php:256
 msgid "Hide reviews by"
 msgstr ""
 
-#: views/tab-design.php:233
+#: views/tab-design.php:258
 msgid "One reviewer name per line"
 msgstr ""
 
-#: views/tab-design.php:234
+#: views/tab-design.php:259
 msgid "The name must match the reviewer name exactly as it shows in the Reviews tab."
 msgstr ""
 
-#: views/tab-design.php:238
+#: views/tab-design.php:263
 msgid "Pinned reviews"
 msgstr ""
 
-#: views/tab-design.php:242 assets/block.js:204 includes/class-elementor-widget.php:324
+#: views/tab-design.php:267 assets/block.js:206 includes/class-elementor-widget.php:324
 msgid "Show pinned reviews first"
 msgstr ""
 
-#: views/tab-design.php:244
+#: views/tab-design.php:269
 msgid "Pin a review with the Pin button in the Reviews tab."
 msgstr ""
 
-#: views/tab-design.php:254
+#: views/tab-design.php:279
 msgid "Floating rating badge"
 msgstr ""
 
-#: views/tab-design.php:255
+#: views/tab-design.php:280
 msgid "A small rating pill in the corner of every page"
 msgstr ""
 
-#: views/tab-design.php:260
+#: views/tab-design.php:285
 msgid "Floating rating badge on every page"
 msgstr ""
 
-#: views/tab-design.php:264
+#: views/tab-design.php:289
 msgid "Show floating Google rating pill in website corner"
 msgstr ""
 
-#: views/tab-design.php:268
+#: views/tab-design.php:293
 msgid "Hide floating widget on mobile screens (< 600px)"
 msgstr ""
 
-#: views/tab-design.php:273
+#: views/tab-design.php:298
 msgid "Position and minimum rating"
 msgstr ""
 
-#: views/tab-design.php:276
+#: views/tab-design.php:301
 msgid "Bottom Right"
 msgstr ""
 
-#: views/tab-design.php:277
+#: views/tab-design.php:302
 msgid "Bottom Left"
 msgstr ""
 
-#: views/tab-design.php:279
+#: views/tab-design.php:304
 msgid "Show the widget when the rating is at least"
 msgstr ""
 
-#: views/tab-design.php:283
+#. translators: %d: lowest star rating
+#: views/tab-design.php:308
 #, php-format
 msgid "%d+ Stars"
 msgstr ""
 
-#: views/tab-design.php:290
+#: views/tab-design.php:315
 msgid "Bottom Offset (px)"
 msgstr ""
 
-#: views/tab-design.php:293
+#: views/tab-design.php:318
 msgid "Distance from the bottom edge of the screen (default 20px). Increase to avoid overlapping WhatsApp or chat widgets."
 msgstr ""
 
-#: views/tab-design.php:298
+#: views/tab-design.php:323
 msgid "Pages"
 msgstr ""
 
-#: views/tab-design.php:301
+#: views/tab-design.php:326
 msgid "Every page"
 msgstr ""
 
-#: views/tab-design.php:302
+#: views/tab-design.php:327
 msgid "Only the pages listed below"
 msgstr ""
 
-#: views/tab-design.php:303
+#: views/tab-design.php:328
 msgid "Every page except the ones listed below"
 msgstr ""
 
-#: views/tab-design.php:305
+#: views/tab-design.php:330
 msgid "Page list"
 msgstr ""
 
-#: views/tab-design.php:307
+#: views/tab-design.php:332
 msgid "One per line: a page ID (42), an exact path (/contact/), or a path ending in * for a whole section (/blog/*)."
 msgstr ""
 
-#: views/tab-design.php:310
+#: views/tab-design.php:335
 msgid "Hide on WooCommerce cart, checkout and account pages"
 msgstr ""
 
-#: views/tab-design.php:316
+#: views/tab-design.php:341
 msgid "Stacking order (z-index)"
 msgstr ""
 
-#: views/tab-design.php:319
+#: views/tab-design.php:344
 msgid "Default 9990. Use a higher number if a menu or chat button covers the badge, or a lower one if the badge covers a popup."
 msgstr ""
 
-#: views/tab-design.php:329 views/tab-design.php:335
+#: views/tab-design.php:354 views/tab-design.php:360
 msgid "Google search stars (JSON-LD schema)"
 msgstr ""
 
-#: views/tab-design.php:330
+#: views/tab-design.php:355
 msgid "Star rating data for Google search results"
 msgstr ""
 
-#: views/tab-design.php:339
+#: views/tab-design.php:364
 msgid "Add star rating data for Google search results (JSON-LD schema)"
 msgstr ""
 
-#: views/tab-design.php:342
+#: views/tab-design.php:367
 msgid "Off by default. Google says a business may not show review stars on its own site from reviews collected on other sites (including Google), so these stars are usually ignored and can lead to a manual action. Turn this on only if you understand that risk."
 msgstr ""
 
-#: views/tab-design.php:345
+#: views/tab-design.php:370
 msgid "I use Yoast SEO or Rank Math (avoids a duplicate business entry)"
 msgstr ""
 
-#: views/tab-design.php:350
+#: views/tab-design.php:375
 msgid "Business type for Google (schema type)"
 msgstr ""
 
-#: views/tab-design.php:360
+#: views/tab-design.php:385
 msgid "Business Phone (Optional)"
 msgstr ""
 
-#: views/tab-design.php:364
+#: views/tab-design.php:389
 msgid "Business Address (Optional)"
 msgstr ""
 
-#: views/tab-design.php:374
+#: views/tab-design.php:399
 msgid "Custom CSS"
 msgstr ""
 
-#: views/tab-design.php:375
+#: views/tab-design.php:400
 msgid "For advanced styling of the review cards"
 msgstr ""
 
-#: views/tab-design.php:379
+#: views/tab-design.php:404
 msgid "Your CSS is added after the plugin styles on pages that show reviews. Target .gf-wrap, .gf-card, .gf-author-name, .gf-review-text, .gf-review-date, .gf-summary-bar or add your own class with the shortcode class=\"my-class\". HTML tags and @import are removed when you save."
 msgstr ""
 
-#: views/tab-design.php:384
+#: views/tab-design.php:409
 msgid "Save Design & SEO Settings"
 msgstr ""
 
-#: views/tab-design.php:391
+#: views/tab-design.php:416
 msgid "Live Preview"
 msgstr ""
 
-#: views/tab-design.php:392
+#: views/tab-design.php:417
 msgid "Change layout, colours, theme, columns or corner roundness to see them here."
 msgstr ""
 
-#: views/tab-design.php:397 includes/class-admin.php:177
+#: views/tab-design.php:422 includes/class-admin.php:177
 msgid "Refresh preview"
 msgstr ""
 
-#: views/tab-design.php:409
+#: views/tab-design.php:435
 msgid "Shortcodes"
 msgstr ""
 
-#: views/tab-design.php:410
+#: views/tab-design.php:436
 msgid "Copy a shortcode to place reviews on any page"
 msgstr ""
 
-#: views/tab-design.php:415 assets/block.js:67 includes/class-elementor-widget.php:82
+#: views/tab-design.php:441 assets/block.js:69 includes/class-elementor-widget.php:82
 msgid "Layout"
 msgstr ""
 
-#: views/tab-design.php:424
+#: views/tab-design.php:450
 msgid "Min Stars"
 msgstr ""
 
-#: views/tab-design.php:433
+#: views/tab-design.php:459
 msgid "Limit"
 msgstr ""
 
-#: views/tab-design.php:454
+#: views/tab-design.php:480
 msgid "Sort"
 msgstr ""
 
-#: views/tab-design.php:457
+#: views/tab-design.php:483
 msgid "Highest rated"
 msgstr ""
 
-#: views/tab-design.php:458 assets/block.js:107 includes/class-elementor-widget.php:180
+#: views/tab-design.php:484 assets/block.js:109 includes/class-elementor-widget.php:180
 msgid "Random"
 msgstr ""
 
-#: views/tab-design.php:462
+#: views/tab-design.php:488
 msgid "Load More"
 msgstr ""
 
-#: views/tab-design.php:465
+#: views/tab-design.php:491
 msgid "On"
 msgstr ""
 
-#: views/tab-design.php:469
+#: views/tab-design.php:495
 msgid "Keyword"
 msgstr ""
 
-#: views/tab-design.php:473
+#: views/tab-design.php:499
 msgid "Extra CSS class (optional)"
 msgstr ""
 
-#: views/tab-design.php:479 views/tab-design.php:489
+#: views/tab-design.php:505 views/tab-design.php:515
 msgid "Use the Design setting"
 msgstr ""
 
-#: views/tab-design.php:480
+#: views/tab-design.php:506
 msgid "Like Google"
 msgstr ""
 
-#: views/tab-design.php:500
+#: views/tab-design.php:526
 msgid "Copy Shortcode"
 msgstr ""
 
-#: views/tab-design.php:505
+#: views/tab-design.php:531
 msgid "Advanced: shortcodes for custom loops (Elementor or Gutenberg)"
 msgstr ""
 
@@ -1994,10 +2024,6 @@ msgstr ""
 
 #: views/place-id-form.php:47 views/place-id-form.php:100
 msgid "Google Place ID"
-msgstr ""
-
-#: views/place-id-form.php:48 views/place-id-form.php:104
-msgid "Google Maps link"
 msgstr ""
 
 #: views/place-id-form.php:49 views/place-id-form.php:109 views/business-card.php:113
@@ -2102,7 +2128,7 @@ msgstr ""
 msgid "Google rating"
 msgstr ""
 
-#: views/business-card.php:99 includes/class-renderer.php:241
+#: views/business-card.php:99 views/tab-connection.php:258 includes/class-renderer.php:292
 msgid "Google reviews"
 msgstr ""
 
@@ -2130,7 +2156,7 @@ msgstr ""
 msgid "Official Google Places API (New) — Includes 1,000 free syncs/month (Google Cloud requires a billing card on file to activate). Syncs up to 5 featured reviews per check — use Reviews & Import once to add older reviews."
 msgstr ""
 
-#: views/tab-connection.php:28 views/tab-connection.php:431
+#: views/tab-connection.php:28 views/tab-connection.php:436
 msgid "Google Places API (New)"
 msgstr ""
 
@@ -2202,6 +2228,7 @@ msgstr ""
 msgid "Sync Now (No-JS)"
 msgstr ""
 
+#. translators: %d: number of results kept in the log
 #: views/tab-connection.php:148
 #, php-format
 msgid "Sync log (last %d results)"
@@ -2296,7 +2323,7 @@ msgid "If you do not use an API key, an AI assistant (for example Claude with a 
 msgstr ""
 
 #: views/tab-connection.php:262
-msgid "Mark AI-copied reviews as real Google reviews by default (shows the Verified Google badge)"
+msgid "Mark AI-copied reviews as real Google reviews by default"
 msgstr ""
 
 #: views/tab-connection.php:267
@@ -2343,251 +2370,255 @@ msgstr ""
 msgid "Sync Provider"
 msgstr ""
 
-#: views/tab-connection.php:327
+#: views/tab-connection.php:324
+msgid "GimmeFive saves reviews on your site, so they keep showing when a sync fails. Google's rules for its Places API limit how long its content may be stored, so please read them and decide what suits you."
+msgstr ""
+
+#: views/tab-connection.php:332
 msgid "SerpApi Private Key"
 msgstr ""
 
-#: views/tab-connection.php:329 views/tab-connection.php:352
+#: views/tab-connection.php:334 views/tab-connection.php:357
 msgid "•••••••••••••••• (saved — enter new key to replace)"
 msgstr ""
 
-#: views/tab-connection.php:329
+#: views/tab-connection.php:334
 msgid "Paste your SerpApi Private API Key"
 msgstr ""
 
-#: views/tab-connection.php:332 views/tab-connection.php:355
+#: views/tab-connection.php:337 views/tab-connection.php:360
 msgid "Saved in wp-config.php"
 msgstr ""
 
-#: views/tab-connection.php:335 views/tab-connection.php:358
+#: views/tab-connection.php:340 views/tab-connection.php:363
 msgid "Saved"
 msgstr ""
 
-#: views/tab-connection.php:339
+#: views/tab-connection.php:344
 msgid "Clear saved SerpApi key"
 msgstr ""
 
 #. translators: %s: PHP constant line
-#: views/tab-connection.php:345
+#: views/tab-connection.php:350
 #, php-format
 msgid "Safer: put the key in wp-config.php instead, as %s, so it is not stored in the database."
 msgstr ""
 
-#: views/tab-connection.php:350
+#: views/tab-connection.php:355
 msgid "Google Places API (New) Key"
 msgstr ""
 
-#: views/tab-connection.php:352
+#: views/tab-connection.php:357
 msgid "AIzaSy..."
 msgstr ""
 
-#: views/tab-connection.php:362
+#: views/tab-connection.php:367
 msgid "Clear saved Google Places API (New) key"
 msgstr ""
 
 #. translators: %s: PHP constant line
-#: views/tab-connection.php:368
+#: views/tab-connection.php:373
 #, php-format
 msgid "Safer: put the key in wp-config.php instead, as %s, and in Google Cloud restrict the key to the Places API (New) only."
 msgstr ""
 
-#: views/tab-connection.php:373
+#: views/tab-connection.php:378
 msgid "Auto-Sync Interval"
 msgstr ""
 
-#: views/tab-connection.php:376
+#: views/tab-connection.php:381
 msgid "Daily (Default)"
 msgstr ""
 
-#: views/tab-connection.php:377 gimmefive.php:53
+#: views/tab-connection.php:382 gimmefive.php:53
 msgid "Every 2 Days"
 msgstr ""
 
-#: views/tab-connection.php:378 gimmefive.php:57
+#: views/tab-connection.php:383 gimmefive.php:57
 msgid "Every 3 Days"
 msgstr ""
 
-#: views/tab-connection.php:379 views/tab-connection.php:390
+#: views/tab-connection.php:384 views/tab-connection.php:395
 msgid "Weekly"
 msgstr ""
 
-#: views/tab-connection.php:380
+#: views/tab-connection.php:385
 msgid "Off (only when I press Sync Now)"
 msgstr ""
 
-#: views/tab-connection.php:383
+#: views/tab-connection.php:388
 msgid "Off stops all automatic syncs. The Sync Now button still works."
 msgstr ""
 
-#: views/tab-connection.php:387
+#: views/tab-connection.php:392
 msgid "How often to check for missed reviews"
 msgstr ""
 
-#: views/tab-connection.php:391
+#: views/tab-connection.php:396
 msgid "Monthly"
 msgstr ""
 
-#: views/tab-connection.php:393
+#: views/tab-connection.php:398
 msgid "Checks if Google reports more total reviews than stored locally and reminds you."
 msgstr ""
 
-#: views/tab-connection.php:398
+#: views/tab-connection.php:403
 msgid "How Syncing Works"
 msgstr ""
 
-#: views/tab-connection.php:400
+#: views/tab-connection.php:405
 msgid "All synced reviews and reviewer avatars are saved directly inside your WordPress database and uploads folder. Your website visitors never trigger external API calls."
 msgstr ""
 
-#: views/tab-connection.php:403
+#: views/tab-connection.php:408
 msgid "SerpApi fetches reviews newest-first and supports multi-page full history imports without requiring a credit card."
 msgstr ""
 
-#: views/tab-connection.php:404
+#: views/tab-connection.php:409
 msgid "Google Places API (New) returns your live Google total count, average rating, and up to 5 featured reviews per check. Use Reviews & Import once to backfill older reviews."
 msgstr ""
 
-#: views/tab-connection.php:405
+#: views/tab-connection.php:410
 msgid "Every review is deduplicated automatically so switching providers, re-syncing, or importing CSV/JSON files never creates duplicates."
 msgstr ""
 
-#: views/tab-connection.php:410
+#: views/tab-connection.php:415
 msgid "SerpApi Guide & Limits"
 msgstr ""
 
-#: views/tab-connection.php:412
+#: views/tab-connection.php:417
 msgid "SerpApi (No Credit Card Required)"
 msgstr ""
 
-#: views/tab-connection.php:414
+#: views/tab-connection.php:419
 msgid "Free Plan: 250 free checks per month with zero credit card required."
 msgstr ""
 
-#: views/tab-connection.php:415
+#: views/tab-connection.php:420
 msgid "Hard Limit: Automatically stops at 250 checks/month so you will never be charged unexpectedly."
 msgstr ""
 
-#: views/tab-connection.php:416
+#: views/tab-connection.php:421
 msgid "Quota Usage: Daily auto-sync uses ~30 checks/month, leaving plenty for business search and history imports."
 msgstr ""
 
-#: views/tab-connection.php:418
+#: views/tab-connection.php:423
 msgid "4 Simple Setup Steps:"
 msgstr ""
 
-#: views/tab-connection.php:420
+#: views/tab-connection.php:425
 msgid "Sign up for a free account at serpapi.com (no credit card required)."
 msgstr ""
 
-#: views/tab-connection.php:421
+#: views/tab-connection.php:426
 msgid "Open your SerpApi Dashboard and copy \"Your Private API Key\"."
 msgstr ""
 
-#: views/tab-connection.php:422
+#: views/tab-connection.php:427
 msgid "Paste the key into the key field (SerpApi Private Key)."
 msgstr ""
 
-#: views/tab-connection.php:423
+#: views/tab-connection.php:428
 msgid "Search for your business name & city under \"Find Your Business\" and click \"Select & Sync\"."
 msgstr ""
 
-#: views/tab-connection.php:429
+#: views/tab-connection.php:434
 msgid "Google Places API (New) Guide & Limits"
 msgstr ""
 
-#: views/tab-connection.php:433
+#: views/tab-connection.php:438
 msgid "Free Monthly Allowance: 1,000 review checks and 5,000 text searches per month free once a billing card is on file in Google Cloud."
 msgstr ""
 
-#: views/tab-connection.php:434
+#: views/tab-connection.php:439
 msgid "API Limitation: Google returns up to 5 featured (relevance-sorted) reviews per check — not your full review history."
 msgstr ""
 
-#: views/tab-connection.php:435
+#: views/tab-connection.php:440
 msgid "Recommended Workflow: Use the CSV/JSON Bulk Importer under Reviews & Import once for older reviews, and enable Missed-Review Audit Alerts."
 msgstr ""
 
-#: views/tab-connection.php:437
+#: views/tab-connection.php:442
 msgid "6 Simple Setup Steps:"
 msgstr ""
 
-#: views/tab-connection.php:439
+#: views/tab-connection.php:444
 msgid "Open Google Cloud Console (console.cloud.google.com) and create or select a project."
 msgstr ""
 
-#: views/tab-connection.php:440
+#: views/tab-connection.php:445
 msgid "Link a billing account (required by Google to activate the free monthly tier)."
 msgstr ""
 
-#: views/tab-connection.php:441
+#: views/tab-connection.php:446
 msgid "Go to APIs & Services → Library, search for \"Places API (New)\", and click Enable."
 msgstr ""
 
-#: views/tab-connection.php:442
+#: views/tab-connection.php:447
 msgid "Go to APIs & Services → Credentials → Create Credentials → API Key."
 msgstr ""
 
-#: views/tab-connection.php:443
+#: views/tab-connection.php:448
 msgid "Edit the API Key: leave \"Application restrictions\" set to None (server-side WordPress requests cannot use HTTP referrer restrictions). For better security, restrict the key to the Places API only and keep it private."
 msgstr ""
 
-#: views/tab-connection.php:444
+#: views/tab-connection.php:449
 msgid "Under \"API restrictions\", choose \"Restrict key\" and select \"Places API (New)\", save, then paste the key in the key field."
 msgstr ""
 
-#: views/tab-connection.php:449
+#: views/tab-connection.php:454
 msgid "Save Connection & Schedule"
 msgstr ""
 
-#: views/tab-connection.php:457
+#: views/tab-connection.php:462
 msgid "Remove plugin data when uninstalling"
 msgstr ""
 
-#: views/tab-connection.php:458
+#: views/tab-connection.php:463
 msgid "Only matters when you delete the plugin"
 msgstr ""
 
-#: views/tab-connection.php:462
+#: views/tab-connection.php:467
 msgid "When you delete this plugin"
 msgstr ""
 
-#: views/tab-connection.php:465
+#: views/tab-connection.php:470
 msgid "Also delete all stored reviews, cached photos and settings when this plugin is deleted. This cannot be undone."
 msgstr ""
 
-#: views/tab-connection.php:467
+#: views/tab-connection.php:472
 msgid "Saved with the button below."
 msgstr ""
 
-#: views/tab-connection.php:469
+#: views/tab-connection.php:474
 msgid "Save Settings"
 msgstr ""
 
-#: views/tab-connection.php:477
+#: views/tab-connection.php:482
 msgid "Copy settings to another site"
 msgstr ""
 
-#: views/tab-connection.php:478
+#: views/tab-connection.php:483
 msgid "Download or load the Design, Alerts and Share settings"
 msgstr ""
 
-#: views/tab-connection.php:481
+#: views/tab-connection.php:486
 msgid "The file holds the Design, Alerts and Share Links settings. It never holds API keys, the Place ID, the Slack or webhook address, the logo, the Cloudflare setting or any reviews."
 msgstr ""
 
-#: views/tab-connection.php:483
+#: views/tab-connection.php:488
 msgid "Download settings file"
 msgstr ""
 
-#: views/tab-connection.php:488
+#: views/tab-connection.php:493
 msgid "Load a settings file"
 msgstr ""
 
-#: views/tab-connection.php:490
+#: views/tab-connection.php:495
 msgid "Load settings"
 msgstr ""
 
-#: views/tab-connection.php:491
+#: views/tab-connection.php:496
 msgid "Loading replaces this site's Design, Alerts and Share settings with the ones in the file."
 msgstr ""
 
@@ -2599,155 +2630,159 @@ msgstr ""
 msgid "Display verified Google reviews cached locally in WordPress."
 msgstr ""
 
-#: assets/block.js:52 assets/block.js:70 assets/block.js:82 assets/block.js:134 assets/block.js:145 assets/block.js:172 includes/class-elementor-widget.php:86 includes/class-elementor-widget.php:102
+#: assets/block.js:54 assets/block.js:72 assets/block.js:84 assets/block.js:136 assets/block.js:147 assets/block.js:174 assets/block.js:229 includes/class-elementor-widget.php:86
 msgid "Use Global Design Default"
 msgstr ""
 
-#: assets/block.js:53 includes/class-elementor-widget.php:201 includes/class-elementor-widget.php:297
+#: assets/block.js:55 includes/class-elementor-widget.php:201 includes/class-elementor-widget.php:297
 msgid "Yes"
 msgstr ""
 
-#: assets/block.js:54 includes/class-elementor-widget.php:202 includes/class-elementor-widget.php:298
+#: assets/block.js:56 includes/class-elementor-widget.php:202 includes/class-elementor-widget.php:298
 msgid "No"
 msgstr ""
 
-#: assets/block.js:65
+#: assets/block.js:67
 msgid "Reviews Settings"
 msgstr ""
 
-#: assets/block.js:72 includes/class-elementor-widget.php:88
+#: assets/block.js:74 includes/class-elementor-widget.php:88
 msgid "Carousel (CSS Scroll Snap)"
 msgstr ""
 
-#: assets/block.js:91
+#: assets/block.js:93
 msgid "Minimum Rating"
 msgstr ""
 
-#: assets/block.js:94 includes/class-elementor-widget.php:163
+#: assets/block.js:96 includes/class-elementor-widget.php:163
 msgid "All (1+ Stars)"
 msgstr ""
 
-#: assets/block.js:95 includes/class-elementor-widget.php:164
+#: assets/block.js:97 includes/class-elementor-widget.php:164
 msgid "3+ Stars"
 msgstr ""
 
-#: assets/block.js:96 includes/class-elementor-widget.php:165
+#: assets/block.js:98 includes/class-elementor-widget.php:165
 msgid "4+ Stars"
 msgstr ""
 
-#: assets/block.js:97 includes/class-elementor-widget.php:166
+#: assets/block.js:99 includes/class-elementor-widget.php:166
 msgid "5 Stars Only"
 msgstr ""
 
-#: assets/block.js:102 includes/class-elementor-widget.php:174
+#: assets/block.js:104 includes/class-elementor-widget.php:174
 msgid "Sort Order"
 msgstr ""
 
-#: assets/block.js:105 includes/class-elementor-widget.php:178
+#: assets/block.js:107 includes/class-elementor-widget.php:178
 msgid "Newest First"
 msgstr ""
 
-#: assets/block.js:106 includes/class-elementor-widget.php:179
+#: assets/block.js:108 includes/class-elementor-widget.php:179
 msgid "Highest Rated"
 msgstr ""
 
-#: assets/block.js:112
+#: assets/block.js:114
 msgid "Max Reviews"
 msgstr ""
 
-#: assets/block.js:119 includes/class-elementor-widget.php:199
+#: assets/block.js:121 includes/class-elementor-widget.php:199
 msgid "Enable Load More Button"
 msgstr ""
 
-#: assets/block.js:120
+#: assets/block.js:122
 msgid "Adds an AJAX Load More button for Grid & List layouts."
 msgstr ""
 
-#: assets/block.js:125 includes/class-elementor-widget.php:216
+#: assets/block.js:127 includes/class-elementor-widget.php:216
 msgid "Keyword Filter"
 msgstr ""
 
-#: assets/block.js:127 includes/class-elementor-widget.php:218
+#: assets/block.js:129 includes/class-elementor-widget.php:218
 msgid "e.g. friendly, fast"
 msgstr ""
 
-#: assets/block.js:142 includes/class-elementor-widget.php:225
+#: assets/block.js:144 includes/class-elementor-widget.php:225
 msgid "Show Reviewer Avatars"
 msgstr ""
 
-#: assets/block.js:152 includes/class-elementor-widget.php:239
+#: assets/block.js:154 includes/class-elementor-widget.php:239
 msgid "Show Summary Header"
 msgstr ""
 
-#: assets/block.js:155 includes/class-elementor-widget.php:243
+#: assets/block.js:157 includes/class-elementor-widget.php:243
 msgid "Use Global Design Default (Show)"
 msgstr ""
 
-#: assets/block.js:162 includes/class-elementor-widget.php:253
+#: assets/block.js:164 includes/class-elementor-widget.php:253
 msgid "Excerpt Length (0 = Full)"
 msgstr ""
 
-#: assets/block.js:164 assets/block.js:200
+#: assets/block.js:166 assets/block.js:202
 msgid "Leave blank for Global Default"
 msgstr ""
 
-#: assets/block.js:169
+#: assets/block.js:171
 msgid "Review Dates"
 msgstr ""
 
-#: assets/block.js:181 includes/class-elementor-widget.php:283
+#: assets/block.js:183 includes/class-elementor-widget.php:283
 msgid "Markup"
 msgstr ""
 
-#: assets/block.js:184 includes/class-elementor-widget.php:287
+#: assets/block.js:186 includes/class-elementor-widget.php:287
 msgid "Styled (plugin CSS)"
 msgstr ""
 
-#: assets/block.js:185 includes/class-elementor-widget.php:288
+#: assets/block.js:187 includes/class-elementor-widget.php:288
 msgid "Bare HTML (no plugin CSS)"
 msgstr ""
 
-#: assets/block.js:187
+#: assets/block.js:189
 msgid "Bare HTML keeps the gf-* class names but loads no plugin styles."
 msgstr ""
 
-#: assets/block.js:192 includes/class-elementor-widget.php:303
+#: assets/block.js:194 includes/class-elementor-widget.php:303
 msgid "Hide reviews with no text"
 msgstr ""
 
-#: assets/block.js:210 includes/class-elementor-widget.php:333
+#: assets/block.js:212 includes/class-elementor-widget.php:333
 msgid "Carousel dots and counter"
 msgstr ""
 
-#: assets/block.js:217 includes/class-elementor-widget.php:346
+#: assets/block.js:219 includes/class-elementor-widget.php:346
 msgid "Rating breakdown bars"
 msgstr ""
 
-#: assets/block.js:224 includes/class-elementor-widget.php:359
+#: assets/block.js:237 includes/class-elementor-widget.php:376
+msgid "Show \"View on Google Maps\""
+msgstr ""
+
+#: assets/block.js:244 includes/class-elementor-widget.php:386
 msgid "Highlight the keyword in reviews"
 msgstr ""
 
-#: assets/block.js:230
+#: assets/block.js:250
 msgid "Extra CSS Class"
 msgstr ""
 
-#: assets/block.js:232
+#: assets/block.js:252
 msgid "Optional. Lets you style this block from the Custom CSS box."
 msgstr ""
 
-#: templates/badge.php:36
+#: templates/badge.php:38
 msgid "Review Us"
 msgstr ""
 
-#: templates/card.php:44 templates/card.php:45
+#: templates/card.php:36 templates/card.php:37
 msgid "Read more"
 msgstr ""
 
-#: templates/card.php:44
+#: templates/card.php:36
 msgid "Show less"
 msgstr ""
 
-#: templates/card.php:56
+#: templates/card.php:61
 msgid "Response from the owner"
 msgstr ""
 
@@ -2755,7 +2790,7 @@ msgstr ""
 msgid "Leave a Review"
 msgstr ""
 
-#: includes/class-settings-transfer.php:53 includes/class-review-watch.php:419 includes/class-review-watch.php:525 includes/class-review-watch.php:565 includes/class-admin.php:1564 includes/class-admin.php:1574
+#: includes/class-settings-transfer.php:53 includes/class-review-watch.php:419 includes/class-review-watch.php:525 includes/class-review-watch.php:565 includes/class-admin.php:1566 includes/class-admin.php:1576
 msgid "Unauthorized request."
 msgstr ""
 
@@ -3229,7 +3264,7 @@ msgid "[Test] GimmeFive Alert & Audit Email — %s"
 msgstr ""
 
 #: includes/class-alerts.php:495
-msgid "This is a test alert from GimmeFive: Google Reviews Sync, Bad Review Alerts & QR Invites."
+msgid "This is a test alert from GimmeFive – Reviews from Google."
 msgstr ""
 
 #: includes/class-alerts.php:497
@@ -3316,7 +3351,7 @@ msgstr ""
 msgid "Newest reviews this week:"
 msgstr ""
 
-#: includes/class-alerts.php:672 includes/class-alerts.php:840
+#: includes/class-alerts.php:672 includes/class-alerts.php:839
 msgid "(No written comment)"
 msgstr ""
 
@@ -3343,38 +3378,38 @@ msgid "Weekly report sent to: %s"
 msgstr ""
 
 #. translators: 1: star rating, 2: site name
-#: includes/class-alerts.php:843
+#: includes/class-alerts.php:842
 #, php-format
 msgid "New %1$d-star review on %2$s"
 msgstr ""
 
-#: includes/class-alerts.php:862 includes/class-alerts.php:902
+#: includes/class-alerts.php:861 includes/class-alerts.php:901
 msgid "Open in WordPress"
 msgstr ""
 
 #. translators: 1: number of reviews, 2: site name
-#: includes/class-alerts.php:892
+#: includes/class-alerts.php:891
 #, php-format
 msgid "%1$d new reviews on %2$s match your alert rule"
 msgstr ""
 
-#: includes/class-alerts.php:955
+#: includes/class-alerts.php:954
 msgid "Save an https Slack or webhook address first."
 msgstr ""
 
 #. translators: %s: site name
-#: includes/class-alerts.php:961
+#: includes/class-alerts.php:960
 #, php-format
 msgid "Test message from GimmeFive on %s. Review alerts will arrive here."
 msgstr ""
 
 #. translators: %s: HTTP status code or error code
-#: includes/class-alerts.php:979
+#: includes/class-alerts.php:978
 #, php-format
 msgid "The test message did not go through (answer: %s). Check the address and try again."
 msgstr ""
 
-#: includes/class-alerts.php:986
+#: includes/class-alerts.php:985
 msgid "Test message sent. Check your Slack channel or webhook receiver."
 msgstr ""
 
@@ -3451,8 +3486,8 @@ msgstr[1] ""
 #. translators: %d: number of reviews
 #: includes/class-review-watch.php:404
 #, php-format
-msgid "%d review with the Verified Google badge was not found on Google."
-msgid_plural "%d reviews with the Verified Google badge were not found on Google."
+msgid "%d review marked as a Google review was not found on Google."
+msgid_plural "%d reviews marked as Google reviews were not found on Google."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -3516,116 +3551,122 @@ msgstr ""
 msgid "Could not create temporary staging directory inside wp-content/uploads."
 msgstr ""
 
-#: includes/class-importer.php:74
+#: includes/class-importer.php:72
 msgid "Failed to move uploaded file into staging directory."
 msgstr ""
 
-#: includes/class-importer.php:81
+#: includes/class-importer.php:79
 msgid "No review rows could be detected in this file."
 msgstr ""
 
 #. translators: %d: number of parsed rows
-#: includes/class-importer.php:109
+#: includes/class-importer.php:107
 #, php-format
 msgid "Parsed %d rows. Confirm field mapping below and click Import."
 msgstr ""
 
-#: includes/class-importer.php:185
+#: includes/class-importer.php:221
 msgid "No staged import found or the preview expired. Please upload the file again."
 msgstr ""
 
-#: includes/class-importer.php:192
+#: includes/class-importer.php:228
 msgid "This import was replaced by a newer upload. Please upload the file again."
 msgstr ""
 
-#: includes/class-importer.php:198
+#: includes/class-importer.php:234
 msgid "Could not read rows from the staged import file."
 msgstr ""
 
 #. translators: 1: processed row count, 2: total row count
-#: includes/class-importer.php:231
+#: includes/class-importer.php:267
 #, php-format
 msgid "Processed %1$d of %2$d rows so far. Continue the import to process the rest."
 msgstr ""
 
 #. translators: 1: inserted count, 2: updated count, 3: skipped count
-#: includes/class-importer.php:245
+#: includes/class-importer.php:281
 #, php-format
 msgid "Bulk import finished: %1$d imported, %2$d updated, %3$d duplicates/skipped."
 msgstr ""
 
 #. translators: %d: count of rows with unparseable dates
-#: includes/class-importer.php:254
+#: includes/class-importer.php:290
 #, php-format
 msgid "(%d row(s) had unrecognized date formats and defaulted to the current time.)"
 msgstr ""
 
 #. translators: %d: count of rows skipped for a missing or unreadable rating
-#: includes/class-importer.php:263
+#: includes/class-importer.php:299
 #, php-format
 msgid "%d row(s) skipped because the rating was missing or unreadable."
 msgstr ""
 
 #. translators: 1: column name from the request, 2: field name
-#: includes/class-importer.php:299
+#: includes/class-importer.php:335
 #, php-format
 msgid "Column \"%1$s\" chosen for %2$s is not in the file and was ignored."
 msgstr ""
 
-#: includes/class-renderer.php:103
+#: includes/class-renderer.php:107
 msgid "Previous reviews"
 msgstr ""
 
-#: includes/class-renderer.php:104
+#: includes/class-renderer.php:108
 msgid "Customer reviews"
 msgstr ""
 
-#: includes/class-renderer.php:107
+#: includes/class-renderer.php:111
 msgid "Next reviews"
 msgstr ""
 
-#: includes/class-renderer.php:112
+#: includes/class-renderer.php:116
 msgid "Choose which reviews to show"
 msgstr ""
 
 #. translators: 1: first review number, 2: last review number.
-#: includes/class-renderer.php:112
+#: includes/class-renderer.php:116
 #, php-format
 msgid "Show reviews %1$d to %2$d"
 msgstr ""
 
 #. translators: 1: first review number, 2: last review number, 3: number of reviews.
-#: includes/class-renderer.php:113
+#: includes/class-renderer.php:117
 #, php-format
 msgid "Reviews %1$d to %2$d of %3$d"
 msgstr ""
 
-#: includes/class-renderer.php:149 includes/class-display.php:192
+#: includes/class-renderer.php:153 includes/class-display.php:192
 msgid "Load More Reviews"
 msgstr ""
 
-#: includes/class-renderer.php:238 includes/class-admin.php:194
+#. translators: %s: the name "Google Maps" (never translated)
+#: includes/class-renderer.php:216
+#, php-format
+msgid "View on %s"
+msgstr ""
+
+#: includes/class-renderer.php:289 includes/class-admin.php:194
 msgid "Reviews"
 msgstr ""
 
-#: includes/class-renderer.php:244
+#: includes/class-renderer.php:295
 msgid "Verified Google Reviews"
 msgstr ""
 
-#: includes/class-renderer.php:246
+#: includes/class-renderer.php:297
 msgid "Close reviews"
 msgstr ""
 
-#: includes/class-renderer.php:250
+#: includes/class-renderer.php:301
 msgid "No reviews available yet."
 msgstr ""
 
-#: includes/class-renderer.php:259
+#: includes/class-renderer.php:311
 msgid "Write a Review on Google"
 msgstr ""
 
 #. translators: %s: formatted review count
-#: includes/class-renderer.php:339
+#: includes/class-renderer.php:391
 #, php-format
 msgid "Based on %s review"
 msgid_plural "Based on %s reviews"
@@ -3633,7 +3674,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: review count
-#: includes/class-renderer.php:371
+#: includes/class-renderer.php:424
 #, php-format
 msgid "(%s Google review)"
 msgid_plural "(%s Google reviews)"
@@ -3641,150 +3682,150 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: percentage of reviews
-#: includes/class-renderer.php:421
+#: includes/class-renderer.php:474
 #, php-format
 msgid "%d%%"
 msgstr ""
 
 #. translators: %s: number of reviews stored on this site
-#: includes/class-renderer.php:428
+#: includes/class-renderer.php:481
 #, php-format
 msgid "Based on the %s review shown on this site."
 msgid_plural "Based on the %s reviews shown on this site."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-renderer.php:482 includes/class-display.php:61
+#: includes/class-renderer.php:527 includes/class-display.php:61
 msgid "today"
 msgstr ""
 
-#: includes/class-renderer.php:485 includes/class-display.php:62
+#: includes/class-renderer.php:530 includes/class-display.php:62
 msgid "a day ago"
 msgstr ""
 
 #. translators: %d: number of days.
-#: includes/class-renderer.php:489
+#: includes/class-renderer.php:534
 #, php-format
 msgid "%d day ago"
 msgid_plural "%d days ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-renderer.php:492 includes/class-display.php:63
+#: includes/class-renderer.php:537 includes/class-display.php:63
 msgid "a week ago"
 msgstr ""
 
 #. translators: %d: number of weeks.
-#: includes/class-renderer.php:497
+#: includes/class-renderer.php:542
 #, php-format
 msgid "%d week ago"
 msgid_plural "%d weeks ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-renderer.php:500 includes/class-display.php:64
+#: includes/class-renderer.php:545 includes/class-display.php:64
 msgid "a month ago"
 msgstr ""
 
 #. translators: %d: number of months.
-#: includes/class-renderer.php:505
+#: includes/class-renderer.php:550
 #, php-format
 msgid "%d month ago"
 msgid_plural "%d months ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-renderer.php:508 includes/class-display.php:65
+#: includes/class-renderer.php:553 includes/class-display.php:65
 msgid "a year ago"
 msgstr ""
 
 #. translators: %d: number of years.
-#: includes/class-renderer.php:512
+#: includes/class-renderer.php:557
 #, php-format
 msgid "%d year ago"
 msgid_plural "%d years ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-renderer.php:640
+#: includes/class-renderer.php:695
 msgid "View this review on Google (opens in a new tab)"
 msgstr ""
 
-#: includes/class-renderer.php:641
+#: includes/class-renderer.php:696
 msgid "View this review on Google"
 msgstr ""
 
-#: includes/class-renderer.php:647
+#: includes/class-renderer.php:702
 msgid "Verified Google review"
 msgstr ""
 
-#: includes/class-renderer.php:648
+#: includes/class-renderer.php:703
 msgid "Verified Google Review"
 msgstr ""
 
 #. translators: %s: star rating out of 5, for example 4.6
-#: includes/class-renderer.php:737
+#: includes/class-renderer.php:792
 #, php-format
 msgid "%s out of 5 stars"
 msgstr ""
 
 #. translators: %d: minimum star rating
-#: includes/class-renderer.php:820
+#: includes/class-renderer.php:875
 #, php-format
 msgid "minimum rating %d stars"
 msgstr ""
 
 #. translators: %s: keyword
-#: includes/class-renderer.php:824
+#: includes/class-renderer.php:879
 #, php-format
 msgid "keyword \"%s\""
 msgstr ""
 
-#: includes/class-renderer.php:827
+#: includes/class-renderer.php:882
 msgid "hide reviews with no text"
 msgstr ""
 
 #. translators: %d: number of characters
-#: includes/class-renderer.php:831
+#: includes/class-renderer.php:886
 #, php-format
 msgid "hide reviews shorter than %d characters"
 msgstr ""
 
-#: includes/class-renderer.php:834
+#: includes/class-renderer.php:889
 msgid "hidden words"
 msgstr ""
 
-#: includes/class-renderer.php:837
+#: includes/class-renderer.php:892
 msgid "hidden reviewers"
 msgstr ""
 
-#: includes/class-renderer.php:840
+#: includes/class-renderer.php:895
 msgid "No reviews to show yet. Visitors see nothing here until reviews are added."
 msgstr ""
 
 #. translators: %s: list of filters
-#: includes/class-renderer.php:842
+#: includes/class-renderer.php:897
 #, php-format
 msgid "No reviews match this widget, so visitors see nothing here. Filters in use: %s."
 msgstr ""
 
-#: includes/class-renderer.php:851
+#: includes/class-renderer.php:906
 msgid "Only editors see this:"
 msgstr ""
 
-#: includes/class-renderer.php:898
+#: includes/class-renderer.php:953
 msgid "No text"
 msgstr ""
 
-#: includes/class-renderer.php:903
+#: includes/class-renderer.php:958
 msgid "Too short"
 msgstr ""
 
-#: includes/class-renderer.php:908
+#: includes/class-renderer.php:963
 msgid "Hidden word"
 msgstr ""
 
-#: includes/class-renderer.php:915
+#: includes/class-renderer.php:970
 msgid "Hidden reviewer"
 msgstr ""
 
@@ -3836,123 +3877,123 @@ msgstr ""
 msgid "Global default"
 msgstr ""
 
-#: includes/class-elementor-widget.php:374
+#: includes/class-elementor-widget.php:401
 msgid "Appearance"
 msgstr ""
 
-#: includes/class-elementor-widget.php:397
+#: includes/class-elementor-widget.php:424
 msgid "Star Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:405
+#: includes/class-elementor-widget.php:432
 msgid "Button / Accent Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:413
+#: includes/class-elementor-widget.php:440
 msgid "Card Background"
 msgstr ""
 
-#: includes/class-elementor-widget.php:421
+#: includes/class-elementor-widget.php:448
 msgid "Card Border Radius (px)"
 msgstr ""
 
-#: includes/class-elementor-widget.php:434
+#: includes/class-elementor-widget.php:461
 msgid "Block"
 msgstr ""
 
-#: includes/class-elementor-widget.php:453 includes/class-elementor-widget.php:528 includes/class-elementor-widget.php:858 includes/class-elementor-widget.php:892 includes/class-elementor-widget.php:1058 includes/class-elementor-widget.php:1183
+#: includes/class-elementor-widget.php:480 includes/class-elementor-widget.php:555 includes/class-elementor-widget.php:885 includes/class-elementor-widget.php:919 includes/class-elementor-widget.php:1085 includes/class-elementor-widget.php:1210
 msgid "Padding"
 msgstr ""
 
-#: includes/class-elementor-widget.php:475 includes/class-elementor-widget.php:620 includes/class-elementor-widget.php:845 includes/class-elementor-widget.php:905 includes/class-elementor-widget.php:1045 includes/class-elementor-widget.php:1170
+#: includes/class-elementor-widget.php:502 includes/class-elementor-widget.php:647 includes/class-elementor-widget.php:872 includes/class-elementor-widget.php:932 includes/class-elementor-widget.php:1072 includes/class-elementor-widget.php:1197
 msgid "Border Radius"
 msgstr ""
 
-#: includes/class-elementor-widget.php:499
+#: includes/class-elementor-widget.php:526
 msgid "Cards"
 msgstr ""
 
-#: includes/class-elementor-widget.php:508
+#: includes/class-elementor-widget.php:535
 msgid "Gap Between Cards"
 msgstr ""
 
-#: includes/class-elementor-widget.php:543 includes/class-elementor-widget.php:973
+#: includes/class-elementor-widget.php:570 includes/class-elementor-widget.php:1000
 msgid "Normal"
 msgstr ""
 
-#: includes/class-elementor-widget.php:580 includes/class-elementor-widget.php:1007
+#: includes/class-elementor-widget.php:607 includes/class-elementor-widget.php:1034
 msgid "Hover"
 msgstr ""
 
-#: includes/class-elementor-widget.php:653 includes/class-elementor-widget.php:685 includes/class-elementor-widget.php:729 includes/class-elementor-widget.php:821 includes/class-elementor-widget.php:981 includes/class-elementor-widget.php:1015
+#: includes/class-elementor-widget.php:680 includes/class-elementor-widget.php:712 includes/class-elementor-widget.php:756 includes/class-elementor-widget.php:848 includes/class-elementor-widget.php:1008 includes/class-elementor-widget.php:1042
 msgid "Text Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:697
+#: includes/class-elementor-widget.php:724
 msgid "Read More Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:752
+#: includes/class-elementor-widget.php:779
 msgid "Star Size"
 msgstr ""
 
-#: includes/class-elementor-widget.php:772
+#: includes/class-elementor-widget.php:799
 msgid "Gap Between Stars"
 msgstr ""
 
-#: includes/class-elementor-widget.php:833
+#: includes/class-elementor-widget.php:860
 msgid "Label Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:873
+#: includes/class-elementor-widget.php:900
 msgid "Summary Bar"
 msgstr ""
 
-#: includes/class-elementor-widget.php:927
+#: includes/class-elementor-widget.php:954
 msgid "Score Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:939
+#: includes/class-elementor-widget.php:966
 msgid "Total Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:953
+#: includes/class-elementor-widget.php:980
 msgid "Buttons"
 msgstr ""
 
-#: includes/class-elementor-widget.php:994 includes/class-elementor-widget.php:1029 includes/class-elementor-widget.php:1094
+#: includes/class-elementor-widget.php:1021 includes/class-elementor-widget.php:1056 includes/class-elementor-widget.php:1121
 msgid "Background Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:1073
+#: includes/class-elementor-widget.php:1100
 msgid "Carousel Arrows"
 msgstr ""
 
-#: includes/class-elementor-widget.php:1082
+#: includes/class-elementor-widget.php:1109
 msgid "Icon Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:1106
+#: includes/class-elementor-widget.php:1133
 msgid "Arrow Size"
 msgstr ""
 
-#: includes/class-elementor-widget.php:1125
+#: includes/class-elementor-widget.php:1152
 msgid "Hover Icon Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:1137
+#: includes/class-elementor-widget.php:1164
 msgid "Hover Background Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:1151
+#: includes/class-elementor-widget.php:1178
 msgid "Compact Badge"
 msgstr ""
 
-#: includes/class-elementor-widget.php:1196
+#: includes/class-elementor-widget.php:1223
 msgid "Title Color"
 msgstr ""
 
-#: includes/class-elementor-widget.php:1208
+#: includes/class-elementor-widget.php:1235
 msgid "Count Color"
 msgstr ""
 
@@ -4150,6 +4191,7 @@ msgstr ""
 msgid "missing"
 msgstr ""
 
+#. translators: %s: business name, filled in by admin.js
 #: includes/class-admin.php:171
 #, php-format
 msgid "Select and sync %s"
@@ -4428,11 +4470,11 @@ msgid "Review hidden from frontend and public REST API."
 msgstr ""
 
 #: includes/class-admin.php:943
-msgid "Review marked as a real Google review (Verified Google badge on)."
+msgid "Review marked as a real Google review."
 msgstr ""
 
 #: includes/class-admin.php:943
-msgid "Verified Google badge removed from this review."
+msgid "Review is no longer marked as a Google review."
 msgstr ""
 
 #: includes/class-admin.php:957
@@ -4547,24 +4589,24 @@ msgstr ""
 msgid "Hi {name},\n\nThank you for supporting {business}! If you had a great experience, we would love a quick Google review:\n\n{link}\n\nThank you!"
 msgstr ""
 
-#: includes/class-options.php:337
+#: includes/class-options.php:341
 msgid "The saved ID is Google's internal ID (0x...), not a Place ID. Replace it with a ChIJ ID from the official Place ID Finder."
 msgstr ""
 
-#: includes/class-options.php:346 includes/class-options.php:365
+#: includes/class-options.php:350 includes/class-options.php:369
 msgid "business name"
 msgstr ""
 
-#: includes/class-options.php:347 includes/class-options.php:368
+#: includes/class-options.php:351 includes/class-options.php:372
 msgid "Place ID or review link"
 msgstr ""
 
-#: includes/class-options.php:373
+#: includes/class-options.php:377
 msgid "Some details are saved but the connection is not finished."
 msgstr ""
 
 #. translators: 1: original slug, 2: new slug.
-#: includes/class-options.php:710
+#: includes/class-options.php:718
 #, php-format
 msgid "The slug %1$s was already used by a page, so it was changed to %2$s."
 msgstr ""

@@ -352,6 +352,33 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 				),
 			)
 		);
+		// Rating box alignment: text left with the button right, or both in the middle; empty follows the Design tab.
+		$this->add_control(
+			'bar_align',
+			array(
+				'label'     => __( 'Rating box alignment', 'gimmefive' ),
+				'type'      => Controls_Manager::SELECT,
+				'default'   => '',
+				'options'   => array(
+					''       => __( 'Use Global Design Default', 'gimmefive' ),
+					'split'  => __( 'Text left, button right', 'gimmefive' ),
+					'center' => __( 'All centered', 'gimmefive' ),
+				),
+				'condition' => array(
+					'layout!' => 'badge',
+				),
+			)
+		);
+		// "View on Google Maps" link under the reviews; empty follows the Design tab.
+		$this->add_control(
+			'maps_link',
+			array(
+				'label'   => __( 'Show "View on Google Maps"', 'gimmefive' ),
+				'type'    => Controls_Manager::SELECT,
+				'default' => '',
+				'options' => $inherit_options,
+			)
+		);
 		// Mark the keyword inside the review text; only useful when a keyword filter is set.
 		$this->add_control(
 			'highlight',
@@ -1250,7 +1277,7 @@ class GimmeFive_Elementor_Widget extends Widget_Base {
 		}
 
 		// Filters, pinning and dots: only passed on when set, so empty values follow the Design tab.
-		foreach ( array( 'hide_empty', 'min_length', 'pinned_first', 'dots', 'breakdown', 'highlight' ) as $opt_key ) {
+		foreach ( array( 'hide_empty', 'min_length', 'pinned_first', 'dots', 'breakdown', 'bar_align', 'maps_link', 'highlight' ) as $opt_key ) {
 			if ( isset( $s[ $opt_key ] ) && '' !== (string) $s[ $opt_key ] ) {
 				$atts[ $opt_key ] = (string) $s[ $opt_key ];
 			}

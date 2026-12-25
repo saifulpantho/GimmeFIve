@@ -1,13 +1,13 @@
 <?php
 /**
- * Plugin Name:       GimmeFive: Google Reviews, Alerts & QR Invites
- * Plugin URI:        https://profiles.wordpress.org/saifulpantho/
- * Description:       Lightweight, zero-bloat Google Reviews sync via SerpApi, Google Places API, or optional Brownie AI bridge, with local avatar caching, CSV/JSON import & export, negative review email alerts, JSON-LD schema, and QR/gateway invites.
- * Version:           1.8.6
+ * Plugin Name:       GimmeFive – Reviews from Google
+ * Plugin URI:        https://github.com/saifulpantho/GimmeFIve
+ * Description:       Show your reviews from Google, get alerts about bad ones, and invite more with QR codes. Syncs through SerpApi, the Google Places API or the optional Brownie AI plugin, with CSV/JSON import and export.
+ * Version:           1.9.2
  * Requires at least: 6.2
  * Requires PHP:      8.0
  * Author:            Saiful Pantho
- * Author URI:        https://profiles.wordpress.org/saifulpantho/
+ * Author URI:        https://github.com/saifulpantho
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       gimmefive
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GIMMEFIVE_VERSION', '1.8.6' );
+define( 'GIMMEFIVE_VERSION', '1.9.2' );
 define( 'GIMMEFIVE_PLUGIN_FILE', __FILE__ );
 define( 'GIMMEFIVE_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GIMMEFIVE_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

@@ -78,6 +78,10 @@ class GimmeFive_Renderer {
 				'gf-layout-' . $args['layout'],
 				$args['card_shadow'] ? 'gf-has-shadow' : 'gf-no-shadow',
 			);
+		// This class puts the rating box contents in the middle; the stylesheet does the rest, also with a theme's own templates.
+		if ( 'center' === $args['bar_align'] ) {
+			$classes[] = 'gf-bar-center';
+		}
 		// Owner class(es) let one page style this widget differently; they are already cleaned.
 		if ( '' !== (string) ( $args['extra_class'] ?? '' ) ) {
 			$classes[] = (string) $args['extra_class'];
@@ -151,9 +155,66 @@ class GimmeFive_Renderer {
 					</div>
 				<?php endif; ?>
 			<?php endif; ?>
+			<?php // Link to the business on Google Maps; it is also the credit Google asks for wherever its reviews are shown. ?>
+			<?php echo $args['maps_link'] && self::has_google_reviews( $reviews ) ? self::maps_credit_html( self::maps_page_url( $summary ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 		</div>
 		<?php
 		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Tell whether any of these reviews came from Google: synced, marked as a Google review, or carrying a Google link.
+	 *
+	 * @param array<int, array<string, mixed>> $reviews Review DTO list.
+	 */
+	public static function has_google_reviews( array $reviews ): bool {
+		foreach ( $reviews as $review ) {
+			if ( ! empty( $review['verified_google'] ) || ! empty( $review['review_url'] ) || in_array( (string) ( $review['source'] ?? '' ), array( 'places_api', 'serpapi' ), true ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Address of the business on Google Maps. A sync can save Google's review search address instead (search.google.com),
+	 * so that one is turned into the matching Google Maps address.
+	 *
+	 * @param array<string, mixed> $summary Place summary stats.
+	 */
+	public static function maps_page_url( array $summary ): string {
+		$url   = trim( (string) ( $summary['google_maps_uri'] ?? '' ) );
+		$parts = '' !== $url ? wp_parse_url( $url ) : array();
+		if ( ! is_array( $parts ) || 'search.google.com' !== strtolower( (string) ( $parts['host'] ?? '' ) ) ) {
+			return $url;
+		}
+		parse_str( (string) ( $parts['query'] ?? '' ), $query );
+		$place_id = is_string( $query['placeid'] ?? null ) ? $query['placeid'] : '';
+		if ( '' === $place_id ) {
+			return $url;
+		}
+		// Google opens the place by its ID; the name is only the text it falls back to.
+		$name = trim( (string) ( $summary['place_name'] ?? '' ) );
+		return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( '' !== $name ? $name : 'Google' ) . '&query_place_id=' . rawurlencode( $place_id );
+	}
+
+	/**
+	 * The "View on Google Maps" link under the reviews, which is also the credit Google asks for. Google wants its name as it is, so the name is never translated.
+	 *
+	 * @param string $url The business's Google Maps link; without one only the name is shown.
+	 */
+	public static function maps_credit_html( string $url = '' ): string {
+		$name = '<span translate="no" class="notranslate">Google Maps</span>';
+		$href = '' !== $url ? esc_url( $url ) : '';
+		if ( '' === $href ) {
+			return '<p class="gf-maps-credit">' . $name . '</p>';
+		}
+		return sprintf(
+			'<p class="gf-maps-credit"><a class="gf-maps-link" href="%s" target="_blank" rel="noopener noreferrer">%s</a></p>',
+			$href,
+			/* translators: %s: the name "Google Maps" (never translated) */
+			sprintf( esc_html__( 'View on %s', 'gimmefive' ), $name )
+		);
 	}
 
 	/**
@@ -200,18 +261,8 @@ class GimmeFive_Renderer {
 			),
 			$design
 		);
-		// Show the drawer heading only when the badge is not hidden and the drawer has reviews that can carry it (or the mode is 'all').
-		$verified_mode = (string) ( $design['verified_badge_mode'] ?? 'flagged' );
-		$has_verified  = count(
-			array_filter(
-				$reviews,
-				static function ( array $r ): bool {
-					// Count reviews flagged as real Google reviews.
-					return ! empty( $r['verified_google'] );
-				}
-			)
-		) > 0;
-		$show_heading  = 'hide' !== $verified_mode && ( 'all' === $verified_mode || $has_verified );
+		// Show the drawer heading only when at least one review in the drawer shows the badge.
+		$show_heading  = count( array_filter( $reviews, array( __CLASS__, 'show_verified_badge' ) ) ) > 0;
 		// The stack order is a setting, so the badge can sit above or below chat and cookie widgets.
 		$z_index       = max( 1, min( 2147483647, absint( $design['floating_z_index'] ?? 9990 ) ) );
 		$vars          = self::build_css_vars( $args ) . sprintf( '--gf-float-bottom:%dpx;--gf-float-z:%d;', $bottom_offset, $z_index );
@@ -252,6 +303,7 @@ class GimmeFive_Renderer {
 						<?php echo self::render_cards_html( $reviews, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php endif; ?>
 				</div>
+				<?php echo $args['maps_link'] && self::has_google_reviews( $reviews ) ? self::maps_credit_html( self::maps_page_url( $summary ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<?php $write_url = GimmeFive_Options::get_google_write_review_url(); ?>
 				<?php if ( '' !== $write_url ) : ?>
 					<div class="gf-floating-drawer-foot">
@@ -338,6 +390,7 @@ class GimmeFive_Renderer {
 			/* translators: %s: formatted review count */
 			'count_text'       => sprintf( _n( 'Based on %s review', 'Based on %s reviews', $count, 'gimmefive' ), number_format_i18n( $count ) ),
 			'link_url'         => $maps_url,
+			'credit_html'      => $count > 0 && ! empty( $args['maps_link'] ) ? self::maps_credit_html( self::maps_page_url( $summary ) ) : '',
 		);
 
 		/**
@@ -434,25 +487,17 @@ class GimmeFive_Renderer {
 	}
 
 	/**
-	 * Decide whether one review shows the Verified Google badge, from the site-wide mode and the review's own flag.
+	 * Decide whether one review shows the Verified Google badge: only a review with a link to its Google page does, so visitors can always check it.
 	 *
 	 * @param array<string, mixed> $review Review DTO from format_review.
 	 */
 	public static function show_verified_badge( array $review ): bool {
-		// Read the site-wide badge mode; an unknown value behaves like 'flagged'.
+		// 'hide' switches the badge off for the whole site; every other saved value follows the link rule.
 		$design = GimmeFive_Options::get_group( GimmeFive_Options::OPT_DESIGN );
-		$mode   = (string) ( $design['verified_badge_mode'] ?? 'flagged' );
-
-		// 'all' shows the badge on every review.
-		if ( 'all' === $mode ) {
-			return true;
-		}
-		// 'hide' never shows it.
-		if ( 'hide' === $mode ) {
+		if ( 'hide' === (string) ( $design['verified_badge_mode'] ?? 'flagged' ) ) {
 			return false;
 		}
-		// 'flagged' (default) shows it only when the review is marked as a real Google review.
-		return (bool) ( $review['verified_google'] ?? false );
+		return '' !== GimmeFive_Repository::sanitize_review_url( (string) ( $review['review_url'] ?? '' ) );
 	}
 
 	/**
@@ -564,6 +609,12 @@ class GimmeFive_Renderer {
 		// A unique id ties the Read more button to the full text for screen readers.
 		$full_id = 'gf-rt-' . (int) ( $review['id'] ?? 0 ) . '-' . ( ++self::$card_counter );
 
+		// The owner's reply is folded behind Read more too, so it cannot make one card much taller than the others.
+		// With a limit of 0 (always show the full text) nothing is folded.
+		$reply_folded = '' !== $reply && $limit > 0;
+		$reply_id     = $full_id . '-reply';
+		$more_ids     = trim( ( $is_long ? $full_id : '' ) . ' ' . ( $reply_folded ? $reply_id : '' ) );
+
 		// Guessed dates stay relative, and the chosen mode decides whether a date shows at all.
 		$date_mode      = (string) ( $args['date_display'] ?? 'google' );
 		$date_approx    = ! empty( $review['date_approx'] );
@@ -583,6 +634,10 @@ class GimmeFive_Renderer {
 			'short'       => $short,
 			'is_long'     => $is_long,
 			'full_id'     => $full_id,
+			'has_more'    => $is_long || $reply_folded,
+			'more_ids'    => $more_ids,
+			'reply_folded' => $reply_folded,
+			'reply_id'    => $reply_id,
 			'reply'       => $reply,
 			'date_text'   => $formatted_date,
 			'pinned'      => ! empty( $review['pinned'] ),
@@ -1012,6 +1067,13 @@ class GimmeFive_Renderer {
 		$dots         = self::inherit_bool( $atts['dots'] ?? '', ! isset( $design['carousel_dots'] ) || ! empty( $design['carousel_dots'] ) );
 		// Rating breakdown bars under the summary bar: an empty value uses the Design tab setting.
 		$breakdown    = self::inherit_bool( $atts['breakdown'] ?? '', ! empty( $design['show_breakdown'] ) );
+		// Rating box alignment: an empty or unknown value uses the Design tab setting.
+		$bar_align    = sanitize_key( (string) ( $atts['bar_align'] ?? '' ) );
+		if ( ! in_array( $bar_align, array( 'split', 'center' ), true ) ) {
+			$bar_align = 'center' === (string) ( $design['bar_align'] ?? 'split' ) ? 'center' : 'split';
+		}
+		// "View on Google Maps" link: an empty value uses the Design tab setting, which is on until the owner turns it off.
+		$maps_link    = self::inherit_bool( $atts['maps_link'] ?? '', ! isset( $design['show_maps_link'] ) || ! empty( $design['show_maps_link'] ) );
 		// Marking the keyword in review text is off unless the widget turns it on.
 		$highlight    = self::inherit_bool( $atts['highlight'] ?? '', false );
 
@@ -1040,6 +1102,8 @@ class GimmeFive_Renderer {
 			'pinned_first'  => $pinned_first,
 			'dots'          => $dots,
 			'breakdown'     => $breakdown,
+			'bar_align'     => $bar_align,
+			'maps_link'     => $maps_link,
 			'highlight'     => $highlight,
 			'bg_color'      => sanitize_hex_color( (string) ( $atts['bg_color'] ?? $design['bg_color'] ?? '#ffffff' ) ) ?: '#ffffff',
 			'card_bg_color' => sanitize_hex_color( (string) ( $atts['card_bg_color'] ?? $design['card_bg_color'] ?? '#f9fafb' ) ) ?: '#f9fafb',

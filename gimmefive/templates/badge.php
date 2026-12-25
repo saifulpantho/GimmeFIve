@@ -28,6 +28,8 @@ defined( 'ABSPATH' ) || exit;
 						<span class="gf-badge-count"><?php echo esc_html( $gf['count_text'] ); ?></span>
 					<?php endif; ?>
 				</div>
+				<?php // "View on Google Maps" link, right below the stars (empty when it is switched off). ?>
+				<?php echo $gf['credit_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</div>
 		</div>
 		<?php // Button to the Google listing (or the review form when no listing link is saved). ?>

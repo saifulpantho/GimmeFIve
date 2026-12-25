@@ -233,6 +233,10 @@ class GimmeFive_Display {
 				'dots'          => '',
 				// Rating breakdown bars under the summary bar, and marking the keyword in review text.
 				'breakdown'     => '',
+				// Rating box alignment: split or center; empty uses the Design tab setting.
+				'bar_align'     => '',
+				// "View on Google Maps" link: 1 or 0; empty uses the Design tab setting.
+				'maps_link'     => '',
 				'highlight'     => '',
 			),
 			is_array( $atts ) ? $atts : array(),
@@ -659,6 +663,16 @@ class GimmeFive_Display {
 					),
 					// Rating breakdown bars and keyword marking ('' = default, '1' = yes, '0' = no).
 					'breakdown'     => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					// "View on Google Maps" link ('' = default, '1' = show, '0' = hide).
+					'maps_link'     => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					// Rating box alignment ('' = default, 'split' or 'center').
+					'bar_align'     => array(
 						'type'    => 'string',
 						'default' => '',
 					),

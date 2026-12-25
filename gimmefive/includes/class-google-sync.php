@@ -1239,7 +1239,8 @@ class GimmeFive_Google_Sync {
 		}
 
 		// Sites may extend the allowed base domains with the gimmefive_avatar_hosts filter.
-		$allowed = apply_filters( 'gimmefive_avatar_hosts', array( 'googleusercontent.com', 'ggpht.com' ) );
+		// Nothing is loaded from these hosts: they are the only places a reviewer photo may be downloaded from.
+		$allowed = apply_filters( 'gimmefive_avatar_hosts', array( 'googleusercontent.com', 'ggpht.com' ) ); // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent
 		if ( ! is_array( $allowed ) ) {
 			return false;
 		}

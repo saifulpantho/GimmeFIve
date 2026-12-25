@@ -66,11 +66,9 @@ class GimmeFive_Importer {
 		// Random token names the staged file and keys its progress cursor, so later batches can find both.
 		$token     = wp_generate_password( 24, false, false );
 		$dest_file = trailingslashit( $tmp_dir ) . sprintf( 'import-%d-%s.%s', get_current_user_id(), $token, $ext );
-		$src_path  = (string) $file['tmp_name'];
 
-		// Only a genuine HTTP upload may be moved; there is no copy() fallback.
-		$moved = is_uploaded_file( $src_path ) && @move_uploaded_file( $src_path, $dest_file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-		if ( ! $moved || ! file_exists( $dest_file ) ) {
+		// WordPress moves the file (it accepts only a genuine HTTP upload); there is no copy() fallback.
+		if ( ! self::move_upload( $file, $dest_file ) || ! file_exists( $dest_file ) ) {
 			$empty['message'] = __( 'Failed to move uploaded file into staging directory.', 'gimmefive' );
 			return $empty;
 		}
@@ -114,6 +112,44 @@ class GimmeFive_Importer {
 			'total_rows' => $total,
 			'auto_map'   => $auto_map,
 		);
+	}
+
+	/**
+	 * Let WordPress move the uploaded file to its place in the locked staging folder; returns true when it landed exactly there.
+	 *
+	 * @param array<string, mixed> $file      Entry from $_FILES.
+	 * @param string               $dest_file Full path the file must end up at.
+	 */
+	private static function move_upload( array $file, string $dest_file ): bool {
+		// WordPress keeps its upload function in an admin file that is not always loaded.
+		if ( ! function_exists( 'wp_handle_upload' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		// Send this one upload to the staging folder instead of the monthly media folder.
+		$to_staging = static function ( array $dirs ) use ( $dest_file ): array {
+			$dirs['path']   = dirname( $dest_file );
+			$dirs['subdir'] = '';
+			$dirs['url']    = $dirs['baseurl'];
+			return $dirs;
+		};
+
+		add_filter( 'upload_dir', $to_staging );
+		$moved = wp_handle_upload(
+			$file,
+			array(
+				'test_form'                => false,
+				// The caller already allows only .csv and .json; WordPress has no JSON type and would refuse those files.
+				'test_type'                => false,
+				// Keep the token name, never the visitor's own file name.
+				'unique_filename_callback' => static function () use ( $dest_file ): string {
+					return basename( $dest_file );
+				},
+			)
+		);
+		remove_filter( 'upload_dir', $to_staging );
+
+		return empty( $moved['error'] ) && wp_normalize_path( (string) ( $moved['file'] ?? '' ) ) === wp_normalize_path( $dest_file );
 	}
 
 	/**
@@ -175,7 +211,7 @@ class GimmeFive_Importer {
 	 * @param array<string, string> $mapping         Target field => uploaded column key.
 	 * @param bool                  $default_visible Whether imported reviews start visible.
 	 * @param int                   $default_rating  Stars (1-5) for rows with an unreadable rating; 0 skips those rows.
-	 * @param bool                  $verified        Whether these reviews are real Google reviews (shows the Verified Google badge).
+	 * @param bool                  $verified        Whether these reviews are real Google reviews.
 	 * @param string                $expected_token  Staged file token the caller is continuing; empty accepts the current one.
 	 * @return array{success:bool, message:string, inserted:int, updated:int, skipped:int, processed:int, total:int, done:bool, next_offset:int}
 	 */
@@ -435,7 +471,7 @@ class GimmeFive_Importer {
 	 * @param bool                              $default_visible Whether imported reviews start visible.
 	 * @param int                               $default_rating  Fallback stars, or 0 to skip unreadable ratings.
 	 * @param string                            $place_id        Place ID stored on each review.
-	 * @param bool                              $verified        Verified Google badge flag.
+	 * @param bool                              $verified        Real Google review flag.
 	 * @return array{inserted:int, updated:int, skipped:int, bad_rating:int, unparsed_dates:int}
 	 */
 	private static function import_rows( array $rows, array $mapping, bool $default_visible, int $default_rating, string $place_id, bool $verified ): array {

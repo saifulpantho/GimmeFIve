@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 		<div class="gf-admin-brand">
 			<img class="gf-brand-icon" src="<?php echo esc_url( GIMMEFIVE_PLUGIN_URL . 'assets/images/logo.png' ); ?>" alt="" width="72" height="72" />
 			<div>
-				<h1><?php esc_html_e( 'GimmeFive: Google Reviews', 'gimmefive' ); ?></h1>
+				<h1><?php esc_html_e( 'GimmeFive – Reviews from Google', 'gimmefive' ); ?></h1>
 				<p class="gf-subtitle"><?php esc_html_e( 'Show your Google reviews, get alerts about bad ones, and invite more reviews.', 'gimmefive' ); ?></p>
 			</div>
 		</div>

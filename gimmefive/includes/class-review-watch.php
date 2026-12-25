@@ -401,7 +401,7 @@ class GimmeFive_Review_Watch {
 		}
 		if ( $counts['not_found'] > 0 ) {
 			/* translators: %d: number of reviews */
-			$parts[] = sprintf( _n( '%d review with the Verified Google badge was not found on Google.', '%d reviews with the Verified Google badge were not found on Google.', $counts['not_found'], 'gimmefive' ), $counts['not_found'] );
+			$parts[] = sprintf( _n( '%d review marked as a Google review was not found on Google.', '%d reviews marked as Google reviews were not found on Google.', $counts['not_found'], 'gimmefive' ), $counts['not_found'] );
 		}
 		if ( empty( $parts ) ) {
 			return;

@@ -173,7 +173,8 @@ class GimmeFive_Schema {
 		}
 
 		echo "\n<!-- GimmeFive Google Reviews Schema -->\n";
-		echo '<script type="application/ld+json">' . self::encode_json_ld( $schema ) . "</script>\n";
+		// The JSON is encoded so that no value can close the tag (see encode_json_ld); escaping it again would break it.
+		echo '<script type="application/ld+json">' . self::encode_json_ld( $schema ) . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	/**

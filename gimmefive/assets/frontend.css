@@ -16,7 +16,7 @@
 	box-sizing: border-box;
 }
 
-/* Summary Header Bar */
+/* Summary Header Bar (the rating box): text left and button right; they wrap onto two lines when there is no room */
 .gf-summary-bar {
 	display: flex;
 	flex-wrap: wrap;
@@ -35,6 +35,16 @@
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 8px;
+}
+
+/* Rating box alignment "All centered": text and button sit together in the middle */
+.gf-bar-center .gf-summary-bar {
+	justify-content: center;
+	column-gap: 18px;
+}
+
+.gf-bar-center .gf-summary-left {
+	justify-content: center;
 }
 
 .gf-summary-score {
@@ -127,6 +137,8 @@
 	scroll-snap-type: x mandatory;
 	scroll-behavior: smooth;
 	scrollbar-width: thin;
+	/* Snapping keeps the 2px side padding, so the cards sit the same distance from both arrows. */
+	scroll-padding-inline: 2px;
 	padding: 4px 2px 10px;
 	width: 100%;
 }
@@ -250,6 +262,27 @@
 	align-items: flex-start;
 	justify-content: space-between;
 	gap: 10px;
+}
+
+/* First line of a card: stars left, Google logo right, both on the same height */
+.gf-card-head > .gf-card-rating,
+.gf-card-head > .gf-card-rating ~ .gf-verified-badge {
+	align-self: center;
+}
+
+/* No extra text-line height around the stars, so they are level with the logo */
+.gf-card-head > .gf-card-rating {
+	display: flex;
+}
+
+/* Photo, name and date follow right under the review; spare height in a row of cards stays at the bottom of the card */
+.gf-card-foot {
+	padding-top: 4px;
+}
+
+/* The owner's reply stays closed until Read more is clicked, also when a theme changes how boxes are shown */
+.gf-owner-reply[hidden] {
+	display: none;
 }
 
 .gf-author-wrap {
@@ -559,13 +592,16 @@
 			align-items: flex-start;
 			padding: 12px 14px;
 		}
+		.gf-bar-center .gf-summary-bar {
+			align-items: center;
+		}
 		.gf-card {
 			padding: 14px;
 		}
 	}
 
 	@container (max-width: 340px) {
-		.gf-nav-btn {
+		.gf-wrap .gf-carousel-shell .gf-nav-btn {
 			display: none;
 		}
 		.gf-card-head {
@@ -592,7 +628,7 @@
 	.gf-track .gf-card {
 		flex: 0 0 100%;
 	}
-	.gf-nav-btn {
+	.gf-wrap .gf-carousel-shell .gf-nav-btn {
 		display: none;
 	}
 }
@@ -655,6 +691,48 @@
 	opacity: 0.75;
 }
 
+/* The "View on Google Maps" line under the reviews (it follows the widget's text color, so it stays readable on light and dark) */
+.gf-maps-credit {
+	margin: 12px 0 0;
+	color: var(--gf-text, #1f1f1f);
+	font-family: Roboto, Arial, sans-serif;
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 1.4;
+	text-align: center;
+	white-space: nowrap;
+}
+
+/* In the compact badge the link sits inside the box, right below the stars */
+.gf-badge-card .gf-maps-credit {
+	margin: 4px 0 0;
+	font-size: 13px;
+	text-align: start;
+}
+
+/* Hidden by the live preview while the box is unticked */
+.gf-maps-credit[hidden] {
+	display: none;
+}
+
+/* "View on Google Maps" keeps the text color; the line under it shows that it is a link, on any theme */
+.gf-maps-credit .gf-maps-link,
+.gf-maps-credit .gf-maps-link:is(:hover, :focus, :active, :visited) {
+	color: inherit;
+	font-weight: 400;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.gf-maps-credit .gf-maps-link:hover {
+	text-decoration-thickness: 2px;
+}
+
+/* The credit inside the floating drawer sits on its own line above the button */
+.gf-floating-drawer > .gf-maps-credit {
+	margin: 0;
+	padding: 8px 16px;
+}
+
 /* The keyword marked inside review text when highlighting is on */
 .gf-mark {
 	background: color-mix(in srgb, var(--gf-accent, #2563eb) 18%, transparent);
@@ -714,4 +792,118 @@
 .gf-verified-link:focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: 2px;
+}
+
+/* Carousel: the rating bar and the breakdown are as wide as the review cards, not as wide as the arrows.
+   54px = arrow (44) + gap (8) + track padding (2); the script puts in the real distance when the arrows have another size or are hidden. */
+.gf-layout-carousel:where(:not(.gf-bare)) .gf-summary-bar,
+.gf-layout-carousel:where(:not(.gf-bare)) .gf-breakdown {
+	margin-left: var(--gf-rail, 54px);
+	margin-right: var(--gf-rail, 54px);
+}
+
+/* Theme guard: many themes (Hello Elementor, Elementor's site-wide button settings) style every button on the site.
+   These rules keep GimmeFive's own small buttons looking the same on any theme. Bare markup is left alone.
+   The Design tab, Elementor's controls and custom CSS such as ".gf-wrap .gf-read-more" still win. */
+:is(.gf-wrap:where(:not(.gf-bare)), .gf-floating) :is(.gf-read-more, .gf-nav-btn, .gf-dot, .gf-load-more-btn, .gf-floating-pill, .gf-floating-close) {
+	min-width: 0;
+	min-height: 0;
+	box-shadow: none;
+	letter-spacing: normal;
+	text-decoration: none;
+	text-shadow: none;
+	text-transform: none;
+}
+
+/* Contents stay centred (small screens still hide the arrows with a stronger rule above) */
+:is(.gf-wrap:where(:not(.gf-bare)), .gf-floating) :is(.gf-nav-btn, .gf-dot, .gf-load-more-btn, .gf-floating-pill) {
+	display: inline-flex;
+}
+
+/* "Read more" stays a plain text link, also on hover and keyboard focus */
+:is(.gf-wrap:where(:not(.gf-bare)), .gf-floating) .gf-read-more {
+	padding: 4px 0 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	color: var(--gf-accent, #2563eb);
+	font-size: 0.85em;
+	font-weight: 600;
+}
+:is(.gf-wrap:where(:not(.gf-bare)), .gf-floating) .gf-read-more:is(:hover, :focus, :active) {
+	background: none;
+	border: 0;
+	color: var(--gf-accent, #2563eb);
+}
+
+/* Carousel arrows stay round */
+.gf-wrap:where(:not(.gf-bare)) .gf-nav-btn {
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid rgba(107, 114, 128, 0.25);
+	border-radius: 50%;
+	background: var(--gf-card-bg, #f9fafb);
+	color: var(--gf-text, #1f2937);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1;
+}
+.gf-wrap:where(:not(.gf-bare)) .gf-nav-btn:is(:hover, :focus, :active) {
+	border-color: var(--gf-accent, #2563eb);
+	background: var(--gf-card-bg, #f9fafb);
+	color: var(--gf-text, #1f2937);
+}
+.gf-wrap:where(:not(.gf-bare)) .gf-nav-btn:disabled {
+	border-color: rgba(107, 114, 128, 0.25);
+}
+
+/* Carousel dots show only the small dot, never a box around it */
+.gf-wrap:where(:not(.gf-bare)) .gf-dot,
+.gf-wrap:where(:not(.gf-bare)) .gf-dot:is(:hover, :focus, :active) {
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+}
+
+/* "Load More Reviews" keeps the accent colour */
+.gf-wrap:where(:not(.gf-bare)) .gf-load-more-btn {
+	padding: 10px 22px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--gf-accent, #2563eb);
+	color: var(--gf-btn-text, #ffffff);
+	font-size: 0.95em;
+	font-weight: 600;
+}
+.gf-wrap:where(:not(.gf-bare)) .gf-load-more-btn:is(:hover, :focus, :active) {
+	border: 0;
+	background: var(--gf-accent, #2563eb);
+	color: var(--gf-btn-text-hover, var(--gf-btn-text, #ffffff));
+}
+
+/* The floating widget's pill and its close button */
+.gf-floating .gf-floating-pill,
+.gf-floating .gf-floating-pill:is(:hover, :focus, :active) {
+	padding: 10px 16px;
+	border: 1px solid rgba(107, 114, 128, 0.25);
+	border-radius: 999px;
+	background: var(--gf-card-bg, #ffffff);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+	color: var(--gf-text, #1f2937);
+	font-size: 14px;
+	font-weight: 600;
+}
+.gf-floating .gf-floating-close,
+.gf-floating .gf-floating-close:is(:hover, :focus, :active) {
+	padding: 1px 6px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
 }
