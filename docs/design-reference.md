@@ -58,20 +58,13 @@ Grid and list layouts:
   <div class="gf-items">
     <article class="gf-card">                        <!-- pinned reviews also get gf-card-pinned -->
       <header class="gf-card-head">
-        <div class="gf-author-wrap">
-          <img class="gf-avatar" …>                 <!-- or <span class="gf-avatar-fallback">A</span> -->
-          <div>
-            <div class="gf-author-name">Alex Smith</div>
-            <time class="gf-review-date" datetime="2026-10-02">2 months ago</time>
-          </div>
+        <div class="gf-card-rating">
+          <span class="gf-stars" role="img" aria-label="5 out of 5 stars" data-rating="5" data-score="5">
+            <svg class="gf-star gf-star-on">…</svg> … <svg class="gf-star gf-star-off">…</svg>
+          </span>
         </div>
-        <span class="gf-verified-badge">…Google G…</span>
+        <a class="gf-verified-badge gf-verified-link" href="…">…Google G…</a>   <!-- only when the review has a Google link -->
       </header>
-      <div class="gf-card-rating">
-        <span class="gf-stars" role="img" aria-label="5 out of 5 stars" data-rating="5" data-score="5">
-          <svg class="gf-star gf-star-on">…</svg> … <svg class="gf-star gf-star-off">…</svg>
-        </span>
-      </div>
       <div class="gf-card-body">
         <p class="gf-review-text">Full text when it is short.</p>
         <!-- long text instead prints: -->
@@ -79,7 +72,16 @@ Grid and list layouts:
         <p class="gf-review-text gf-text-full" hidden>Full text</p>
         <button class="gf-read-more" aria-expanded="false" aria-controls="…">Read more</button>
       </div>
-      <div class="gf-owner-reply">
+      <footer class="gf-card-foot">
+        <div class="gf-author-wrap">
+          <img class="gf-avatar" …>                 <!-- or <span class="gf-avatar-fallback">A</span> -->
+          <div>
+            <div class="gf-author-name">Alex Smith</div>
+            <time class="gf-review-date" datetime="2026-10-02">2 months ago</time>
+          </div>
+        </div>
+      </footer>
+      <div class="gf-owner-reply" id="…" data-gf-fold="1" hidden>   <!-- opened by Read more; not hidden when the review length is 0 -->
         <div class="gf-owner-reply-label">Response from the owner</div>
         <p>Thank you!</p>
       </div>
@@ -134,6 +136,7 @@ Badge layout:
           <strong>4.8</strong> <span class="gf-stars">…</span>
           <span class="gf-badge-count">Based on 120 reviews</span>   <!-- "No reviews yet" when there are none -->
         </div>
+        <p class="gf-maps-credit"><a class="gf-maps-link" href="…">View on Google Maps</a></p>
       </div>
     </div>
     <a class="gf-cta-btn" href="…">Review Us</a>
@@ -158,6 +161,7 @@ No matching reviews: visitors see nothing at all. Logged-in editors see a note t
 | `gf-wrap` | Outer wrapper of every reviews widget. Start every rule here. |
 | `gf-bare` | Added in bare markup mode. Use it to scope your own CSS. |
 | `gf-layout-grid`, `gf-layout-carousel`, `gf-layout-list`, `gf-layout-badge` | The layout chosen for this widget. |
+| `gf-bar-center` | Added when the rating box is set to "All centered". |
 | `gf-theme-light`, `gf-theme-dark`, `gf-theme-auto` | Colour theme (styled mode only). Auto follows the visitor's light or dark setting. |
 | `gf-has-shadow`, `gf-no-shadow` | Card shadow on or off (styled mode only). |
 | `gf-custom` | Present when the GimmeFive Custom CSS box has content (styled mode only). |
@@ -188,6 +192,7 @@ No matching reviews: visitors see nothing at all. Logged-in editors see a note t
 | `gf-breakdown-meter` | A `<meter>` (0 to 100) used instead of the bar in bare mode. |
 | `gf-breakdown-pct` | "80%". |
 | `gf-breakdown-note` | Shown when the site holds fewer reviews than Google counts. |
+| `gf-maps-credit`, `gf-maps-link` | The "View on Google Maps" line under the reviews and its link to the business. Without a saved Maps link it only says "Google Maps". Google asks for this credit, so keep it readable. |
 
 ### Cards
 
@@ -196,19 +201,20 @@ No matching reviews: visitors see nothing at all. Logged-in editors see a note t
 | `gf-items` | Container of the cards in grid and list layouts. Set your grid or flex rules here. |
 | `gf-card` | One review (`<article>`). |
 | `gf-card-pinned` | Added to a pinned review. |
-| `gf-card-head` | Top row of a card: author block and verified badge. |
+| `gf-card-head` | First line of a card: stars and the Google logo. |
+| `gf-card-foot` | The author block under the review (photo, name and date). |
 | `gf-author-wrap` | Avatar plus name and date. |
 | `gf-avatar` | Reviewer photo (`<img>`). |
 | `gf-avatar-fallback` | Initial letter shown when there is no photo (`<span>`). |
 | `gf-author-name` | Reviewer name. |
 | `gf-review-date` | Date (`<time>`); has `datetime` only for real dates. |
-| `gf-verified-badge` | Small Google logo for reviews that came from Google. |
+| `gf-verified-badge` | Small Google logo that links to the review on Google. Shown only when the review has that link. |
 | `gf-card-rating` | Holds the stars. |
 | `gf-card-body` | Holds the review text and Read more button. |
 | `gf-review-text` | Review text paragraph. |
 | `gf-text-short`, `gf-text-full` | Short and full versions of a long review; the script swaps them. |
-| `gf-read-more` | Read more / Show less button. Its `aria-expanded` is true while the full text shows. |
-| `gf-owner-reply` | Owner's reply box. |
+| `gf-read-more` | Read more / Show less button. It opens the full text and the owner's reply together. Its `aria-expanded` is true while they show. |
+| `gf-owner-reply` | Owner's reply box. With `data-gf-fold` it is closed until Read more is clicked. |
 | `gf-owner-reply-label` | "Response from the owner" label. |
 | `gf-mark` | The keyword marked inside review text (`<mark>`) when highlight is on. |
 | `gf-card-skeleton`, `gf-sk-line`, `gf-sk-line-short` | Grey placeholder cards while Load More fetches (styled mode only). |
@@ -298,6 +304,8 @@ These work the same in styled and bare mode. Each one overrides the Design tab d
 | `pinned_first="1"` | Pinned reviews first | Pinned reviews come before the chosen sort order. |
 | `dots="1"` | Carousel dots | Shows the dots and counter under a carousel. |
 | `breakdown="1"` | Rating breakdown bars | Shows the 5 to 1 star bars under the summary bar. |
+| `bar_align="center"` | Rating box alignment | Puts the score and the "Leave a Review" button in the middle; `split` keeps the text left and the button right. |
+| `maps_link="0"` | Show "View on Google Maps" | Hides the Google Maps link under the reviews; `1` shows it. |
 | `highlight="1"` | Highlight the keyword in reviews | With `keyword="..."`, marks the keyword in the text with `<mark class="gf-mark">`. |
 | `theme="auto"` | Theme > Auto | Light or dark, following the visitor's setting. |
 
@@ -318,6 +326,17 @@ Words and reviewers to hide are set once on the Design tab and apply to every wi
 ## Parts the script relies on
 
 The small front-end script finds elements by these classes, so keep them in any markup you build around the plugin: `gf-wrap`, `gf-items`, `gf-card`, `gf-card-body`, `gf-text-short`, `gf-text-full`, `gf-read-more`, `gf-carousel-shell`, `gf-track`, `gf-nav-btn`, `gf-nav-prev`, `gf-nav-next`, `gf-dots`, `gf-counter`, `gf-load-more-btn`, `gf-load-more-wrap`, `gf-floating`, `gf-floating-pill`, `gf-floating-drawer`, `gf-floating-close`.
+
+## Changing the small buttons with custom CSS
+
+From 1.8.8 the plugin protects its own buttons from theme styles. To change one with custom CSS, start the rule with `.gf-wrap` (or `.gf-floating` for the floating widget), for example:
+
+```css
+.gf-wrap .gf-read-more { color: #c2185b; }
+.gf-wrap .gf-nav-btn { background: #ffffff; }
+```
+
+To change the hover look too, repeat the rule with `:hover` added.
 
 ## Building your own layout in Elementor (Loop Grid)
 
@@ -374,11 +393,11 @@ Copy a file from `gimmefive/templates/` to a `gimmefive` folder in your theme an
 
 Each template sees one array, `$gf`. Every `*_html` value is already escaped HTML; escape anything else you print with `esc_html()` or `esc_attr()`.
 
-`card.php` keys: `review` (the stored review), `args` (widget settings), `bare`, `id`, `card_class`, `author`, `rating`, `text`, `short`, `is_long`, `full_id`, `reply`, `date_text`, `pinned`, `show_avatar`, `avatar_html`, `date_html`, `badge_html`, `stars_html`, `text_html`, `short_html`, `reply_html`.
+`card.php` keys: `review` (the stored review), `args` (widget settings), `bare`, `id`, `card_class`, `author`, `rating`, `text`, `short`, `is_long`, `full_id`, `has_more` (print the Read more button), `more_ids` (what it opens), `reply_folded`, `reply_id`, `reply`, `date_text`, `pinned`, `show_avatar`, `avatar_html`, `date_html`, `badge_html`, `stars_html`, `text_html`, `short_html`, `reply_html`.
 
 `summary.php` keys: `summary`, `args`, `bare`, `google_icon_html`, `has_reviews`, `score_text`, `stars_html`, `total_text`, `write_url`, `breakdown` (rows of `stars`, `count`, `percent`, `label`, `percent_text`), `breakdown_note`.
 
-`badge.php` keys: `summary`, `args`, `bare`, `wrap_class`, `style_attr`, `google_icon_html`, `has_reviews`, `score_text`, `stars_html`, `count`, `count_text`, `link_url`.
+`badge.php` keys: `summary`, `args`, `bare`, `wrap_class`, `style_attr`, `google_icon_html`, `has_reviews`, `score_text`, `stars_html`, `count`, `count_text`, `link_url`, `credit_html` (the "View on Google Maps" line; print it in your own copy too).
 
 Filters for small changes without a template:
 

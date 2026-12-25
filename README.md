@@ -1,8 +1,8 @@
-# GimmeFive: Google Reviews, Alerts & QR Invites
+# GimmeFive – Reviews from Google
 
 A lightweight WordPress plugin that shows your Google reviews on your site, emails you about low-star reviews, and helps you invite more reviews with QR codes.
 
-**Version 1.8.6.** Feedback and bug reports are welcome.
+**Version 1.9.2.** Feedback and bug reports are welcome.
 
 ## Features
 
@@ -11,6 +11,7 @@ A lightweight WordPress plugin that shows your Google reviews on your site, emai
 - Display reviews with a shortcode, the block editor, or an Elementor widget (Free and Pro). Layouts include grid, carousel, list, compact badge and a floating corner widget.
 - Bare markup mode: the same HTML and class names with no plugin CSS, so you can style it all in Elementor, your theme or with AI. See `docs/design-reference.md`.
 - Theme template overrides for the review card, summary bar and badge, and Elementor dynamic tags for building your own Loop Grid card.
+- Rating box alignment: text left and button right, or everything centered.
 - Rating breakdown bars, keyword highlighting, and floating badge page rules.
 - A sync log, and a settings file you can download and load on another site.
 - Translation ready (`gimmefive/languages/gimmefive.pot`).
@@ -30,7 +31,7 @@ A lightweight WordPress plugin that shows your Google reviews on your site, emai
 
 ## Installation
 
-1. Download `gimmefive-v1.8.6.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
+1. Download `gimmefive-v1.9.2.zip` from the Releases page. Do not use GitHub's automatic "Source code" zip: it unpacks to a differently named folder.
 2. In WordPress, go to Plugins, then Add New, then Upload Plugin, and choose the zip. Or upload the `gimmefive` folder to `wp-content/plugins/`.
 3. Activate the plugin, then open GimmeFive in the admin menu.
 4. Enter your business (Place ID or Google review link), choose a sync provider, and run the first sync.
@@ -95,7 +96,8 @@ Common settings:
 - The filter `gimmefive_gateway_visitor_ip` lets you give the real visitor IP when the site is behind a proxy or CDN, so the review-us page counts visitors correctly.
 - The setting "My site is behind Cloudflare" (Growth tab) makes the review-us page read Cloudflare's visitor address, only for requests from Cloudflare's own addresses. The filter `gimmefive_cloudflare_ip_ranges` changes that address list (the built-in list is copied from https://www.cloudflare.com/ips/).
 - The setting "When Google changes a review" (Alerts tab) decides what a sync does when a reviewer edits a review on Google: update and notify (default), ask first, or notify only. Reviews typed in or imported are never changed by a sync.
-- Verified Google badges are checked only by a full SerpApi history import, because the regular SerpApi sync sees only the newest page and the Places API only about 5 reviews.
+- The Verified Google badge shows on every review that has a link to its Google page, and on no other review. The link is added when a sync finds the review on Google.
+- Reviews marked as Google reviews are checked only by a full SerpApi history import, because the regular SerpApi sync sees only the newest page and the Places API only about 5 reviews.
 - Review filters (Design tab) only change what the website shows. Hidden reviews stay on the Reviews tab with a "Hidden by filter" label, and the average still counts them.
 - The weekly summary email (Alerts tab) goes only to the weekly report addresses, at the chosen day and hour in the site's time zone. WordPress sends it on the first visit after that time, so a quiet site may send it a little later.
 - Slack or webhook alerts (Alerts tab) need an https address. Messages are sent with `wp_safe_remote_post`, which refuses local and private network addresses. When more than 5 matching reviews arrive at once, one summary message is sent instead. The Brownie agent tools cannot set or read this address.
@@ -143,4 +145,4 @@ GimmeFive is free software, released under the GNU General Public License versio
 
 Copyright (C) 2026 Saiful Pantho.
 
-Built by Saiful Pantho. Profile: https://profiles.wordpress.org/saifulpantho/
+Built by Saiful Pantho. Profile: https://github.com/saifulpantho
